@@ -85,8 +85,9 @@ class TestCreateResume:
         insert_call = mock_sb.table.return_value.insert.call_args
         assert insert_call is not None
 
-    def test_create_resume_empty_structure_when_load_example_false(self, flask_test_client, auth_headers):
-        """Verify resume has empty content when load_example=False."""
+    @pytest.mark.parametrize('template_id', ['modern-with-icons', 'modern-no-icons', 'classic-alex-rivera', 'classic-jane-doe'])
+    def test_create_resume_empty_structure_when_load_example_false(self, flask_test_client, auth_headers, template_id):
+        """Verify load_example=False gives the generic blank set for every template."""
         client, mock_sb, _ = flask_test_client
 
         # Configure mock auth
@@ -103,7 +104,7 @@ class TestCreateResume:
 
         response = client.post(
             '/api/resumes/create',
-            json={'template_id': 'modern-with-icons', 'load_example': False},
+            json={'template_id': template_id, 'load_example': False},
             headers=auth_headers
         )
 
@@ -115,6 +116,12 @@ class TestCreateResume:
         # The resume data should have empty contact_info fields
         resume_data = insert_call[0][0]
         assert resume_data['contact_info']['name'] == ''
+        assert resume_data['sections'] == [
+            {'name': 'Professional Summary', 'type': 'text', 'content': ''},
+            {'name': 'Experience', 'type': 'experience', 'content': []},
+            {'name': 'Education', 'type': 'education', 'content': []},
+            {'name': 'Skills', 'type': 'inline-list', 'content': []},
+        ]
 
     def test_create_resume_updates_last_edited_preference(self, flask_test_client, auth_headers):
         """Verify creating resume updates user's last_edited_resume_id preference."""
