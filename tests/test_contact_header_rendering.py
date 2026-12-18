@@ -1,0 +1,67 @@
+"""Contact header must print only filled fields, in both PDF paths (string-level; no xelatex needed)."""
+import os
+import re
+import sys
+
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import app
+import resume_generator
+
+DATA = {
+    "contact_info": {"name": "", "location": "Leeds", "phone": "  ", "email": "jo@x.co",
+                     "social_links": [{"platform": "github", "url": "github.com/jo"}]},
+    "sections": [
+        {"name": "Summary", "type": "text", "content": "Engineer."},
+        {"name": "Skills", "type": "inline-list", "content": ["Python", "Go"]},
+    ],
+}
+
+
+class Stop(Exception):
+    pass
+
+
+def classic_tex(monkeypatch, data):
+    captured = {}
+
+    def fake_run(cmd, **kwargs):
+        with open(cmd[-1], encoding="utf-8") as f:
+            captured["tex"] = f.read()
+        raise Stop
+
+    monkeypatch.setattr(app.subprocess, "run", fake_run)
+    with pytest.raises(Stop):
+        app.generate_latex_pdf(data, None, "unused.pdf")
+    return captured["tex"]
+
+
+def test_classic_header_and_layout(monkeypatch):
+    tex = classic_tex(monkeypatch, DATA)
+    body = tex[tex.index(r"\begin{document}"):]
+    header = body[:body.index(r"\end{center}")]
+    assert r"\Huge" not in header  # empty name
+    assert r"\faPhone" not in header  # blank phone
+    assert header.count(r"\rsep") == 2  # location . email . github
+    assert re.search(r"\\rsep\s*%?\s*\\rsep", header) is None
+    assert r"\ricon{\faMapMarker*}" in header and r"\ricon{\faGithub}" in header
+    assert not re.search(r"\\fa[A-Z]", re.sub(r"\\ricon\{\\fa\w+\*?\}", "", header))  # every icon wrapped
+    assert r"\small{" not in tex  # \small is a switch, not a command with an argument
+    assert len(re.findall(r"\\needspace\{4\\baselineskip\}\s*\\section\*", body)) == 2
+
+
+def test_modern_header_skips_empty_fields(monkeypatch):
+    captured = {}
+
+    def fake_from_file(src, out, options=None):
+        with open(src, encoding="utf-8") as f:
+            captured["html"] = f.read()
+
+    monkeypatch.setattr(resume_generator.pdfkit, "from_file", fake_from_file)
+    resume_generator.generate_pdf("modern", DATA, "unused.pdf")
+    html = captured["html"]
+    assert "<h1>" not in html
+    assert "phone.png" not in html
+    assert "location.png" in html and "email.png" in html
