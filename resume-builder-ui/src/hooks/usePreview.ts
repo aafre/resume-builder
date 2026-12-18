@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { generatePreviewPdf } from '../services/templates';
 import { getSessionId } from '../utils/session';
+import { warnUnsupportedChars } from '../utils/unsupportedScripts';
 import { extractReferencedIconFilenames } from '../utils/iconExtractor';
 import { apiClient } from '../lib/api-client';
 import yaml from 'js-yaml';
@@ -279,6 +280,7 @@ export function usePreview({
             contact_info: contactInfo,
             sections: processedSections,
           });
+          warnUnsupportedChars(yamlData, templateId!);
 
           // Build FormData
           const formData = new FormData();
