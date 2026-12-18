@@ -40,6 +40,7 @@ export interface UseEditorStateReturn {
 
   // Helper functions
   updateSection: (index: number, updatedSection: Section) => void;
+  switchTemplate: (id: string) => void;
 }
 
 /**
@@ -87,6 +88,17 @@ export const useEditorState = (): UseEditorStateReturn => {
     []
   );
 
+  /**
+   * Switch the open resume to another template. Content is shared across
+   * templates, so only the template fields change; sections (icons included)
+   * stay as they are and reappear if the user switches back.
+   */
+  const switchTemplate = useCallback((id: string) => {
+    setTemplateId(id);
+    // Same rule as app.py get_template_data: only this template shows icons.
+    setSupportsIcons(id === 'modern-with-icons');
+  }, []);
+
   // Return stable object with useMemo to prevent unnecessary re-renders
   return useMemo(
     () => ({
@@ -114,6 +126,7 @@ export const useEditorState = (): UseEditorStateReturn => {
 
       // Helper functions
       updateSection,
+      switchTemplate,
     }),
     [
       contactInfo,

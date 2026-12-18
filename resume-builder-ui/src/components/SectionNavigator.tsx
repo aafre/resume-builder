@@ -24,6 +24,7 @@ import {
   MdVisibility,
   MdSupport,
   MdFormatListNumbered,
+  MdStyle,
 } from "react-icons/md";
 import { PanelRightClose, PanelRightOpen, ShieldCheck, ChevronRight, ExternalLink } from "lucide-react";
 import { JobSparkleIcon } from "./icons/JobSparkleIcon";
@@ -67,6 +68,7 @@ interface SectionNavigatorProps {
   contactInfo?: ContactInfo | null;
   resumeSections?: ResumeSection[];
   onTogglePageNumbers?: () => void;
+  onChangeTemplate?: () => void;
 }
 
 const STORAGE_KEY = "resume-builder-sidebar-collapsed";
@@ -104,6 +106,7 @@ const SectionNavigator: React.FC<SectionNavigatorProps> = ({
   contactInfo,
   resumeSections,
   onTogglePageNumbers,
+  onChangeTemplate,
 }) => {
   // Show loading on button when either opening (save/validate) or generating
   const isPreviewLoading = isOpeningPreview || isGeneratingPreview;
@@ -607,6 +610,20 @@ const SectionNavigator: React.FC<SectionNavigatorProps> = ({
                     <span className="text-[11px] leading-tight text-ink/60">Upload YAML file</span>
                   </span>
                 </button>
+
+                {onChangeTemplate && (
+                  <button
+                    role="menuitem"
+                    onClick={() => runOption(onChangeTemplate)}
+                    className={`${optionRowBase} text-ink hover:bg-black/5`}
+                  >
+                    <MdStyle className="text-base text-ink/60 shrink-0" aria-hidden="true" />
+                    <span className="flex flex-col items-start">
+                      <span className="text-[13px]">Change Template</span>
+                      <span className="text-[11px] leading-tight text-ink/60">Keep your content</span>
+                    </span>
+                  </button>
+                )}
 
                 {onTogglePageNumbers && (
                   <button
