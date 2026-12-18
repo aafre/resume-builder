@@ -287,4 +287,18 @@ describe('TemplateSelectionModal', () => {
 
     expect(screen.getByTestId('template-selection-continue')).toHaveTextContent('Use This Style');
   });
+
+  it('shows the warning only for templates it applies to', () => {
+    render(
+      <TemplateSelectionModal
+        {...defaultProps}
+        _testTemplates={mockTemplates}
+        initialTemplateId="modern"
+        warning={(id) => (id === 'modern' ? null : 'Icons hidden')}
+      />
+    );
+    expect(screen.getByTestId('template-selection-warning')).toBeEmptyDOMElement();
+    fireEvent.click(screen.getByTestId('template-option-elegant'));
+    expect(screen.getByTestId('template-selection-warning')).toHaveTextContent('Icons hidden');
+  });
 });

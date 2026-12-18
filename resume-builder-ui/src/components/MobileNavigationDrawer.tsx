@@ -12,6 +12,7 @@ import {
   HelpCircle,
   LifeBuoy,
   ListOrdered,
+  LayoutTemplate,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import useFocusTrap from "../hooks/useFocusTrap";
@@ -37,6 +38,7 @@ interface MobileNavigationDrawerProps {
   loadingLoad?: boolean;
   showPageNumbers?: boolean;
   onTogglePageNumbers?: () => void;
+  onChangeTemplate?: () => void;
 }
 
 /**
@@ -68,6 +70,7 @@ const MobileNavigationDrawer: React.FC<MobileNavigationDrawerProps> = ({
   loadingLoad = false,
   showPageNumbers = false,
   onTogglePageNumbers,
+  onChangeTemplate,
 }) => {
   const [showAdvancedMenu, setShowAdvancedMenu] = useState(false);
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -299,6 +302,20 @@ const MobileNavigationDrawer: React.FC<MobileNavigationDrawerProps> = ({
                     </span>
                   </span>
                 </button>
+
+                {onChangeTemplate && (
+                  <button
+                    role="menuitem"
+                    onClick={() => handleAction(onChangeTemplate)}
+                    className={`${optionRow} text-ink hover:bg-black/5`}
+                  >
+                    <LayoutTemplate size={16} className="text-ink/60 shrink-0" aria-hidden="true" />
+                    <span className="flex flex-col items-start">
+                      <span className="text-[13px]">Change Template</span>
+                      <span className="text-[11px] leading-tight text-ink/60">Keep your content</span>
+                    </span>
+                  </button>
+                )}
 
                 {onTogglePageNumbers && (
                   <button
