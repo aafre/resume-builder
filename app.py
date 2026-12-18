@@ -2688,13 +2688,15 @@ def save_resume():
                 logging.error(f"Failed to decode icon {filename}: {decode_error}")
                 continue
 
-        # Identify icons to delete (existed before but not in new set)
+        # Identify icons to delete (existed before but not in new set).
+        # No "icons" key (unload flush from the editor) = leave stored icons alone.
         new_icon_filenames = {
             icon["filename"] for icon in icons if icon.get("filename")
         }
-        for filename in existing_icons:
-            if filename not in new_icon_filenames:
-                icons_to_delete.append(filename)
+        if "icons" in data:
+            for filename in existing_icons:
+                if filename not in new_icon_filenames:
+                    icons_to_delete.append(filename)
 
         # Upload only changed/new icons
         icon_records = []
