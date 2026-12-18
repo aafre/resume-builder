@@ -3,6 +3,11 @@ body {
     font-family: Arial, sans-serif;
     margin: 10px;
     color: black;
+    /* Wrap long unbroken tokens (URLs) at the margin. wkhtmltopdf's QtWebKit has no
+       overflow-wrap: anywhere; word-wrap is the legacy name it knows, and the WebKit-only
+       word-break: break-word also lets table cells shrink below the token width. */
+    word-wrap: break-word;
+    word-break: break-word;
 }
 
 /* Link Styling - Make all links black */
