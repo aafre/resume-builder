@@ -15,6 +15,7 @@ import AuthModal from "./AuthModal";
 import { InFeedAd, AD_CONFIG } from "./ads";
 import { useResumeCreate } from "../hooks/useResumeCreate";
 import { trackTemplateSelected } from "../lib/analytics";
+import { resumeHasContent } from "../utils/resumeDataExtractor";
 
 interface TemplateCarouselProps {
   /** Hide the header section when embedded in another page (e.g., TemplatesPage) */
@@ -124,6 +125,13 @@ const TemplateCarousel: React.FC<TemplateCarouselProps> = ({ showHeader = true }
         const mostRecent = matchingResumes.sort(
           (a: any, b: any) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
         )[0];
+
+        // A blank resume isn't work worth asking about — go straight to the start modal.
+        const { resume } = await apiClient.get(`/api/resumes/${mostRecent.id}`, { session });
+        if (!resumeHasContent(resume)) {
+          setShowStartModal(true);
+          return;
+        }
 
         setExistingResumeId(mostRecent.id);
         setExistingResumeTitle(mostRecent.title);

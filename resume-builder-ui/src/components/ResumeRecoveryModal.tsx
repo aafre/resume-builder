@@ -50,7 +50,7 @@ export const ResumeRecoveryModal: React.FC<ResumeRecoveryModalProps> = ({
               <MdWarning className="text-3xl text-amber-600" />
             </div>
             <h2 id={titleId} className="text-2xl font-bold text-ink">
-              {isAnonymous ? 'Unsaved Work Found' : 'Resume Found'}
+              {isAnonymous ? 'Saved Work Found' : 'Resume Found'}
             </h2>
           </div>
         </div>
@@ -64,7 +64,7 @@ export const ResumeRecoveryModal: React.FC<ResumeRecoveryModalProps> = ({
                 We noticed you were working on a resume <span className="font-semibold">"{resumeTitle}"</span>.
               </p>
               <p className="text-ink/60 mb-4">
-                It is currently stored in a temporary session. You are at risk of losing it.
+                It's saved automatically under an anonymous ID linked to this browser.
               </p>
 
               {/* Warning box */}
@@ -72,7 +72,7 @@ export const ResumeRecoveryModal: React.FC<ResumeRecoveryModalProps> = ({
                 <p className="text-sm text-amber-800 flex items-start gap-2">
                   <MdWarning className="text-lg mt-0.5 flex-shrink-0" />
                   <span>
-                    <strong>Why sign in?</strong> Your work is stored temporarily and will be lost if you clear cookies or use a different device.
+                    <strong>Why sign in?</strong> Create a free account to open it on any device. Without one, clearing this browser's data loses access to it.
                   </span>
                 </p>
               </div>
