@@ -74,8 +74,10 @@ export function useCloudSave({
     });
   };
 
-  // Function to save to cloud
-  const saveToCloud = useCallback(async (): Promise<string | null> => {
+  // Function to save to cloud.
+  // `flush` = page is closing: send without icons via keepalive so the browser
+  // doesn't cancel it (keepalive bodies cap at ~64KB); the next save sends icons.
+  const saveToCloud = useCallback(async (flush = false): Promise<string | null> => {
     if (!enabled) {
       console.log('Cloud save disabled (user not authenticated)');
       return null;
@@ -93,7 +95,7 @@ export function useCloudSave({
       const MAX_ICON_SIZE = 50 * 1024; // 50KB (matches database constraint)
 
       // Start all conversions in parallel using Promise.all()
-      const iconPromises = Object.entries(icons).map(async ([filename, iconData]) => {
+      const iconPromises = Object.entries(flush ? {} : icons).map(async ([filename, iconData]) => {
         // Get file size
         let fileSize = 0;
         if (iconData instanceof File) {
@@ -165,7 +167,8 @@ export function useCloudSave({
         template_id: resumeData.template_id,
         contact_info: resumeData.contact_info,
         sections: resumeData.sections,
-        icons: iconsArray
+        // Omitted (not []) on flush so the backend keeps existing icons
+        ...(flush ? {} : { icons: iconsArray })
       };
 
       // Safety check: Prevent creating duplicates when editing existing resume
@@ -177,7 +180,7 @@ export function useCloudSave({
 
       // Save to backend using centralized API client
       // (handles auth automatically, 401/403 interceptor, and error handling)
-      const result = await apiClient.post('/api/resumes', payload);
+      const result = await apiClient.post('/api/resumes', payload, { keepalive: flush });
 
       // Update resume ID if this was a new resume
       if (!currentResumeId && result.resume_id) {
@@ -267,6 +270,7 @@ export function useCloudSave({
     // Set new debounce timer
     // Note: saveToCloud() will set status to 'saving' when it actually starts (after debounce)
     debounceTimerRef.current = setTimeout(() => {
+      debounceTimerRef.current = null;
       console.log('Debounced cloud save triggered');
       saveToCloud().catch(error => {
         console.error('Debounced save error:', error);
@@ -281,27 +285,33 @@ export function useCloudSave({
     };
   }, [enabled, resumeData, icons, saveToCloud]);
 
-  // Save on blur (when user switches tabs)
+  // Flush a pending save when the tab is hidden or the page closes (reload/close).
+  // A normal fetch is cancelled on unload, so this uses keepalive.
   useEffect(() => {
     if (!enabled) {
       return;
     }
 
+    const flush = () => {
+      if (!debounceTimerRef.current) return;
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+      saveToCloud(true).catch(error => {
+        console.error('Flush save error:', error);
+      });
+    };
     const handleVisibilityChange = () => {
-      if (document.hidden && saveStatus !== 'saving') {
-        console.log('Tab blur - triggering cloud save');
-        saveNow().catch(error => {
-          console.error('Blur save error:', error);
-        });
-      }
+      if (document.visibilityState === 'hidden') flush();
     };
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pagehide', flush);
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pagehide', flush);
     };
-  }, [enabled, saveStatus, saveNow]);
+  }, [enabled, saveToCloud]);
 
   return {
     saveStatus,

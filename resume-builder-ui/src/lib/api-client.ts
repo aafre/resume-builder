@@ -51,6 +51,7 @@ interface RequestOptions {
   skipAuth?: boolean; // Skip Authorization header (for public endpoints)
   session?: SessionLike | null; // Pass session directly to avoid slow getSession() calls
   responseType?: 'json' | 'blob' | 'text' | 'raw'; // Response parsing strategy
+  keepalive?: boolean; // Let the request outlive the page (unload flush; body cap ~64KB)
 }
 
 /**
@@ -345,6 +346,7 @@ class ApiClient {
         headers,
         body: data ? (data instanceof FormData ? data : JSON.stringify(data)) : undefined,
         signal: options.signal,
+        keepalive: options.keepalive,
       });
 
       return this.handleResponse<T>(response, isRetry, options.responseType || 'json');
