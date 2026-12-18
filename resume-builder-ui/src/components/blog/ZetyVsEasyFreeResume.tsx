@@ -400,15 +400,15 @@ export default function ZetyVsEasyFreeResume() {
             <ul className="space-y-3 text-accent-text">
               <li className="flex items-start space-x-2">
                 <span className="tone-do font-bold">✓</span>
-                <span>Your resume data never leaves your computer</span>
+                <span>Your resume is never sold or shared</span>
               </li>
               <li className="flex items-start space-x-2">
                 <span className="tone-do font-bold">✓</span>
-                <span>Saved in your browser's local storage</span>
+                <span>Saved automatically under an anonymous ID</span>
               </li>
               <li className="flex items-start space-x-2">
                 <span className="tone-do font-bold">✓</span>
-                <span>We have no access to your personal information</span>
+                <span>No email or name needed to start</span>
               </li>
               <li className="flex items-start space-x-2">
                 <span className="tone-do font-bold">✓</span>
@@ -834,9 +834,9 @@ export default function ZetyVsEasyFreeResume() {
           These are pricing and UX decisions, not safety issues. Your data is as safe with Zety as
           with any major SaaS platform. That said, if you prefer maximum privacy,{' '}
           <Link to="/free-resume-builder-no-sign-up" className="text-accent-text underline">
-            EasyFreeResume stores nothing on servers
+            EasyFreeResume needs no account
           </Link>{' '}
-          — your resume data stays entirely in your browser.
+          — no email, and your resume is never sold or shared.
         </p>
 
         <h2 className="text-3xl font-bold text-ink mt-12 mb-6">

@@ -289,7 +289,7 @@ export default function IndeedVsEasyFreeResume() {
             <div className="bg-chalk-dark border border-black/[0.06] rounded-lg p-4">
               <h4 className="font-bold text-ink mb-2">Can employers see my Indeed resume?</h4>
               <p className="text-ink/60 text-sm">
-                If you make your Indeed resume public, any employer on Indeed can search for and view it. This is a privacy consideration — with EasyFreeResume, your resume data stays in your browser (or private cloud account) and is never visible to third parties.
+                If you make your Indeed resume public, any employer on Indeed can search for and view it. This is a privacy consideration — with EasyFreeResume, your resume is saved privately (under an anonymous ID, or in your free account) and is never visible to employers or other third parties.
               </p>
             </div>
           </div>

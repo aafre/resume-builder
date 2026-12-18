@@ -61,7 +61,7 @@ const FAQS: [string, string][] = [
   ],
   [
     "Do you store my personal information?",
-    "No. We don't store your resume data on our servers. Everything stays local to your device, ensuring complete privacy and security.",
+    "Only what the service needs. Your resume is saved in our secure database: under an anonymous ID linked to your browser if you're a guest, or in your account if you sign in. We never sell or share it. Our Privacy Policy explains how long we keep it and how to delete it.",
   ],
   [
     "Are your templates ATS-friendly?",

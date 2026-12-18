@@ -62,7 +62,7 @@ export default function BestFreeResumeBuilderReddit() {
               </li>
               <li className="flex items-start">
                 <span className="text-accent-text font-bold mr-3 text-xl">4.</span>
-                <span><strong>Privacy-focused</strong> – No account required, no data collection</span>
+                <span><strong>Privacy-focused</strong> – No account or email required</span>
               </li>
               <li className="flex items-start">
                 <span className="text-accent-text font-bold mr-3 text-xl">5.</span>
@@ -281,8 +281,8 @@ export default function BestFreeResumeBuilderReddit() {
                 ✓ Reddit Criterion: "Privacy and no signup"
               </h3>
               <p className="text-ink/60 mb-2">
-                <strong>How we meet it:</strong> No account required. Your resume data stays in
-                your browser. We don't store, track, or sell your information — no "yet another
+                <strong>How we meet it:</strong> No account required. Your resume saves
+                automatically under an anonymous ID, and we never sell your information — no "yet another
                 account" required, which is exactly what r/jobs threads ask for.
               </p>
             </div>

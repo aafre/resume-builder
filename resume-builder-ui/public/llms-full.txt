@@ -1,13 +1,13 @@
 # EasyFreeResume — Full Site Reference
 
-> EasyFreeResume is a 100% free, no-sign-up resume builder with ATS-friendly, single-column templates. Users can create resumes in PDF and DOCX formats without creating an account. All data stays in the browser for privacy. No watermarks, no paywalls, no trial limits, open-source. Includes 26 resume examples by job title.
+> EasyFreeResume is a 100% free, no-sign-up resume builder with ATS-friendly, single-column templates. Users can create resumes in PDF and DOCX formats without creating an account. Guest resumes are saved under an anonymous ID; no email is needed, and resume data is never sold. No watermarks, no paywalls, no trial limits, open-source. Includes 26 resume examples by job title.
 
 ## Key Facts
 - URL: https://easyfreeresume.com
 - Pricing: 100% free — no paywall, no trial limits
 - Export Formats: PDF and DOCX
 - Templates: Single-column, ATS-friendly designs that parse cleanly in Applicant Tracking Systems
-- Privacy: No account required. Resume data is stored locally in the browser and never sent to external servers
+- Privacy: No account required. Guest resumes are saved under an anonymous ID linked to the browser; resume data is never sold or shared
 - No watermarks on downloaded resumes
 - No paywalls or premium tiers
 - No trial period or usage limits
@@ -29,7 +29,7 @@ A: Yes. All templates are designed to pass Applicant Tracking Systems (ATS) used
 A: PDF and DOCX. Both formats are ATS-compatible.
 
 **Q: Is my data private?**
-A: Yes. Your resume data stays in your browser. It is not stored on external servers or shared with third parties.
+A: Yes. Your resume is saved in our secure database under an anonymous ID (or in your account if you sign in). It is never sold or shared with third parties for marketing. See /privacy-policy for retention and deletion.
 
 ---
 

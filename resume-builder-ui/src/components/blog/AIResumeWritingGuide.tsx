@@ -364,7 +364,7 @@ export default function AIResumeWritingGuide() {
             <Link to="/templates" className="tone-note underline font-medium">
               EasyFreeResume
             </Link>{" "}
-            keeps your data in your browser – we never store your personal information.
+            needs no account or email, and never sells or shares your resume.
           </p>
         </div>
 
