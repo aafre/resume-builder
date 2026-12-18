@@ -40,7 +40,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.utils import secure_filename
 
 from supabase import Client, create_client
-from utils.yaml_converter import fast_yaml_load
+from utils.yaml_converter import drop_empty_sections, fast_yaml_load
 
 # Load environment variables from .env file
 load_dotenv()
@@ -659,6 +659,7 @@ def _prepare_latex_data(data):
     )
 
     prepared_data = copy.deepcopy(data)
+    prepared_data["sections"] = drop_empty_sections(prepared_data.get("sections"))
 
     def apply_escaping_recursive(item, current_key=None):
         if isinstance(item, str):
