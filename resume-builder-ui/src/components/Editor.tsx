@@ -23,6 +23,8 @@ import { useEditorActions } from "../hooks/editor/useEditorActions";
 import { useSaveIntegration } from "../hooks/editor/useSaveIntegration";
 import { useEditorEffects } from "../hooks/editor/useEditorEffects";
 import { EditorHeader, EditorModals, EditorContent } from "./editor/index";
+import TemplateSelectionModal from "./TemplateSelectionModal";
+import { extractReferencedIconFilenames } from "../utils/iconExtractor";
 
 // Lazy-loaded error components
 const NotFound = lazy(() => import("./NotFound"));
@@ -118,7 +120,10 @@ const Editor: React.FC = () => {
     setLoading,
     loadingError,
     setLoadingError,
+    switchTemplate,
   } = editorState;
+
+  const [showTemplatePicker, setShowTemplatePicker] = useState(false);
 
   // Central icon registry for all uploaded icons
   const iconRegistry = useIconRegistry();
@@ -394,6 +399,7 @@ const Editor: React.FC = () => {
         supportsIcons={supportsIcons}
         templateId={templateId}
         iconRegistry={iconRegistry}
+        onChangeTemplate={() => setShowTemplatePicker(true)}
         isAnonymous={isAnonymous}
         isAuthenticated={isAuthenticated}
         contactForm={{
@@ -513,6 +519,28 @@ const Editor: React.FC = () => {
           toast.success('Signed in. Your resume now saves to your account.', { id: 'account-saved' });
         }}
       />
+
+      {/* Change Template picker (More Options menu). Mounted only while open so
+          it fetches the template list on demand, not on every editor load. */}
+      {showTemplatePicker && (
+        <TemplateSelectionModal
+          isOpen
+          onClose={() => setShowTemplatePicker(false)}
+          initialTemplateId={templateId ?? undefined}
+          onSelect={(id) => {
+            switchTemplate(id);
+            setShowTemplatePicker(false);
+          }}
+          warning={(id) => {
+            const iconCount = supportsIcons && id !== 'modern-with-icons'
+              ? extractReferencedIconFilenames(sections).length
+              : 0;
+            return iconCount > 0
+              ? `This template doesn't show icons, so your ${iconCount === 1 ? 'icon' : `${iconCount} icons`} will be left out of the PDF. They stay saved and come back if you switch back to Modern.`
+              : null;
+          }}
+        />
+      )}
 
       {/* Editor Header - Status indicators and idle tooltip */}
       <EditorHeader

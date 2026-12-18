@@ -590,4 +590,27 @@ describe('useEditorState', () => {
       expect(firstUpdateSection).toBe(secondUpdateSection);
     });
   });
+
+  describe('switchTemplate', () => {
+    it('changes templateId and icon support, leaving sections untouched', () => {
+      const { result } = renderHook(() => useEditorState());
+      const sections = [
+        { name: 'Experience', type: 'experience', content: [{ company: 'Acme', title: 'Dev', dates: '2020', description: [], icon: 'acme.png' }] },
+      ] as unknown as Section[];
+      act(() => {
+        result.current.setTemplateId('modern-with-icons');
+        result.current.setSupportsIcons(true);
+        result.current.setSections(sections);
+      });
+
+      act(() => result.current.switchTemplate('classic-alex-rivera'));
+      expect(result.current.templateId).toBe('classic-alex-rivera');
+      expect(result.current.supportsIcons).toBe(false);
+      expect(result.current.sections).toBe(sections);
+
+      act(() => result.current.switchTemplate('modern-with-icons'));
+      expect(result.current.supportsIcons).toBe(true);
+      expect(result.current.sections).toBe(sections);
+    });
+  });
 });
