@@ -72,6 +72,21 @@ export const getMultiLineExtensions = (placeholder: string = '') => {
   ];
 };
 
+const ENTITIES: Record<string, string> = {
+  '&lt;': '<',
+  '&gt;': '>',
+  '&quot;': '"',
+  '&#39;': "'",
+  '&nbsp;': '\u00a0',
+};
+
+/** Decode the entities TipTap emits. `&amp;` goes last so `&amp;lt;` becomes `&lt;`, not `<`. */
+const decodeEntities = (text: string): string =>
+  text.replace(/&(?:lt|gt|quot|#39|nbsp);/g, (entity) => ENTITIES[entity]).replace(/&amp;/g, '&');
+
+const escapeHtml = (text: string): string =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
 /**
  * Convert markdown text to HTML for TipTap
  * Handles links, bold, italic, underline, and strikethrough
@@ -79,7 +94,9 @@ export const getMultiLineExtensions = (placeholder: string = '') => {
 export const markdownToHtml = (markdown: string): string => {
   if (!markdown) return '';
 
-  let html = markdown;
+  // Text is plain, so a typed "<b>" stays literal. Decoding first also repairs
+  // values saved with entities (legacy "&amp;") instead of double-escaping them.
+  let html = escapeHtml(decodeEntities(markdown));
 
   // Convert markdown links to HTML
   html = html.replace(
@@ -158,7 +175,8 @@ export const htmlToMarkdown = (html: string): string => {
   // Remove trailing newlines
   markdown = markdown.replace(/\n+$/, '');
 
-  return markdown;
+  // Store plain text, not HTML entities
+  return decodeEntities(markdown);
 };
 
 /**
