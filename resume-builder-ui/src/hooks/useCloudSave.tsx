@@ -216,6 +216,12 @@ export function useCloudSave({
     }
   }, [enabled, currentResumeId, resumeData, icons, session]);
 
+  // Latest saveToCloud for the debounce timer: re-renders must not reset or cancel a pending save
+  const saveToCloudRef = useRef(saveToCloud);
+  useEffect(() => {
+    saveToCloudRef.current = saveToCloud;
+  }, [saveToCloud]);
+
   // Manual save function (bypasses debounce)
   const saveNow = useCallback(async (): Promise<string | null> => {
     // Cancel any pending debounced save
@@ -272,18 +278,18 @@ export function useCloudSave({
     debounceTimerRef.current = setTimeout(() => {
       debounceTimerRef.current = null;
       console.log('Debounced cloud save triggered');
-      saveToCloud().catch(error => {
+      saveToCloudRef.current().catch(error => {
         console.error('Debounced save error:', error);
       });
     }, DEBOUNCE_DELAY);
+  }, [enabled, resumeData, icons]);
 
-    // Cleanup on unmount or dependency change
-    return () => {
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
-    };
-  }, [enabled, resumeData, icons, saveToCloud]);
+  // Cancel a pending save on unmount only
+  useEffect(() => () => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+  }, []);
 
   // Flush a pending save when the tab is hidden or the page closes (reload/close).
   // A normal fetch is cancelled on unload, so this uses keepalive.
