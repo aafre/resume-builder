@@ -7,6 +7,8 @@ from utils.entities import decode_entities
 import re
 import logging  # For clean, thoughtful logging
 
+from utils.yaml_converter import drop_empty_sections
+
 # Set up logging for this module
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
@@ -256,6 +258,7 @@ def _prepare_latex_data(data):
     import copy
 
     prepared_data = copy.deepcopy(data)
+    prepared_data["sections"] = drop_empty_sections(prepared_data.get("sections"))
 
     # Apply LaTeX escaping recursively, but preserve section types for logic
     def apply_escaping_recursive(item, current_key=None):

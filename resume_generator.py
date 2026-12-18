@@ -13,7 +13,7 @@ from jinja2 import Environment, FileSystemLoader
 from markupsafe import Markup, escape
 
 from utils.entities import decode_entities
-from utils.yaml_converter import fast_yaml_load
+from utils.yaml_converter import drop_empty_sections, fast_yaml_load
 
 # Configure logging for the subprocess
 logging.basicConfig(
@@ -207,6 +207,7 @@ def generate_pdf(
     template_name, data, output_file, session_icons_dir=None, session_id=None
 ):
     data = decode_resume_text(data)
+    data["sections"] = drop_empty_sections(data.get("sections"))
 
     # Set up paths using pathlib
     project_root = Path(__file__).parent.resolve()
