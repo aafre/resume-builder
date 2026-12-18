@@ -361,6 +361,10 @@ def generate_pdf(
         "load-error-handling": "abort",  # fail fast on missing assets
         "quiet": "",  # keep stderr tidy
     }
+    # Page numbers are opt-in; `is True` so a stray string like "false" stays off
+    if contact_info.get("show_page_numbers") is True:
+        options["footer-center"] = "[page]"
+        options["footer-font-size"] = "8"
 
     logging.info(f"Converting HTML file to PDF using wkhtmltopdf")
     logging.debug(f"pdfkit options: {options}")
