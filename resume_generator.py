@@ -1,4 +1,5 @@
 import argparse
+import html
 import logging
 import os
 import re
@@ -94,13 +95,32 @@ def convert_markdown_links_to_html(text):
     if not text or not isinstance(text, str):
         return text
 
-    # Regex to match [text](url) pattern
-    pattern = r"\[([^\]]+)\]\(([^\)]+)\)"
+    def to_anchor(match):
+        label, url = match.group(1), match.group(2).strip()
+        if not re.match(r"(https?|mailto):", url, re.I):
+            # Any other scheme (javascript:, file:, data:) renders as plain text
+            if re.match(r"[a-z][a-z0-9+.-]*:", url, re.I):
+                return label
+            url = "https://" + url
+        return f'<a href="{url}">{label}</a>'
 
-    # Replace with HTML anchor tag
-    html_text = re.sub(pattern, r'<a href="\2">\1</a>', text)
+    return re.sub(r"\[([^\]]+)\]\(([^\)]+)\)", to_anchor, text)
 
-    return html_text
+
+def escape_user_text(item):
+    """HTML-escape every string in the resume data tree.
+
+    Unescapes first so text saved with entities (legacy ``&amp;``) isn't
+    double-escaped. Runs before the markdown filters, so the templates'
+    ``| safe`` only ever lets through tags the filters create.
+    """
+    if isinstance(item, str):
+        return html.escape(html.unescape(item), quote=True)
+    if isinstance(item, dict):
+        return {k: escape_user_text(v) for k, v in item.items()}
+    if isinstance(item, list):
+        return [escape_user_text(v) for v in item]
+    return item
 
 
 def convert_markdown_formatting_to_html(text):
@@ -178,6 +198,9 @@ def calculate_columns(num_items, max_columns=4, min_items_per_column=2):
 def generate_pdf(
     template_name, data, output_file, session_icons_dir=None, session_id=None
 ):
+    # User text is untrusted: escape it before it reaches the templates
+    data = escape_user_text(data)
+
     # Set up paths using pathlib
     project_root = Path(__file__).parent.resolve()
     templates_base_dir = project_root / "templates"
