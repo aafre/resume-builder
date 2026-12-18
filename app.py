@@ -40,7 +40,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.utils import secure_filename
 
 from supabase import Client, create_client
-from utils.yaml_converter import drop_empty_sections, fast_yaml_load
+from utils.yaml_converter import break_long_tokens, drop_empty_sections, fast_yaml_load
 
 # Load environment variables from .env file
 load_dotenv()
@@ -674,6 +674,8 @@ def _prepare_latex_data(data):
             return item
 
     prepared_data = apply_escaping_recursive(prepared_data)
+    # Sections only: contact fields feed \href/mailto arguments, which must stay intact
+    prepared_data["sections"] = break_long_tokens(prepared_data["sections"])
 
     contact_info = prepared_data.get("contact_info", {})
     if contact_info:

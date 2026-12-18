@@ -5,7 +5,7 @@ import re
 import html
 import logging  # For clean, thoughtful logging
 
-from utils.yaml_converter import drop_empty_sections
+from utils.yaml_converter import break_long_tokens, drop_empty_sections
 
 # Set up logging for this module
 logging.basicConfig(
@@ -256,6 +256,8 @@ def _prepare_latex_data(data):
             return item
 
     prepared_data = apply_escaping_recursive(prepared_data)
+    # Sections only: contact fields feed \href/mailto arguments, which must stay intact
+    prepared_data["sections"] = break_long_tokens(prepared_data["sections"])
 
     # Derive linkedin_handle and ensure LinkedIn URL has protocol
     contact_info = prepared_data.get("contact_info", {})
