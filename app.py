@@ -2515,7 +2515,7 @@ def save_resume():
             # Verify resume belongs to user and get current hash
             existing = (
                 supabase.table("resumes")
-                .select("id, json_hash")
+                .select("id, json_hash, template_id")
                 .eq("id", resume_id)
                 .eq("user_id", user_id)
                 .is_("deleted_at", "null")
@@ -2530,8 +2530,12 @@ def save_resume():
                 )
 
             # Smart diffing: skip if hash hasn't changed
+            # json_hash covers content only; a template switch alone must still save.
             current_hash = existing.data[0].get("json_hash")
-            if current_hash == new_hash:
+            if (
+                current_hash == new_hash
+                and existing.data[0].get("template_id") == template_id
+            ):
                 logging.debug(
                     f"No changes detected for resume {resume_id}, skipping save"
                 )
