@@ -18,6 +18,9 @@
 \usepackage{fontspec}
 \defaultfontfeatures{Ligatures=TeX}
 
+% Let tight lines stretch rather than run into the margin (long tokens, URLs)
+\setlength{\emergencystretch}{3em}
+
 \usepackage{ragged2e}
 \usepackage{titlesec}
 \titleformat{\section}{\Large\bfseries\scshape\RaggedRight}{}{0em}{}[\vspace{-0.6em}\rule{\linewidth}{0.8pt}\vspace{-0.1em}]
