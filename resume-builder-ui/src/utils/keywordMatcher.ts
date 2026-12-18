@@ -58,7 +58,7 @@ export const STOP_WORDS = new Set([
   'before', 'between', 'both', 'each', 'few', 'more', 'most', 'other',
   'over', 'same', 'so', 'some', 'such', 'through', 'under', 'until',
   'up', 'what', 'when', 'where', 'while', 'how', 'out', 'into', 'during',
-  'here', 'there', 'only', 'own', 'my', 'me', 'i',
+  'here', 'there', 'only', 'own', 'my', 'me', 'i', 'us',
 ]);
 
 // Generic job posting filler words
@@ -370,7 +370,13 @@ function countStemOccurrences(keyword: string, stemmedText: string): number {
   const words = stemmedKeyword.split(' ').map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const pattern = new RegExp(`(?<=^|\\W)${words.join('\\w{0,3}\\s+')}\\w{0,3}(?=\\W|$)`, 'gi');
   const matches = stemmedText.match(pattern);
-  return matches ? matches.length : 0;
+  if (matches) return matches.length;
+
+  // Word order differs ("improve processes" for "process improvement",
+  // "management of projects" for "project management"): count sentences
+  // that contain every stemmed word, same bounded-suffix rule as above.
+  const wordPatterns = words.map((w) => new RegExp(`(?<=^|\\W)${w}\\w{0,3}(?=\\W|$)`, 'i'));
+  return stemmedText.split(/[.!?;•]+/).filter((s) => wordPatterns.every((p) => p.test(s))).length;
 }
 
 /**
