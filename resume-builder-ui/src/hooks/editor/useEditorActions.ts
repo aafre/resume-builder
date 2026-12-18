@@ -8,6 +8,7 @@ import yaml from 'js-yaml';
 import { Section, ContactInfo } from '../../types';
 import { MissingIconsNotice, UseEditorActionsReturn } from '../../types/editor';
 import { generateResume } from '../../services/templates';
+import { warnUnsupportedChars } from '../../utils/unsupportedScripts';
 import { getSessionId } from '../../utils/session';
 import { extractReferencedIconFilenames } from '../../utils/iconExtractor';
 import { isExperienceSection, isEducationSection } from '../../utils/sectionTypeChecker';
@@ -218,6 +219,7 @@ export const useEditorActions = ({
           contact_info: contactInfo,
           sections: processedSections,
         });
+        warnUnsupportedChars(yamlData, templateId || 'modern-no-icons');
 
         const formData = new FormData();
         const yamlBlob = new Blob([yamlData], { type: 'application/x-yaml' });
