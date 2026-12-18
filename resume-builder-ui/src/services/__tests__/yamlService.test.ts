@@ -757,5 +757,18 @@ sections: "not an array"
       await expect(importResumeFromYAML(yamlString, mockIconRegistry))
         .rejects.toThrow('Invalid YAML structure: Invalid YAML data: expected an object');
     });
+
+    it('round-trips the page-number setting through Save/Load My Work', async () => {
+      const contactInfo = { name: 'Jo', show_page_numbers: true } as ContactInfo;
+      const { blob } = await exportResumeAsYAML(contactInfo, [], mockIconRegistry);
+      // jsdom's Blob has no .text()
+      const text = await new Promise<string>((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.readAsText(blob);
+      });
+      const result = await importResumeFromYAML(text, mockIconRegistry);
+      expect(result.contactInfo?.show_page_numbers).toBe(true);
+    });
   });
 });
