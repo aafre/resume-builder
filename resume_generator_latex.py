@@ -2,6 +2,7 @@ import subprocess
 from jinja2 import Environment, FileSystemLoader
 from pathlib import Path
 import re
+import html
 import logging  # For clean, thoughtful logging
 
 # Set up logging for this module
@@ -161,6 +162,9 @@ def _escape_latex(text):
         # Return non-string types (like numbers, booleans) as is,
         # as they don't need LaTeX escaping.
         return text
+
+    # Stored text may carry HTML entities (&amp;) from the editor; decode them first
+    text = html.unescape(text)
 
     # Define a mapping for LaTeX special characters
     # Order matters for some replacements (e.g., '\' before '&')
