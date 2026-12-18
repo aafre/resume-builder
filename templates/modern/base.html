@@ -28,17 +28,25 @@
 <body>
     <!-- Header Section -->
     <div class="header">
+        {% if contact_info.name and contact_info.name|trim %}
         <h1>{{ contact_info.name }}</h1>
+        {% endif %}
+        {% if contact_info.location and contact_info.location|trim %}
         <p class="location">
             <img src="{{ icon_path }}/location.png" alt="Location Icon" class="icon"> {{ contact_info.location }}
         </p>
+        {% endif %}
         <div class="contact-info">
+            {% if contact_info.email and contact_info.email|trim %}
             <span>
                 <img src="{{ icon_path }}/email.png" alt="Email Icon" class="icon"> <a href="mailto:{{ contact_info.email }}">{{ contact_info.email }}</a>
             </span>
+            {% endif %}
+            {% if contact_info.phone and contact_info.phone|trim %}
             <span>
                 <img src="{{ icon_path }}/phone.png" alt="Phone Icon" class="icon"> {{ contact_info.phone }}
             </span>
+            {% endif %}
             {% if contact_info.social_links %}
                 {% for social_link in contact_info.social_links %}
                     {% if social_link.url and social_link.url.strip() and social_link.platform %}
