@@ -11,6 +11,7 @@ import {
   RotateCcw,
   HelpCircle,
   LifeBuoy,
+  ListOrdered,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import useFocusTrap from "../hooks/useFocusTrap";
@@ -34,6 +35,8 @@ interface MobileNavigationDrawerProps {
   onHelp: () => void;
   loadingSave?: boolean;
   loadingLoad?: boolean;
+  showPageNumbers?: boolean;
+  onTogglePageNumbers?: () => void;
 }
 
 /**
@@ -63,6 +66,8 @@ const MobileNavigationDrawer: React.FC<MobileNavigationDrawerProps> = ({
   onHelp,
   loadingSave = false,
   loadingLoad = false,
+  showPageNumbers = false,
+  onTogglePageNumbers,
 }) => {
   const [showAdvancedMenu, setShowAdvancedMenu] = useState(false);
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -294,6 +299,23 @@ const MobileNavigationDrawer: React.FC<MobileNavigationDrawerProps> = ({
                     </span>
                   </span>
                 </button>
+
+                {onTogglePageNumbers && (
+                  <button
+                    role="menuitemcheckbox"
+                    aria-checked={showPageNumbers}
+                    onClick={onTogglePageNumbers}
+                    className={`${optionRow} text-ink hover:bg-black/5`}
+                  >
+                    <ListOrdered size={16} className="text-ink/60 shrink-0" aria-hidden="true" />
+                    <span className="flex flex-col items-start">
+                      <span className="text-[13px]">Page Numbers</span>
+                      <span className="text-[11px] leading-tight text-ink/60">
+                        {showPageNumbers ? "On: shown in PDF footer" : "Off"}
+                      </span>
+                    </span>
+                  </button>
+                )}
 
                 <button
                   role="menuitem"

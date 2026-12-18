@@ -23,6 +23,7 @@ import {
   MdDescription,
   MdVisibility,
   MdSupport,
+  MdFormatListNumbered,
 } from "react-icons/md";
 import { PanelRightClose, PanelRightOpen, ShieldCheck, ChevronRight, ExternalLink } from "lucide-react";
 import { JobSparkleIcon } from "./icons/JobSparkleIcon";
@@ -65,6 +66,7 @@ interface SectionNavigatorProps {
   isAuthenticated?: boolean;
   contactInfo?: ContactInfo | null;
   resumeSections?: ResumeSection[];
+  onTogglePageNumbers?: () => void;
 }
 
 const STORAGE_KEY = "resume-builder-sidebar-collapsed";
@@ -101,6 +103,7 @@ const SectionNavigator: React.FC<SectionNavigatorProps> = ({
   isAuthenticated = false,
   contactInfo,
   resumeSections,
+  onTogglePageNumbers,
 }) => {
   // Show loading on button when either opening (save/validate) or generating
   const isPreviewLoading = isOpeningPreview || isGeneratingPreview;
@@ -604,6 +607,23 @@ const SectionNavigator: React.FC<SectionNavigatorProps> = ({
                     <span className="text-[11px] leading-tight text-ink/60">Upload YAML file</span>
                   </span>
                 </button>
+
+                {onTogglePageNumbers && (
+                  <button
+                    role="menuitemcheckbox"
+                    aria-checked={Boolean(contactInfo?.show_page_numbers)}
+                    onClick={onTogglePageNumbers}
+                    className={`${optionRowBase} text-ink hover:bg-black/5`}
+                  >
+                    <MdFormatListNumbered className="text-base text-ink/60 shrink-0" aria-hidden="true" />
+                    <span className="flex flex-col items-start">
+                      <span className="text-[13px]">Page Numbers</span>
+                      <span className="text-[11px] leading-tight text-ink/60">
+                        {contactInfo?.show_page_numbers ? "On: shown in PDF footer" : "Off"}
+                      </span>
+                    </span>
+                  </button>
+                )}
 
                 {/* Semantic red is a status colour, not a brand colour: this one
                     discards the user's work. */}
