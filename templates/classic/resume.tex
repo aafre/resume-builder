@@ -7,8 +7,13 @@
     top=0.75in,
     bottom=0.75in,
     headheight=0pt,
-    footskip=0pt
+    footskip=\BLOCK{if contact_info.show_page_numbers is sameas true}0.4in\BLOCK{else}0pt\BLOCK{endif}
+
 ]{geometry}
+% Page numbers are opt-in: contact_info.show_page_numbers
+\BLOCK{if contact_info.show_page_numbers is not sameas true}
+\pagestyle{empty}
+\BLOCK{endif}
 
 \usepackage{fontspec}
 \defaultfontfeatures{Ligatures=TeX}
