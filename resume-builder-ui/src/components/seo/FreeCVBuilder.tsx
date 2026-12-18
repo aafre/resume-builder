@@ -134,13 +134,12 @@ export default function FreeCVBuilder() {
           <div className="max-w-4xl mx-auto bg-white rounded-2xl p-8 shadow-premium border border-black/[0.06]">
             <div className="grid md:grid-cols-2 gap-8">
               <div>
-                <h3 className="font-display text-xl font-bold text-accent-text mb-4">We DO NOT store:</h3>
+                <h3 className="font-display text-xl font-bold text-accent-text mb-4">We DO NOT:</h3>
                 <ul className="space-y-2 text-ink/60 list-disc pl-5">
-                  <li>Your CV content</li>
-                  <li>Your personal information</li>
-                  <li>Your email address</li>
-                  <li>Your browsing history</li>
-                  <li>Any identifying data</li>
+                  <li>Ask for your email address</li>
+                  <li>Sell or share your CV</li>
+                  <li>Send your CV content to analytics</li>
+                  <li>Track your browsing history</li>
                 </ul>
               </div>
               <div>

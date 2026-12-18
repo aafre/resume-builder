@@ -27,7 +27,7 @@ const VALUES = [
   {
     Icon: Lock,
     title: "Privacy Protected",
-    body: "Your career data belongs to you. Use guest mode for complete privacy (no data stored), or create a free account to securely save up to 5 resumes. We never sell or share your information. You're always in complete control.",
+    body: "Your career data belongs to you. Use guest mode with no sign-up (your resume is saved under an anonymous ID), or create a free account to securely save up to 5 resumes. We never sell or share your information. You're always in complete control.",
   },
   {
     Icon: Zap,

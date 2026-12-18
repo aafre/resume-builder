@@ -116,9 +116,9 @@ const LandingPage: React.FC = () => {
         "Clean, modern designs that recruiters love and that help you stand out from the crowd.",
     },
     {
-      title: "No Sign-Up, No Data Collection",
+      title: "No Sign-Up Required",
       description:
-        "Start building immediately without registration. We don't store your personal information - complete privacy guaranteed.",
+        "Start building immediately without registration or an email address. We never sell or share your resume.",
     },
     {
       title: "100% Free & Unlimited",
@@ -162,7 +162,7 @@ const LandingPage: React.FC = () => {
     {
       question: "Is my uploaded resume data secure and private?",
       answer:
-        "Absolutely. Uploaded files are processed securely and temporarily to extract your information. We don't permanently store your uploaded resume files on our servers. The extracted data is saved only if you're signed in, and it's stored securely in your private cloud account that only you can access.",
+        "Yes. Uploaded files are processed securely to extract your information, and we don't keep the file itself. The extracted details are saved with your resume: in your private account if you're signed in, or under an anonymous ID linked to this browser if you're a guest. We never sell or share your resume.",
     },
     {
       question: "What format will my resume be downloaded in?",
@@ -172,7 +172,7 @@ const LandingPage: React.FC = () => {
     {
       question: "How do I save my resume to edit it later?",
       answer:
-        "We automatically save your progress as you type. As a guest, data is stored in your browser. For permanent safekeeping, simply sign in to sync your resume to the secure cloud. You can then log in from your phone or laptop anytime to continue editing.",
+        "We automatically save your progress as you type. As a guest, your resume is saved under an anonymous ID linked to this browser. Create a free account to keep it in your secure cloud account, then log in from your phone or laptop anytime to continue editing.",
     },
     {
       question: "Can I create specific resumes for different jobs?",

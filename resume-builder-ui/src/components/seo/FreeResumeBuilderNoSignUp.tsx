@@ -132,8 +132,8 @@ export default function FreeResumeBuilderNoSignUp() {
             <h3 className="font-display text-lg font-bold text-ink mb-2">Your data stays yours</h3>
             <p className="text-ink/60 text-sm leading-relaxed">
               Resumes contain sensitive information — your full name, address, phone number, work
-              history. When you don't create an account, none of that data is stored on someone
-              else's servers.
+              history. Without an account, we never ask for your email, and we never sell or
+              share any of it.
             </p>
           </div>
         </div>
@@ -148,13 +148,12 @@ export default function FreeResumeBuilderNoSignUp() {
         <div className="max-w-4xl mx-auto bg-white rounded-2xl p-8 shadow-premium border border-black/[0.06]">
           <div className="grid md:grid-cols-2 gap-8">
             <div>
-              <h3 className="font-display text-xl font-bold text-accent-text mb-4">We DO NOT store:</h3>
+              <h3 className="font-display text-xl font-bold text-accent-text mb-4">We DO NOT:</h3>
               <ul className="list-disc pl-5 space-y-2 text-ink/60">
-                <li>Your resume content</li>
-                <li>Your personal information</li>
-                <li>Your email address</li>
-                <li>Your browsing history</li>
-                <li>Any identifying data</li>
+                <li>Ask for your email address</li>
+                <li>Sell or share your resume</li>
+                <li>Send your resume content to analytics</li>
+                <li>Track your browsing history</li>
               </ul>
             </div>
             <div>

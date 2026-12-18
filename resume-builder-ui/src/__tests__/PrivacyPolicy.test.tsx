@@ -14,8 +14,20 @@ describe("PrivacyPolicy Component", () => {
 
     expect(screen.getByText("Privacy Policy")).toBeInTheDocument();
     expect(
-      screen.getByText(/Last updated 25 September 2026/i)
+      screen.getByText(/Last updated 18 December 2026/i)
     ).toBeInTheDocument();
+  });
+
+  it("discloses server-side guest storage, retention and deletion", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <PrivacyPolicy />
+      </MemoryRouter>
+    );
+    const text = container.textContent ?? "";
+    expect(text).toMatch(/save your resume to our database \(Supabase\) under that\s+ID/);
+    expect(text).toMatch(/deleted after 90 days without activity/);
+    expect(text).not.toMatch(/Zero server-side storage|stays entirely\s+on your device|removes all traces/);
   });
 
   it("names the job feed and what is sent to it", () => {

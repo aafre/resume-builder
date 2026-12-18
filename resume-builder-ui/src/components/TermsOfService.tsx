@@ -19,8 +19,8 @@ const SECTIONS: LegalSection[] = [
         <p>EasyFreeResume provides a free resume-building platform with two modes:</p>
         <ul>
           <li>
-            <strong>Guest Mode:</strong> Build and download resumes without creating an account. All data
-            is processed client-side in your browser.
+            <strong>Guest Mode:</strong> Build and download resumes without creating an account. Your
+            resume is saved to our servers under an anonymous ID linked to your browser.
           </li>
           <li>
             <strong>Cloud Account Mode:</strong> Create a free account to save up to 5 resumes and access
@@ -52,8 +52,8 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          <strong>Guest Users:</strong> Your resume data is processed temporarily on our servers during PDF
-          generation and immediately discarded. No permanent copies are retained.
+          <strong>Guest Users:</strong> Your resume is saved in our secure database (Supabase) under an
+          anonymous ID, as described in our Privacy Policy. PDFs are built in a temporary folder and not kept.
         </p>
         <p>
           <strong>Account Users:</strong> Your saved resume data is stored in our secure database (Supabase).
@@ -114,8 +114,8 @@ const SECTIONS: LegalSection[] = [
     body: (
       <p>
         We reserve the right to suspend or terminate accounts that violate these Terms of Service, engage
-        in abusive behavior, or misuse our platform. You may delete your account at any time from your
-        account settings.
+        in abusive behavior, or misuse our platform. You may ask us to delete your account at any time by
+        emailing support@easyfreeresume.com.
       </p>
     ),
   },
@@ -157,7 +157,7 @@ const SECTIONS: LegalSection[] = [
 ];
 
 const TermsOfService = () => (
-  <LegalDocument title="Terms of Service" lastUpdated="1 January 2026" sections={SECTIONS} />
+  <LegalDocument title="Terms of Service" lastUpdated="18 December 2026" sections={SECTIONS} />
 );
 
 export default TermsOfService;

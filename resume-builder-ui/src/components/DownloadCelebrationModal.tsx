@@ -197,9 +197,9 @@ const DownloadCelebrationModal: React.FC<DownloadCelebrationModalProps> = ({
                 <p className="text-sm text-amber-800 flex items-start gap-2">
                   <ShieldAlert className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
                   <span>
-                    <span className="font-semibold">Warning:</span> Since you are a
-                    guest, this resume is only saved in your browser&apos;s temporary
-                    cache. If you clear your cache, you will lose this data.
+                    <span className="font-semibold">Warning:</span> As a guest, this
+                    resume is saved under an anonymous ID linked to this browser. If you
+                    clear your browser data, you will lose access to it.
                   </span>
                 </p>
               </div>

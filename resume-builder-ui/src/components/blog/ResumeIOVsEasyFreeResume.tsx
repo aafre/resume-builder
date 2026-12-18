@@ -240,9 +240,9 @@ export default function ResumeIOVsEasyFreeResume() {
               <WinnerBadge />
             </h3>
             <ul className="space-y-2 text-accent-text">
-              <li>✓ Data stays on your device</li>
+              <li>✓ Resume never sold or shared</li>
               <li>✓ No account required</li>
-              <li>✓ No data collection</li>
+              <li>✓ No email required</li>
               <li>✓ Complete privacy control</li>
             </ul>
           </div>

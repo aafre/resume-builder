@@ -31,7 +31,7 @@ const FAQS = [
   {
     question: "Is EasyFreeResume actually free, with no catch?",
     answer:
-      "Yes. EasyFreeResume has no trial, no credit card requirement, no watermark, and no account. Your resume data stays in your browser, and you can export PDF and DOCX files for free. The service is supported by non-intrusive ads, not by paywalling your download.",
+      "Yes. EasyFreeResume has no trial, no credit card requirement, no watermark, and no account. Your resume saves automatically without an account, and you can export PDF and DOCX files for free. The service is supported by non-intrusive ads, not by paywalling your download.",
   },
   {
     question: "Why do prices in this article say 'as of 2026'?",
@@ -398,7 +398,7 @@ export default function ResumeBuilderHiddenCosts() {
             <li>&#x2713; No watermark on PDF or DOCX exports</li>
             <li>&#x2713; No sign-up or account creation</li>
             <li>
-              &#x2713; Your resume data stays in your browser, not on our servers
+              &#x2713; Your resume data is never sold or shared
             </li>
           </ul>
         </div>

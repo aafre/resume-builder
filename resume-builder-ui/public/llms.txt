@@ -1,10 +1,10 @@
 # EasyFreeResume
 
-> A 100% free resume and CV builder with ATS-friendly, single-column templates. No paywall, no sign-up, open-source — your data stays in your browser and exports instantly to PDF or DOCX. Includes 26 resume examples by job title.
+> A 100% free resume and CV builder with ATS-friendly, single-column templates. No paywall, no sign-up, open-source — guest resumes auto-save under an anonymous ID and export instantly to PDF or DOCX. Includes 26 resume examples by job title.
 
 ## Key Facts
 - 100% free: every feature, no paywall, no trial limits
-- No sign-up: no account required; data stays in your browser (private by default)
+- No sign-up: no account required; guest resumes are saved under an anonymous browser ID and never sold or shared
 - ATS-friendly: single-column templates that parse cleanly in Applicant Tracking Systems
 - Instant export: download finished resumes as PDF or DOCX in one click
 - Open-source: source code is publicly available

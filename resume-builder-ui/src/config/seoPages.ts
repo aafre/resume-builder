@@ -60,7 +60,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
         icon: '🔒',
         title: 'Privacy First',
         description:
-          'Your data stays in your browser. We never store your personal information on our servers.',
+          'No account or email needed. We never sell or share your resume.',
       },
       {
         icon: '✏️',
@@ -185,7 +185,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
         icon: '🔒',
         title: 'Complete Privacy',
         description:
-          'No account required. No data stored. Your information stays private and secure.',
+          'No account required. Your resume is saved under an anonymous ID and never sold or shared.',
       },
       {
         icon: '💾',
@@ -372,7 +372,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'Is my resume data safe without an account?',
         answer:
-          'Your resume data is processed entirely in your browser and on our servers only during PDF generation. We do not store your resume content, personal information, or any identifying data. Once your PDF is generated, the data is discarded.',
+          'Yes. Your resume is saved automatically to our secure database under an anonymous ID linked to your browser, and we never ask for your name or email to start. PDFs are built on our servers and not kept. We never sell or share your resume; our Privacy Policy explains how long guest resumes are kept and how to delete them.',
       },
     ],
   },
@@ -447,7 +447,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         icon: '🔒',
         title: 'Privacy First',
-        description: 'Your CV stays in your browser. We do not store your personal information.',
+        description: 'No account or email needed. We never sell or share your CV.',
       },
       {
         icon: '📥',
@@ -1083,7 +1083,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
         icon: '🔒',
         title: 'Privacy First',
         description:
-          'Reddit values privacy. No account required, no data storage, no tracking. Your information stays on your device.',
+          'Reddit values privacy. No account or email required, and we never sell or share your resume.',
       },
       {
         icon: '⚡',
@@ -1397,7 +1397,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
         icon: '🔒',
         title: 'Privacy First',
         description:
-          'Your CV stays in your browser. No data storage, no tracking. Download directly without creating an account.',
+          'We never sell or share your CV. Download directly without creating an account.',
       },
       {
         icon: '📥',
@@ -1497,7 +1497,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
     ],
     faqs: [
       { question: 'Is this resume builder really free to download?', answer: 'Yes, 100% free. You can build and download your resume as PDF or DOCX without paying anything. There is no trial period, no premium tier, and no credit card required. We sustain our service through ethical advertising, not by charging users.' },
-      { question: 'Do I need to create an account to download my resume?', answer: 'No. You can build and download your resume without creating an account, providing an email, or signing up. Just pick a template, add your content, and download. Your data stays in your browser.' },
+      { question: 'Do I need to create an account to download my resume?', answer: 'No. You can build and download your resume without creating an account, providing an email, or signing up. Just pick a template, add your content, and download. Your progress is saved automatically under an anonymous ID.' },
       { question: 'What file formats can I download my resume in?', answer: 'You can download your resume as PDF (recommended for job applications) or DOCX (for editing in Microsoft Word or Google Docs). Both formats are free with no watermarks.' },
       { question: 'Will my downloaded resume have any watermarks or branding?', answer: 'No. Your downloaded resume is completely clean — no watermarks, no "made with EasyFreeResume" badges, no branding of any kind. It looks like a professionally designed resume, because it is one.' },
       { question: 'Are the resume templates ATS-friendly?', answer: 'Yes. Every template is designed to pass Applicant Tracking Systems (ATS) used by companies like Amazon, Google, and major corporations. They use proper heading hierarchy, standard fonts, and clean formatting that ATS software can parse correctly.' },
@@ -1541,7 +1541,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       { icon: '🔓', title: 'All Features Unlocked', description: 'Every template, every format, every feature is available to everyone. There is no premium tier.' },
       { icon: '📥', title: 'Free Downloads Forever', description: 'Download unlimited resumes in PDF and DOCX. The download button works — no paywall surprise.' },
       { icon: '🚫', title: 'No "Freemium" Trap', description: 'Unlike Zety, Resume.io, and others, we will never let you build a resume then charge to download it.' },
-      { icon: '🔒', title: 'No Data Monetization', description: 'We do not sell your personal data. Your resume content stays in your browser and is never stored on our servers.' },
+      { icon: '🔒', title: 'No Data Monetization', description: 'We do not sell or share your personal data or resume content.' },
       { icon: '📢', title: 'Ad-Supported Model', description: 'We keep the service free through non-intrusive advertising. You get a professional resume, we keep the lights on.' },
     ],
     comparison: [
