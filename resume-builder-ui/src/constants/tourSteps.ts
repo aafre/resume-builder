@@ -58,7 +58,7 @@ export const TOUR_STEPS: TourStep[] = [
       anonymous: {
         icon: Check,
         description:
-          'Your resume is saved on this device as you type, and stays there — you can close this tab and pick up where you left off. A free account also keeps it in the cloud, so you can open it on another device.',
+          'Your resume is saved automatically as you type, under an anonymous ID linked to this browser — close this tab and pick up where you left off. Create a free account to open it on any device.',
       },
     },
     ctaButton: {
