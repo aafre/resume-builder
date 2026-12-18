@@ -41,6 +41,8 @@ export interface TemplateSelectionModalProps {
   onSelect: (templateId: string) => void;
   /** Pre-selected template ID (optional) */
   initialTemplateId?: string;
+  /** Note shown above the button for the selected template, e.g. content it won't show */
+  warning?: (templateId: string) => string | null;
   /** For testing: inject templates instead of fetching */
   _testTemplates?: Template[];
 }
@@ -50,6 +52,7 @@ export const TemplateSelectionModal: React.FC<TemplateSelectionModalProps> = ({
   onClose,
   onSelect,
   initialTemplateId,
+  warning,
   _testTemplates,
 }) => {
   const titleId = useId();
@@ -107,6 +110,8 @@ export const TemplateSelectionModal: React.FC<TemplateSelectionModalProps> = ({
       onSelect(selectedTemplateId);
     }
   };
+
+  const note = selectedTemplateId ? warning?.(selectedTemplateId) : null;
 
   const handleRetry = () => {
     loadTemplates();
@@ -241,6 +246,14 @@ export const TemplateSelectionModal: React.FC<TemplateSelectionModalProps> = ({
           className="sticky bottom-0 lg:relative border-t border-gray-200 bg-white px-4 py-3 lg:py-4"
           style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
         >
+          {/* Always mounted so screen readers announce the note when it appears */}
+          <p
+            role="status"
+            className={note ? 'mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-ink' : 'sr-only'}
+            data-testid="template-selection-warning"
+          >
+            {note}
+          </p>
           <button
             type="button"
             onClick={handleContinue}
