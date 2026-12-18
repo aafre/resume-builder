@@ -589,4 +589,40 @@ describe('semanticMatcher.worker', () => {
       expect(allKeywords).not.toContain('similar');
     });
   });
+
+  // T14: extraction + lexical matching end to end. One-hot embeddings make
+  // every distinct text orthogonal (cosine 0), so the hash-embedding noise
+  // (random generic-filter / cluster hits) can't drop a candidate and only the
+  // lexical pass can produce "matched".
+  describe('keyword matching table (T14)', () => {
+    beforeEach(() => {
+      const ids = new Map<string, number>();
+      const oneHot = (t: string) => {
+        if (!ids.has(t)) ids.set(t, ids.size);
+        return Array.from({ length: 512 }, (_, i) => (i === ids.get(t) ? 1 : 0));
+      };
+      mockPipeline.mockResolvedValue(vi.fn(async (texts: string[]) => ({ tolist: () => texts.map(oneHot) })));
+    });
+
+    it.each([
+      // [resume, jd, keyword, expected bucket]
+      ['Helped improve processes across the warehouse.', 'Requirements: process improvement.', 'process improvement', 'matched'],
+      ['Led the management of projects for clients.', 'Requirements: project management.', 'project management', 'matched'],
+      ['Wrote SQL reports daily.', 'Requirements: Python, SQL, Excel.', 'sql', 'matched'],
+      ['Deployed services on AWS.', 'Requirements: Java, AWS, Linux.', 'aws', 'matched'],
+      ['Owned QA for the mobile app.', 'Requirements: QA, Selenium.', 'qa', 'matched'],
+      ['Ran Kubernetes clusters in production.', 'Requirements: k8s.', 'k8s', 'matched'],
+      ['Tuned Postgres queries for speed.', 'Requirements: PostgreSQL.', 'postgresql', 'matched'],
+      ['Built a dashboard for finance.', 'Requirements: dashboards, reporting.', 'dashboards', 'matched'],
+      ['Designed dashboards for finance.', 'Requirements: dashboard design.', 'dashboard design', 'matched'],
+      ['Wrote SQL reports daily.', 'Requirements: Python, SQL, Excel.', 'python', 'missing'],
+      ['Improved the onboarding flow.', 'Requirements: process improvement.', 'process improvement', 'missing'],
+    ])('%s | %s -> %s is %s', async (resumeText, jobDescription, keyword, bucket) => {
+      await sendMessage({ type: 'match', resumeText, jobDescription });
+      const result = (getMessages('match:result')[0] as { type: 'match:result'; result: EnhancedScanResult }).result;
+      const where = (['matched', 'partial', 'missing'] as const).find((b) =>
+        result[b].some((k) => k.keyword === keyword));
+      expect(where).toBe(bucket);
+    });
+  });
 });
