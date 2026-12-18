@@ -52,4 +52,17 @@ describe('useCloudSave unload flush', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it('a re-render with unchanged data does not cancel the pending save', async () => {
+    const { rerender } = render();
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    fetchMock.mockClear();
+
+    rerender({ resumeData: data('AB') });
+    rerender({ resumeData: data('AB') }); // new object, same content (parent re-render)
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][1].keepalive).toBeFalsy();
+  });
 });
