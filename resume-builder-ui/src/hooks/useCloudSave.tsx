@@ -289,6 +289,7 @@ export function useCloudSave({
     const currentData = JSON.stringify({
       contact_info: resumeData.contact_info,
       sections: resumeData.sections,
+      template_id: resumeData.template_id,
       iconMetadata  // Use metadata (filename + size) instead of just filenames
     });
 
