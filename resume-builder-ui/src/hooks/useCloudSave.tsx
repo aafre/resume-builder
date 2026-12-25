@@ -41,6 +41,10 @@ export function useCloudSave({
   const [currentResumeId, setCurrentResumeId] = useState<string | null>(resumeId);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
   const previousDataRef = useRef<string>('');
+  // Unsaved means savedRevRef < editRevRef. A flush omits icons, so it never advances savedRevRef.
+  const editRevRef = useRef(0);
+  const savedRevRef = useRef(0);
+  const flushedRevRef = useRef(0);
 
   // Cache for base64 conversions to prevent redundant FileReader operations
   // Maps a composite key (name-size-lastModified) to the base64 string
@@ -82,6 +86,8 @@ export function useCloudSave({
       console.log('Cloud save disabled (user not authenticated)');
       return null;
     }
+
+    const rev = editRevRef.current;
 
     try {
       setSaveStatus('saving');
@@ -181,6 +187,9 @@ export function useCloudSave({
       // Save to backend using centralized API client
       // (handles auth automatically, 401/403 interceptor, and error handling)
       const result = await apiClient.post('/api/resumes', payload, { keepalive: flush });
+      if (!flush) {
+        savedRevRef.current = Math.max(savedRevRef.current, rev);
+      }
 
       // Update resume ID if this was a new resume
       if (!currentResumeId && result.resume_id) {
@@ -216,7 +225,7 @@ export function useCloudSave({
     }
   }, [enabled, currentResumeId, resumeData, icons, session]);
 
-  // Latest saveToCloud for the debounce timer: re-renders must not reset or cancel a pending save
+  // Latest saveToCloud for timers and listeners: re-renders must not reset or cancel a pending save
   const saveToCloudRef = useRef(saveToCloud);
   useEffect(() => {
     saveToCloudRef.current = saveToCloud;
@@ -267,6 +276,7 @@ export function useCloudSave({
     }
 
     previousDataRef.current = currentData;
+    editRevRef.current += 1;
 
     // Clear existing timer
     if (debounceTimerRef.current) {
@@ -284,30 +294,37 @@ export function useCloudSave({
     }, DEBOUNCE_DELAY);
   }, [enabled, resumeData, icons]);
 
-  // Cancel a pending save on unmount only
+  // In-app navigation: save now instead of dropping the pending timer
   useEffect(() => () => {
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
     }
+    if (savedRevRef.current < editRevRef.current) {
+      saveToCloudRef.current().catch(error => {
+        console.error('Unmount save error:', error);
+      });
+    }
   }, []);
 
-  // Flush a pending save when the tab is hidden or the page closes (reload/close).
-  // A normal fetch is cancelled on unload, so this uses keepalive.
+  // Tab hidden or page closing: a normal fetch is cancelled on unload, so send a keepalive copy.
+  // The debounce timer keeps running, so a page that lives on still gets the full save with icons.
   useEffect(() => {
     if (!enabled) {
       return;
     }
 
     const flush = () => {
-      if (!debounceTimerRef.current) return;
-      clearTimeout(debounceTimerRef.current);
-      debounceTimerRef.current = null;
-      saveToCloud(true).catch(error => {
+      const rev = editRevRef.current;
+      // hidden and pagehide fire back to back: one flush per revision
+      if (savedRevRef.current >= rev || flushedRevRef.current === rev) return;
+      flushedRevRef.current = rev;
+      saveToCloudRef.current(true).catch(error => {
         console.error('Flush save error:', error);
       });
     };
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'hidden') flush();
+      else flushedRevRef.current = 0; // back on the page: the next hide may retry
     };
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
@@ -317,7 +334,7 @@ export function useCloudSave({
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('pagehide', flush);
     };
-  }, [enabled, saveToCloud]);
+  }, [enabled]);
 
   return {
     saveStatus,
