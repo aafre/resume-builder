@@ -494,7 +494,7 @@ class TestSectionTypeAllowlist:
 
     def test_unknown_section_type_normalized_in_both_prepare_functions(self):
         for fn in (app._prepare_latex_data, resume_generator_latex._prepare_latex_data):
-            d = fn({"sections": [{"name": "x", "type": r"\input{/nonexistent/x}"}]})
+            d = fn({"sections": [{"name": "x", "type": r"\input{/nonexistent/x}", "content": "x"}]})
             assert d["sections"][0]["type"] == ""
 
     def test_valid_section_type_still_rendered(self):
@@ -504,5 +504,5 @@ class TestSectionTypeAllowlist:
     def test_hyphenated_types_preserved(self):
         for t in ("bulleted-list", "inline-list", "icon-list", "dynamic-column-list"):
             for fn in (app._prepare_latex_data, resume_generator_latex._prepare_latex_data):
-                d = fn({"sections": [{"name": "x", "type": t.upper()}]})
+                d = fn({"sections": [{"name": "x", "type": t.upper(), "content": ["x"]}]})
                 assert d["sections"][0]["type"] == t

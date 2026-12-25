@@ -28,7 +28,7 @@ def classic_tex(monkeypatch, data):
     captured = {}
 
     def fake_run(cmd, **kwargs):
-        with open(cmd[-1], encoding="utf-8") as f:
+        with open(os.path.join(kwargs["cwd"], cmd[-1]), encoding="utf-8") as f:
             captured["tex"] = f.read()
         raise Stop
 
