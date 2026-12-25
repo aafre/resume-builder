@@ -32,6 +32,7 @@ const applyMarkdownLink = ({ state, range, match }: Parameters<InputRule['handle
   const marks = state.doc.resolve(range.from).marks().filter((m) => m.type.name !== 'link');
   const link = state.schema.marks.link.create({ href });
   state.tr.replaceWith(range.from, range.to, state.schema.text(match[1], [...marks, link]));
+  state.tr.removeStoredMark(state.schema.marks.link); // what's typed next is not part of the link
 };
 
 // Live markdown links: `[text](url)` becomes a link as soon as `)` is typed, or on paste.

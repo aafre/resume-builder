@@ -363,7 +363,7 @@ describe('markdown link input/paste rule', () => {
   // jsdom has no ClipboardEvent; TipTap's paste-rule plugin constructs one
   globalThis.ClipboardEvent ??= class extends Event {} as typeof ClipboardEvent;
 
-  const run = (text: string, opts: { typed?: boolean; pasted?: boolean }) => {
+  const run = (text: string, opts: { typed?: boolean; pasted?: boolean }, after = '') => {
     const editor = new Editor({ extensions: getSingleLineExtensions() });
     if (opts.typed) {
       // Type the last character the way the browser does, so input rules fire
@@ -375,6 +375,8 @@ describe('markdown link input/paste rule', () => {
     } else {
       editor.view.pasteText(text);
     }
+    // One character at a time through the view, as typing does: keeps the active marks
+    for (const ch of after) editor.view.dispatch(editor.view.state.tr.insertText(ch));
     const html = editor.getHTML();
     editor.destroy();
     return html;
@@ -407,6 +409,10 @@ describe('markdown link input/paste rule', () => {
     const html = run('[a](https://x.com) [b](javascript:x)', { pasted: true });
     expect(htmlToMarkdown(html)).toBe('[a](https://x.com) [b](javascript:x)');
     expect(html.match(/<a /g)).toHaveLength(1);
+  });
+
+  it.each([[{ typed: true }], [{ pasted: true }]])('text typed after the link is not part of it (%o)', (opts) => {
+    expect(htmlToMarkdown(run('[a](https://x.com)', opts, ' and more'))).toBe('[a](https://x.com) and more');
   });
 
   it('safeLinkHref matches the backend allow-list', () => {
