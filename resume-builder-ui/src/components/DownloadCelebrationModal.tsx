@@ -197,17 +197,16 @@ const DownloadCelebrationModal: React.FC<DownloadCelebrationModalProps> = ({
                 <p className="text-sm text-amber-800 flex items-start gap-2">
                   <ShieldAlert className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
                   <span>
-                    <span className="font-semibold">Warning:</span> Since you are a
-                    guest, this resume is only saved in your browser&apos;s temporary
-                    cache. If you clear your cache, you will lose this data.
+                    Your resume is saved automatically under an anonymous ID linked
+                    to this browser. Clearing this browser&apos;s data loses access
+                    to it.
                   </span>
                 </p>
               </div>
 
               {/* Value Proposition */}
               <p className="text-ink/60 text-center mb-6">
-                Create a free account to save this version securely to the cloud and
-                edit it anytime.
+                Create a free account to open it on any device.
               </p>
 
               {/* Action Buttons */}
@@ -216,14 +215,14 @@ const DownloadCelebrationModal: React.FC<DownloadCelebrationModalProps> = ({
                   onClick={onClose}
                   className="btn-secondary px-8 py-3.5"
                 >
-                  No thanks, I&apos;ll risk it
+                  No thanks
                 </button>
                 <button
                   ref={primaryButtonRef}
                   onClick={onSignUp}
                   className="btn-primary px-8 py-3.5"
                 >
-                  Save to Cloud (Free)
+                  Create free account
                 </button>
               </div>
             </div>
