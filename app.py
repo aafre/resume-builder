@@ -3,6 +3,7 @@ import base64
 import copy
 import dataclasses
 import hashlib
+import html
 import json
 import logging
 import os
@@ -504,6 +505,8 @@ def _escape_latex(text):
     """
     if not isinstance(text, str):
         return text
+    # Stored text may carry HTML entities (&amp;) from the editor; decode them first
+    text = html.unescape(text)
 
     latex_special_chars = {
         "\\": r"\textbackslash{}",
