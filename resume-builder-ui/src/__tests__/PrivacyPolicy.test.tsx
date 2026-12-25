@@ -14,8 +14,20 @@ describe("PrivacyPolicy Component", () => {
 
     expect(screen.getByText("Privacy Policy")).toBeInTheDocument();
     expect(
-      screen.getByText(/Last updated 25 September 2026/i)
+      screen.getByText(/Last updated 25 December 2026/i)
     ).toBeInTheDocument();
+  });
+
+  it("says guest resumes are stored on the server and how to delete them", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <PrivacyPolicy />
+      </MemoryRouter>
+    );
+    const text = container.textContent ?? "";
+    expect(text).toMatch(/save your resume to our database \(Supabase\) under that\s+ID/);
+    expect(text).toMatch(/guest or account data\s+deleted, email/);
+    expect(text).not.toMatch(/Zero server-side storage|entirely\s+on your device|removes all traces|from your account settings/);
   });
 
   it("names the job feed and what is sent to it", () => {

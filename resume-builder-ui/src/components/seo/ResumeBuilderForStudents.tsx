@@ -243,7 +243,7 @@ export default function ResumeBuilderForStudents() {
           <div>
             <h3 className="font-display text-lg font-bold text-ink mb-1">Privacy</h3>
             <p>
-              You can build and download a resume without an account. We save what you type on our servers under an anonymous ID linked to your browser. We also store the text of any resume file you import. With a free account you can open your resumes on other devices, and you can delete the account and its data at any time. We use
+              You can build and download a resume without an account. We save what you type on our servers under an anonymous ID linked to your browser. We also store the text of any resume file you import. With a free account you can open your resumes on other devices. Email us to delete your data. We use
               PostHog analytics to see which pages and features are used; we never send your resume content to
               it. The full details are in our <Link to="/privacy-policy" className="text-accent-text hover:underline">privacy policy</Link>.
             </p>

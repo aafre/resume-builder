@@ -27,7 +27,7 @@ const VALUES = [
   {
     Icon: Lock,
     title: "Privacy Protected",
-    body: "Your career data belongs to you. As a guest, your resume is saved under an anonymous ID linked to your browser, with no name or email needed to start. With a free account you can save up to 5 resumes and delete them at any time. We never sell your information.",
+    body: "Your career data belongs to you. As a guest, your resume is saved under an anonymous ID linked to your browser, with no name or email needed to start. With a free account you can save up to 5 resumes and open them on any device. We never sell your information.",
   },
   {
     Icon: Zap,
