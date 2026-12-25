@@ -233,6 +233,11 @@ export function trackWordDownloaded(props: { template_id: string }): void {
   run((ph) => ph.capture('word_downloaded', props));
 }
 
+/** Counts only: neither the job text nor the keywords leave the browser. */
+export function trackKeywordMatch(props: { keywords: number; matched: number }): void {
+  run((ph) => ph.capture('keyword_match_viewed', props));
+}
+
 /** A one-tap answer. Ids only, see components/FeedbackQuestion. */
 export function trackFeedbackAnswered(props: Feedback): void {
   run((ph) => ph.capture('feedback_answered', props));

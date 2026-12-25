@@ -28,6 +28,7 @@ import { extractReferencedIconFilenames } from "../utils/iconExtractor";
 // Lazy-loaded error components
 const NotFound = lazy(() => import("./NotFound"));
 const ErrorPage = lazy(() => import("./ErrorPage"));
+const KeywordMatchModal = lazy(() => import("./KeywordMatchModal"));
 
 // Suspense fallback for the lazy error/404 chunks. No glass: this is a static
 // in-flow panel, not something overlaying content (DESIGN.md, Glass Restraint).
@@ -123,6 +124,8 @@ const Editor: React.FC = () => {
   } = editorState;
 
   const [showTemplatePicker, setShowTemplatePicker] = useState(false);
+  const [showKeywordMatch, setShowKeywordMatch] = useState(false);
+  const [jobText, setJobText] = useState("");
 
   // Central icon registry for all uploaded icons
   const iconRegistry = useIconRegistry();
@@ -392,6 +395,7 @@ const Editor: React.FC = () => {
         templateId={templateId}
         iconRegistry={iconRegistry}
         onChangeTemplate={() => setShowTemplatePicker(true)}
+        onMatchJob={() => setShowKeywordMatch(true)}
         isAnonymous={isAnonymous}
         isAuthenticated={isAuthenticated}
         contactForm={{
@@ -533,6 +537,18 @@ const Editor: React.FC = () => {
               : null;
           }}
         />
+      )}
+
+      {showKeywordMatch && (
+        <Suspense fallback={null}>
+          <KeywordMatchModal
+            onClose={() => setShowKeywordMatch(false)}
+            contactInfo={contactInfo}
+            sections={sections}
+            jobText={jobText}
+            onJobTextChange={setJobText}
+          />
+        </Suspense>
       )}
 
       {/* Editor Header - Status indicators and idle tooltip */}
