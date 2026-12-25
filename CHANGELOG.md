@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.33.0] - 2026-12-25
+
+### 🚀 Features
+
+- **analytics:** Send CLS, INP, LCP to PostHog as web_vital
+- **ads:** Remove 6 low-earning explicit ad units
+- **ads:** Serve test ads off the prod host
+- **seo:** Ping IndexNow with changed pages after prod deploy
+- **seo:** Serve full pages to ChatGPT, Claude and Perplexity
+- **seo:** Serve full pages to Gemini's URL reader
+
+### 📚 Documentation
+
+- **ads:** Update CLAUDE.md for live explicit ads and kept units
+
 ## [3.32.0] - 2026-12-25
 
 ### 🚀 Features
