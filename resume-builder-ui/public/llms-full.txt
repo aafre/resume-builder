@@ -197,6 +197,10 @@ Browse professional resume examples across 26 job titles. Each example includes 
 
 ## AI Resume Guides
 
+### Gemini Resume Prompts
+**URL:** https://easyfreeresume.com/blog/gemini-resume-prompts
+Google Gemini prompts for resume writing, including bullet point improvement, skills extraction, and job description matching.
+
 ### Claude Resume Prompts
 **URL:** https://easyfreeresume.com/blog/claude-resume-prompts
 Prompts optimized for Anthropic's Claude AI to help write and improve resume content, including summary generation and keyword optimization.

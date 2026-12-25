@@ -12,7 +12,6 @@ export const PRUNE_REDIRECTS: Record<string, string> = {
   '/free-resume-builder-for-veterans': '/free-resume-builder-no-sign-up',
   '/ai-resume-builder-free': '/',
   '/zety-free-alternative': '/easyfreeresume-vs-zety',
-  '/blog/gemini-resume-prompts': '/blog/ai-resume-prompts-hub',
   '/blog/ats-formatting-rules': '/blog/ats-resume-optimization',
   '/blog/free-ats-resume-check': '/resume-keyword-scanner',
   '/blog/resume-after-career-break': '/blog/resume-employment-gaps',

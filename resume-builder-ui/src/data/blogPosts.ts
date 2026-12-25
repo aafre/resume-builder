@@ -41,6 +41,15 @@ export const blogPosts: BlogPost[] = [
     category: "AI & Tools",
   },
   {
+    slug: "gemini-resume-prompts",
+    title: "Google Gemini Prompts for Resume Writing (2026)",
+    description: "Best Gemini AI prompts for resume writing. Leverage Google's AI for job description analysis, keyword extraction, and resume optimization.",
+    publishDate: "2026-01-21",
+    lastUpdated: "2026-12-25",
+    readTime: "8 min",
+    category: "AI & Tools",
+  },
+  {
     slug: "return-to-work-programs",
     title: "Return to Work Programs: Verified Returnships in the US, UK, and India (2026)",
     description: "A maintained, verified list of return-to-work programs and returnships at JPMorgan Chase, Goldman Sachs, Microsoft, Deloitte, and more — official links, eligibility, and application status, checked directly against each company's own program page.",

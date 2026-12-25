@@ -218,9 +218,9 @@ describe('Sitemap XML Generation', () => {
       });
     });
 
-    it('should list exactly the 44-page KEEP set, with no pruned URL', () => {
+    it('should list exactly the 45-page KEEP set, with no pruned URL', () => {
       const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1].replace(baseUrl, ''));
-      expect(locs).toHaveLength(44);
+      expect(locs).toHaveLength(45);
       for (const src of Object.keys(PRUNE_REDIRECTS)) expect(locs).not.toContain(src);
       for (const p of PRUNE_NOINDEX) expect(locs).not.toContain(p);
       for (const loc of locs) {

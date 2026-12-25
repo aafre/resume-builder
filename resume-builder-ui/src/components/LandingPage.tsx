@@ -584,7 +584,7 @@ const LandingPage: React.FC = () => {
                   <Link to="/resume-keywords" className="text-accent-text hover:underline">resume keywords</Link>{' '}
                   for your industry. Powered by{' '}
                   <Link to="/blog/claude-resume-prompts" className="text-accent-text hover:underline">Claude</Link>,{' '}
-                  <Link to="/blog/ai-resume-prompts-hub" className="text-accent-text hover:underline">Gemini</Link>, and ChatGPT — all free.
+                  <Link to="/blog/gemini-resume-prompts" className="text-accent-text hover:underline">Gemini</Link>, and ChatGPT — all free.
                 </p>
               </div>
             </div>

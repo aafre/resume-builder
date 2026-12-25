@@ -27,6 +27,7 @@
 
 ## AI Resume Guides
 - [Claude Resume Prompts](https://easyfreeresume.com/blog/claude-resume-prompts)
+- [Gemini Resume Prompts](https://easyfreeresume.com/blog/gemini-resume-prompts)
 - [AI Resume Prompts Hub](https://easyfreeresume.com/blog/ai-resume-prompts-hub)
 - [AI Resume Writing Guide](https://easyfreeresume.com/blog/ai-resume-writing-guide)
 

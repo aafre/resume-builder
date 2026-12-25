@@ -17,6 +17,7 @@ KEEP = [
     "/templates/ats-friendly", "/templates/resume-templates-for-students",
     "/examples", "/resume-keywords",
     "/blog", "/blog/return-to-work-programs", "/blog/claude-resume-prompts",
+    "/blog/gemini-resume-prompts",
     "/blog/best-free-resume-builders-2026", "/blog/resume-no-experience",
     "/blog/ai-resume-writing-guide", "/blog/how-to-write-a-resume-guide",
     "/blog/how-why-easyfreeresume-completely-free", "/blog/ai-resume-prompts-hub",
@@ -47,7 +48,7 @@ def client(flask_test_client, tmp_path, monkeypatch):
 
 
 def test_keep_set_size():
-    assert len(KEEP) == len(set(KEEP)) == 44
+    assert len(KEEP) == len(set(KEEP)) == 45
 
 
 @pytest.mark.parametrize("path", KEEP)

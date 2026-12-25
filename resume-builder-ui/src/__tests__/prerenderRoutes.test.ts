@@ -28,7 +28,7 @@ describe('Prerender route generation', () => {
   const routes = buildRoutesToPrerender();
 
   it('generates the KEEP set minus the excluded legal pages', () => {
-    expect(routes.length).toBe(42);
+    expect(routes.length).toBe(43);
   });
 
   it('includes all routes from STATIC_URLS except excluded ones', () => {

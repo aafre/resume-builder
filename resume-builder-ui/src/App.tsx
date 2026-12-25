@@ -105,6 +105,7 @@ const ZetyVsEasyFreeResume = lazy(() => import("./components/blog/ZetyVsEasyFree
 // New AI blog posts
 const AIResumePromptsHub = lazy(() => import("./components/blog/AIResumePromptsHub"));
 const AIResumeWritingGuide = lazy(() => import("./components/blog/AIResumeWritingGuide"));
+const GeminiResumePrompts = lazy(() => import("./components/blog/GeminiResumePrompts"));
 const ClaudeResumePrompts = lazy(() => import("./components/blog/ClaudeResumePrompts"));
 const AICoverLetterPrompts = lazy(() => import("./components/blog/AICoverLetterPrompts"));
 const ResumeEmploymentGaps = lazy(() => import("./components/blog/ResumeEmploymentGaps"));
@@ -689,6 +690,14 @@ function AppContent() {
             element={
               <Suspense fallback={<BlogLoadingSkeleton />}>
                 <AIResumeWritingGuide />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/blog/gemini-resume-prompts"
+            element={
+              <Suspense fallback={<BlogLoadingSkeleton />}>
+                <GeminiResumePrompts />
               </Suspense>
             }
           />

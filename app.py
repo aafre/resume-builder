@@ -1668,7 +1668,6 @@ PRUNE_REDIRECTS = {
     "ai-resume-builder-free": "/",
     "zety-free-alternative": "/easyfreeresume-vs-zety",
     # blog merges
-    "blog/gemini-resume-prompts": "/blog/ai-resume-prompts-hub",
     "blog/ats-formatting-rules": "/blog/ats-resume-optimization",
     "blog/free-ats-resume-check": "/resume-keyword-scanner",
     "blog/resume-after-career-break": "/blog/resume-employment-gaps",
