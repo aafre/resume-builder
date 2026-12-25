@@ -178,6 +178,7 @@ export interface EditorContentProps {
   setContactInfo: React.Dispatch<React.SetStateAction<ContactInfo | null>>;
   sections: Section[];
   supportsIcons: boolean;
+  templateId: string | null;
   iconRegistry: EditorContentIconRegistry;
 
   // Auth state
@@ -236,6 +237,7 @@ export const EditorContent: React.FC<EditorContentProps> = ({
   setContactInfo,
   sections,
   supportsIcons,
+  templateId,
   iconRegistry,
   isAnonymous,
   isAuthenticated,
@@ -253,8 +255,10 @@ export const EditorContent: React.FC<EditorContentProps> = ({
   // Lifted drag preview styling - scale and rotation for tactile "picked up" feel
   const liftedPreviewClasses = 'transform scale-[1.02] rotate-1';
 
-  const togglePageNumbers = () =>
-    setContactInfo((prev) => prev && { ...prev, show_page_numbers: !prev.show_page_numbers });
+  // Classic only: the modern template's PDF engine can't print page numbers
+  const togglePageNumbers = templateId?.startsWith('classic')
+    ? () => setContactInfo((prev) => prev && { ...prev, show_page_numbers: !prev.show_page_numbers })
+    : undefined;
 
   // Handler for adding new section
   const handleAddNewSectionClick = () => {

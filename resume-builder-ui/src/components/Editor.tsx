@@ -392,6 +392,7 @@ const Editor: React.FC = () => {
         setContactInfo={setContactInfo}
         sections={sections}
         supportsIcons={supportsIcons}
+        templateId={templateId}
         iconRegistry={iconRegistry}
         isAnonymous={isAnonymous}
         isAuthenticated={isAuthenticated}
