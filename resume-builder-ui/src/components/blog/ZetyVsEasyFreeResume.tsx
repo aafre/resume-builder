@@ -850,7 +850,7 @@ export default function ZetyVsEasyFreeResume() {
             { q: 'Can I cancel my Zety subscription?', a: 'Yes, but you must cancel before the trial period ends to avoid charges. Contact Zety support directly. Some users report the cancellation process is not straightforward.' },
             { q: 'Is EasyFreeResume really completely free?', a: 'Yes. EasyFreeResume is 100% free — no sign-up, no payment, no watermarks. We sustain the service through non-intrusive advertising.' },
             { q: 'Does EasyFreeResume have the same templates as Zety?', a: 'Not identical templates, but our templates are professionally designed and ATS-optimized. Zety has more variety, but our core templates cover the most popular styles used across industries.' },
-            { q: 'Is Zety or EasyFreeResume better for ATS?', a: 'Both produce ATS-compatible resumes. The format and structure both platforms use passes major ATS systems. The content (your keywords and achievements) matters far more than the builder you use.' },
+            { q: 'Is Zety or EasyFreeResume better for ATS?', a: 'Both use standard headings and text that an ATS can read. The content (your keywords and achievements) matters far more than the builder you use.' },
             { q: 'Can I switch from Zety to EasyFreeResume?', a: 'Yes. Choose a similar template on EasyFreeResume and paste your content from Zety. The process takes about 3 minutes. You can then download your resume for free.' },
             { q: 'Why should I use EasyFreeResume instead of Zety?', a: 'The main reason is cost. EasyFreeResume provides free downloads, no sign-up, no subscription, and strong privacy. You save $71-$287/year and avoid the risk of unexpected charges.' },
           ].map(({ q, a }) => (

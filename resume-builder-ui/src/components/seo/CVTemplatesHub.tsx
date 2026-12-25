@@ -172,7 +172,7 @@ export default function CVTemplatesHub() {
                 Professional ATS CV Template
               </h3>
               <p className="text-ink/60 text-sm mb-3">
-                Clean, modern design that passes all ATS systems. Perfect for UK and international applications.
+                A plain design with standard headings and text that an ATS can read.
               </p>
               <div className="text-accent-text font-semibold text-sm">
                 View Template <span aria-hidden="true">&rarr;</span>
