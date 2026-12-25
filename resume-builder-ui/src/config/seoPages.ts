@@ -60,7 +60,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
         icon: '🔒',
         title: 'Privacy First',
         description:
-          'Your data stays in your browser. We never store your personal information on our servers.',
+          'No account or email needed. Your resume is saved under an anonymous ID linked to your browser, and we never sell it.',
       },
       {
         icon: '✏️',
@@ -282,7 +282,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
         number: 3,
         title: 'Download instantly',
         description:
-          'Export your resume as PDF or DOCX. No email verification, no watermarks, no sign up needed.',
+          'Export your resume as a PDF. No email verification, no watermarks, no sign up needed.',
       },
     ],
     features: [
@@ -295,7 +295,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
         icon: '🔒',
         title: 'Privacy First',
         description:
-          'No account means no tracking. Your data never leaves your browser unless you save it.',
+          'No name, email or password needed to start. Your resume is saved under an anonymous ID linked to your browser.',
       },
       {
         icon: '📥',
@@ -329,7 +329,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'Is anything limited for guests?',
         answer:
-          'Guest users have full access to all templates, PDF/DOCX downloads, and editing features. Creating a free account adds Cloud Auto-Save, My Resumes Dashboard (manage up to 5 resumes), and automatic resume recovery across devices.',
+          'Guest users have full access to all templates, PDF downloads, and editing features. Creating a free account adds Cloud Auto-Save, My Resumes Dashboard (manage up to 5 resumes), and automatic resume recovery across devices.',
       },
       {
         question: 'Will you email me?',
@@ -357,12 +357,12 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'What file formats can I download?',
         answer:
-          'You can download your resume as PDF (recommended for job applications) or DOCX (if the employer specifically requests a Word document). Both formats are free and unlimited.',
+          'You can download your resume as a PDF, free and with no limit. We do not offer a Word (DOCX) download.',
       },
       {
         question: 'How does this compare to paid resume builders?',
         answer:
-          'Most paid builders like Zety, Resume.io, and Resume Genius charge $5-$25/month for PDF downloads. EasyFreeResume offers the same ATS-friendly templates, PDF/DOCX exports, and customization options at zero cost. We are funded by non-intrusive ads instead of subscriptions.',
+          'Most paid builders like Zety, Resume.io, and Resume Genius charge $5-$25/month for PDF downloads. EasyFreeResume offers the same ATS-friendly templates, PDF downloads, and customization options at zero cost. We are funded by non-intrusive ads instead of subscriptions.',
       },
       {
         question: 'Can I create multiple resumes without an account?',
@@ -372,7 +372,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'Is my resume data safe without an account?',
         answer:
-          'Your resume data is processed entirely in your browser and on our servers only during PDF generation. We do not store your resume content, personal information, or any identifying data. Once your PDF is generated, the data is discarded.',
+          'Your resume is saved on our servers under an anonymous ID linked to your browser, so you can close the tab and carry on later. We do not ask for your name or email to do this, and we do not sell your resume data. The privacy policy has the details.',
       },
     ],
   },
@@ -430,7 +430,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
         number: 3,
         title: 'Download instantly',
         description:
-          'Export your CV as PDF or DOCX. No email verification, no watermarks, no sign up needed.',
+          'Export your CV as a PDF. No email verification, no watermarks, no sign up needed.',
       },
     ],
     features: [
@@ -447,12 +447,12 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         icon: '🔒',
         title: 'Privacy First',
-        description: 'Your CV stays in your browser. We do not store your personal information.',
+        description: 'No account or email needed. Your CV is saved under an anonymous ID linked to your browser.',
       },
       {
         icon: '📥',
         title: 'Free Downloads',
-        description: 'Export to PDF or DOCX for free. No credit card, no premium tier required.',
+        description: 'Export to PDF for free. No credit card, no premium tier required.',
       },
       {
         icon: '✅',
@@ -479,7 +479,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'Can I download my CV without signing up?',
         answer:
-          'Yes. You can create, customize, and download your complete CV in PDF or DOCX format without ever creating an account.',
+          'Yes. You can create, customize, and download your complete CV as a PDF without ever creating an account.',
       },
       {
         question: 'How long should a UK CV be?',
@@ -504,7 +504,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
     seo: {
       title: 'Free ATS-Friendly CV Templates - UK & International',
       description:
-        'Download professional, ATS-optimised CV templates. Free PDF and DOCX formats. Clean layouts designed for UK, European, and Commonwealth job applications.',
+        'Download professional, ATS-optimised CV templates. Free PDF download. Clean layouts designed for UK, European, and Commonwealth job applications.',
       keywords: [
         'ats friendly cv templates',
         'free cv templates uk',
@@ -546,8 +546,8 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       },
       {
         icon: '📄',
-        title: 'PDF & DOCX',
-        description: 'Download in your preferred format. Edit in Word or use as-is.',
+        title: 'PDF Download',
+        description: 'Download a text-based PDF, ready to send.',
       },
       {
         icon: '💰',
@@ -574,7 +574,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'What file formats are available?',
         answer:
-          'You can download your CV as PDF (recommended for applications) or DOCX (for further editing in Microsoft Word).',
+          'You can download your CV as a PDF. We do not offer a Word (DOCX) download.',
       },
       {
         question: 'Do I need to create an account?',
@@ -619,8 +619,8 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       },
       {
         icon: '📄',
-        title: 'Multiple Formats',
-        description: 'Available in DOCX, PDF, and Google Docs. Choose the format that works best for your application.',
+        title: 'Text-Based PDF',
+        description: 'Download a PDF with real, selectable text that parsers can read.',
       },
       {
         icon: '🎨',
@@ -662,7 +662,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'PDF or DOCX for ATS?',
         answer:
-          'Use DOCX if unsure. Some older ATS systems parse PDFs poorly. Modern systems handle both, but DOCX is safer.',
+          'Send what the job posting asks for. If it does not say, a text-based PDF is widely accepted and keeps your layout. Our builder downloads PDF only.',
       },
       {
         question: 'Can I add icons and graphics to ATS templates?',
@@ -771,7 +771,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'Can I edit this template in Google Docs?',
         answer:
-          'Yes. We provide both DOCX and Google Docs versions. Both maintain ATS-friendly formatting.',
+          'No. You edit it in our free online editor and download a PDF. There is no Google Docs or Word version.',
       },
       {
         question: 'Is there a student version?',
@@ -881,7 +881,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       h1: 'Resume Keywords By Industry',
       subtitle: 'Find the right keywords to pass Applicant Tracking Systems and impress hiring managers',
       description:
-        'Over 98% of Fortune 500 companies use ATS to filter resumes. Using the right industry-specific keywords is critical to getting your resume seen by human recruiters.',
+        'Many employers use an Applicant Tracking System (ATS) to search and sort resumes. Using the words from the job posting makes yours easier to find.',
       primaryCTA: {
         text: 'Build Optimized Resume',
         href: '/templates',
@@ -1339,7 +1339,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
         icon: '🔒',
         title: 'Privacy First',
         description:
-          'Your CV stays in your browser. No data storage, no tracking. Download directly without creating an account.',
+          'No account or email needed. Your CV is saved under an anonymous ID linked to your browser.',
       },
       {
         icon: '📥',
@@ -1481,9 +1481,9 @@ export const SEO_PAGES: Record<string, PageConfig> = {
     features: [
       { icon: '💳', title: 'No Credit Card Needed', description: 'We never ask for payment information. No credit card fields, no checkout pages, no billing forms.' },
       { icon: '🔓', title: 'All Features Unlocked', description: 'Every template, every format, every feature is available to everyone. There is no premium tier.' },
-      { icon: '📥', title: 'Free Downloads Forever', description: 'Download unlimited resumes in PDF and DOCX. The download button works — no paywall surprise.' },
+      { icon: '📥', title: 'Free Downloads Forever', description: 'Download unlimited resumes as PDFs. The download button works — no paywall surprise.' },
       { icon: '🚫', title: 'No "Freemium" Trap', description: 'Unlike Zety, Resume.io, and others, we will never let you build a resume then charge to download it.' },
-      { icon: '🔒', title: 'No Data Monetization', description: 'We do not sell your personal data. Your resume content stays in your browser and is never stored on our servers.' },
+      { icon: '🔒', title: 'No Data Monetization', description: 'We do not sell your personal data or your resume content.' },
       { icon: '📢', title: 'Ad-Supported Model', description: 'We keep the service free through non-intrusive advertising. You get a professional resume, we keep the lights on.' },
     ],
     comparison: [
