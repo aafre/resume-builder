@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.31.3] - 2026-12-25
+
+### 🐛 Bug Fixes
+
+- **api:** Validate session id and icon filenames in resume generation
+- **latex:** Restrict section types to supported set
+- **pdf:** Escape user text in HTML template and markdown filters
+- **api:** Keep original icon names when checking paths
+- **pdf:** Escape user text in modern template, allow only http/mailto links
+- **pdf:** Decode HTML entities before LaTeX escaping in classic
+- **editor:** Store plain text, not HTML entities, in rich text fields
+- **pdf:** Decode only editor entities so link params survive
+
+### 🧪 Testing
+
+- **pdf:** Cover escaping of user text in modern and classic
+- **editor:** Cover entity decoding and TipTap round trip
+
+### ⚙️ Miscellaneous Tasks
+
+- **test:** Pin backend tests to ubuntu-24.04 for wkhtmltopdf
+- **latex:** Run xelatex without shell escape
+- **pdf:** Restrict wkhtmltopdf file access to template assets
+
 ## [3.31.2] - 2026-11-15
 
 ### 🐛 Bug Fixes
