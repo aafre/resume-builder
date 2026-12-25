@@ -1,4 +1,4 @@
-import { toast, useToaster } from 'react-hot-toast';
+import { toast } from 'react-hot-toast';
 
 /**
  * The editor has no history stack and no Ctrl+Z. This 8-second
@@ -24,14 +24,14 @@ import { toast, useToaster } from 'react-hot-toast';
 export const UNDO_TOAST_MS = 8000;
 
 function UndoToastBody({ id, message, onUndo }: { id: string; message: string; onUndo: () => void }) {
-  const { handlers } = useToaster();
   return (
-    <span className="flex items-center gap-3" onFocus={handlers.startPause} onBlur={handlers.endPause}>
+    <span className="flex items-center gap-3">
       <span>{message}</span>
       <button
         type="button"
-        onClick={() => {
+        onClick={(e) => {
           onUndo();
+          e.currentTarget.blur(); // or the focus pause outlives the toast
           toast.dismiss(id);
         }}
         aria-label={`Undo: ${message}`}
