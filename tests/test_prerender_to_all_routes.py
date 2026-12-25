@@ -1,3 +1,6 @@
+import pytest
+
+
 def test_prerender_to_all_allowlist_serves_non_bot_users(flask_test_client, monkeypatch, tmp_path):
     client, _, flask_app = flask_test_client
 
@@ -51,3 +54,20 @@ def test_prerender_to_all_allowlist_serves_non_bot_users(flask_test_client, monk
     shell_response = client.get("/templates", headers=non_bot_headers)
     assert shell_response.status_code == 200
     assert b"data-prerendered" not in shell_response.data
+
+
+@pytest.mark.parametrize(
+    "agent", ["ChatGPT-User/1.0", "Claude-User/1.0", "Claude-SearchBot/1.0", "Perplexity-User/1.0"]
+)
+def test_ai_assistants_get_the_prerendered_page(flask_test_client, monkeypatch, tmp_path, agent):
+    client, _, flask_app = flask_test_client
+    (tmp_path / "index.html").write_text("SPA shell", encoding="utf-8")
+    page = tmp_path / "prerendered" / "templates" / "index.html"
+    page.parent.mkdir(parents=True)
+    page.write_text("<title>Real templates title</title>", encoding="utf-8")
+    monkeypatch.setattr(flask_app.app, "static_folder", str(tmp_path))
+    monkeypatch.setattr(flask_app, "PRERENDER_DIR", str(tmp_path / "prerendered"))
+
+    response = client.get("/templates", headers={"User-Agent": f"Mozilla/5.0 (compatible; {agent})"})
+
+    assert b"Real templates title" in response.data
