@@ -277,6 +277,8 @@ export function categorizeError(message: string): string {
   if (m.includes('extraction')) return 'text_extraction';
   if (m.includes('too large') || m.includes('file size')) return 'file_too_large';
   if (m.includes('file type') || m.includes('pdf or docx')) return 'unsupported_file_type';
+  if (m.includes('find any text')) return 'no_text';
+  if (m.includes('low confidence')) return 'not_a_resume';
   if (m.includes('valid')) return 'validation';
   return 'other';
 }
