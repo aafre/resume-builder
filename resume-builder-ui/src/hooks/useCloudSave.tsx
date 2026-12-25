@@ -29,7 +29,7 @@ interface UseCloudSaveReturn {
 
 const DEBOUNCE_DELAY = 800; // 800ms - Google Docs-like speed
 
-type UnsavedEdit = Pick<UseCloudSaveOptions['resumeData'], 'contact_info' | 'sections'>;
+type UnsavedEdit = Pick<UseCloudSaveOptions['resumeData'], 'contact_info' | 'sections' | 'template_id'>;
 const unsavedKey = (resumeId: string) => `efr-unsaved-${resumeId}`;
 
 /**
@@ -342,9 +342,9 @@ export function useCloudSave({
       if (savedRevRef.current >= rev || flushedRevRef.current === rev) return;
       flushedRevRef.current = rev;
       try {
-        const { contact_info, sections } = resumeDataRef.current;
+        const { contact_info, sections, template_id } = resumeDataRef.current;
         if (currentResumeId) {
-          sessionStorage.setItem(unsavedKey(currentResumeId), JSON.stringify({ at: Date.now(), contact_info, sections }));
+          sessionStorage.setItem(unsavedKey(currentResumeId), JSON.stringify({ at: Date.now(), contact_info, sections, template_id }));
         }
       } catch {
         /* storage blocked or full: the keepalive below still goes out */

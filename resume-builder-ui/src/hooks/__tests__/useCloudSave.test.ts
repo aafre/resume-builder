@@ -134,7 +134,7 @@ describe('useCloudSave keeps unsaved edits', () => {
     const { rerender } = await renderSaved();
     rerender({ resumeData: data('AB') });
     await fire('pagehide');
-    expect(takeUnsavedEdit('r1')).toEqual({ contact_info: data('AB').contact_info, sections: [] });
+    expect(takeUnsavedEdit('r1')).toEqual(data('AB'));
     expect(takeUnsavedEdit('r1')).toBeNull();
 
     rerender({ resumeData: data('ABC') });
