@@ -16,7 +16,8 @@ describe('useCloudSave keeps unsaved edits', () => {
   const fetchMock = vi.fn();
 
   beforeEach(() => {
-    vi.useFakeTimers();
+    // Only what the hook uses: faking everything hangs Node 20's fetch until it runs out of memory
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     sessionStorage.clear();
     fetchMock.mockReset().mockResolvedValue(new Response('{"resume_id":"r1"}', { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
