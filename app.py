@@ -41,7 +41,12 @@ from werkzeug.utils import secure_filename
 
 from supabase import Client, create_client
 from utils.entities import decode_entities
-from utils.links import outside_link_targets
+from utils.markdown import (
+    BOLD_UNDERSCORE,
+    ITALIC_UNDERSCORE,
+    UNDERLINE,
+    outside_link_targets,
+)
 from utils.yaml_converter import break_long_tokens, drop_empty_sections, fast_yaml_load
 
 # Load environment variables from .env file
@@ -592,11 +597,11 @@ def convert_markdown_links_to_latex(text):
 # Order matters — double-char patterns (**,__,~~,++) must precede single-char (*,_).
 _MARKDOWN_FORMATTING_RULES = [
     (r"\*\*(.+?)\*\*", r"<strong>\1</strong>", r"\\textbf{\1}"),
-    (r"__(.+?)__", r"<strong>\1</strong>", r"\\textbf{\1}"),
+    (BOLD_UNDERSCORE, r"<strong>\1</strong>", r"\\textbf{\1}"),
     (r"\*(.+?)\*", r"<em>\1</em>", r"\\textit{\1}"),
-    (r"_(.+?)_", r"<em>\1</em>", r"\\textit{\1}"),
+    (ITALIC_UNDERSCORE, r"<em>\1</em>", r"\\textit{\1}"),
     (r"~~(.+?)~~", r"<s>\1</s>", r"\\sout{\1}"),
-    (r"\+\+(.+?)\+\+", r"<u>\1</u>", r"\\underline{\1}"),
+    (UNDERLINE, r"<u>\1</u>", r"\\underline{\1}"),
 ]
 
 

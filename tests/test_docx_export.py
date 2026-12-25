@@ -8,6 +8,7 @@ from docx.oxml.ns import qn
 
 import app as app_module
 import resume_generator as rg
+import resume_generator_latex
 
 RESUME = {
     "contact_info": {
@@ -84,3 +85,15 @@ def test_link_address_is_not_formatted():
         '<strong><a href="https://x.com/a_b_c">a</a></strong> and <em>it</em>')
     latex = app_module.convert_markdown_formatting_to_latex(app_module.convert_markdown_links_to_latex(text))
     assert latex == r"\textbf{\href{https://x.com/a\_b\_c}{a}} and \textit{it}"
+
+
+@pytest.mark.parametrize("text", ["Modern C++ (C++17)", "C++/C++11", "Notepad++, g++", "snake_case_name", "file_name and other_name"])
+def test_plus_and_underscore_inside_words_are_text(text):
+    assert str(rg.convert_markdown_formatting_to_html(text)) == text
+    for module in (app_module, resume_generator_latex):
+        assert module.convert_markdown_formatting_to_latex(text) == text.replace("_", r"\_")
+
+
+def test_plus_and_underscore_still_format_whole_words():
+    text = "++C++++ (++a b++) _it_ __bold__"
+    assert str(rg.convert_markdown_formatting_to_html(text)) == "<u>C++</u> (<u>a b</u>) <em>it</em> <strong>bold</strong>"
