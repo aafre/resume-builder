@@ -15,6 +15,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from functools import lru_cache, partial, wraps
+from io import BytesIO
 from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
@@ -2105,6 +2106,31 @@ def generate_linkedin_display():
         )
 
 
+def _send_docx(yaml_data, template):
+    """The resume as an editable Word file, from the same data as the PDF."""
+    # Imported on first use: PDF-only instances never load python-docx
+    from resume_generator import decode_resume_text
+    from resume_generator_docx import generate_docx
+
+    if template not in TEMPLATE_DIR_MAP:
+        raise ValueError(f"Invalid template: {template}")
+    data = decode_resume_text(yaml_data)
+    if not isinstance(data.get("contact_info"), dict) or not data["contact_info"]:
+        raise ValueError("No contact information provided")
+    data["sections"] = drop_empty_sections(data.get("sections"))
+    data["contact_info"] = _process_social_links(data["contact_info"])
+
+    output = BytesIO()
+    generate_docx(data, output, classic=TEMPLATE_DIR_MAP[template] == "classic")
+    output.seek(0)
+    return send_file(
+        output,
+        as_attachment=True,
+        mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        download_name=f"Resume_{datetime.now().strftime('%Y%m%d_%H_%M_%S')}.docx",
+    )
+
+
 def _is_preview_request():
     """Check if the request is for preview (inline) vs download (attachment)."""
     return request.args.get("preview", "false").lower() == "true"
@@ -2136,6 +2162,9 @@ def generate_resume():
 
             # Normalize sections for backward compatibility
             yaml_data = normalize_sections(yaml_data)
+
+            if request.form.get("format") == "docx":
+                return _send_docx(yaml_data, request.form.get("template", "modern"))
 
             # Get session ID for icon isolation
             session_id = request.form.get("session_id")
