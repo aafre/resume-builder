@@ -61,7 +61,7 @@ const FAQS: [string, string][] = [
   ],
   [
     "Do you store my personal information?",
-    "No. We don't store your resume data on our servers. Everything stays local to your device, ensuring complete privacy and security.",
+    "We store your resume so you can come back to it. As a guest, it is saved under an anonymous ID linked to your browser. With an account, it is saved to that account. We never sell it.",
   ],
   [
     "Are your templates ATS-friendly?",
@@ -69,7 +69,7 @@ const FAQS: [string, string][] = [
   ],
   [
     "Can I edit my resume after downloading?",
-    "Yes! You can save your work and return to edit anytime. We also provide guidance on editing downloaded files.",
+    "Yes. Your resume is saved as you type, so you can come back, edit it and download a new PDF.",
   ],
 ];
 
@@ -149,14 +149,14 @@ export default function Contact() {
     <>
       <SEOHead
         title="Contact EasyFreeResume | Get Help With Your Resume and Career"
-        description="Contact our team for support, feedback, or career guidance. We're here to help you succeed in your job search with free professional assistance."
+        description="Contact Amit, who runs EasyFreeResume. Report a problem, ask a question or suggest a feature."
         keywords="contact us, customer support, career help, resume assistance, technical support, feedback"
         structuredData={{
           "@context": "https://schema.org",
           "@type": "ContactPage",
           name: "Contact EasyFreeResume",
           description:
-            "Get in touch with our team for support and career guidance",
+            "Contact Amit, who runs EasyFreeResume, for support or feedback",
         }}
       />
 
@@ -182,8 +182,7 @@ export default function Contact() {
               Get in Touch
             </h1>
             <p className="text-lg md:text-xl font-extralight text-ink/60 leading-relaxed max-w-2xl mx-auto [text-wrap:pretty]">
-              Have questions, feedback, or need help with your resume? We're
-              here to support your career journey every step of the way.
+              Amit runs EasyFreeResume and reads these messages. Use the form to report a problem, ask a question or suggest a feature.
             </p>
           </header>
 

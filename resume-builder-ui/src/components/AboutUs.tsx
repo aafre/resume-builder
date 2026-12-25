@@ -27,7 +27,7 @@ const VALUES = [
   {
     Icon: Lock,
     title: "Privacy Protected",
-    body: "Your career data belongs to you. Use guest mode for complete privacy (no data stored), or create a free account to securely save up to 5 resumes. We never sell or share your information. You're always in complete control.",
+    body: "Your career data belongs to you. As a guest, your resume is saved under an anonymous ID linked to your browser, with no name or email needed to start. With a free account you can save up to 5 resumes and delete them at any time. We never sell your information.",
   },
   {
     Icon: Zap,
@@ -50,7 +50,7 @@ const DIFFERENTIATORS = [
   {
     Icon: ScanSearch,
     title: "ATS-Optimized",
-    body: "Our templates are designed to pass Applicant Tracking Systems, ensuring your resume reaches human recruiters.",
+    body: "Our templates are designed to pass Applicant Tracking Systems, with a clear layout and standard headings.",
   },
   {
     Icon: BookOpen,
@@ -60,7 +60,7 @@ const DIFFERENTIATORS = [
 ];
 
 const IMPACT: [string, string][] = [
-  ["95%", "User Satisfaction"],
+  
   ["$0", "Cost to Users"],
   ["24/7", "Available Access"],
 ];
@@ -268,7 +268,7 @@ export default function AboutUs() {
               <h2 className="font-display text-3xl font-extrabold tracking-tight text-ink mb-12 md:mb-16 text-center">
                 Our Impact
               </h2>
-              <dl className="grid sm:grid-cols-3 gap-10 sm:gap-8 text-center sm:divide-x sm:divide-ink/10">
+              <dl className="grid sm:grid-cols-2 gap-10 sm:gap-8 text-center sm:divide-x sm:divide-ink/10">
                 {IMPACT.map(([value, label]) => (
                   <div key={label}>
                     <dd className="font-display text-5xl font-extrabold tracking-tight text-ink tabular-nums">
@@ -288,22 +288,30 @@ export default function AboutUs() {
                 Who builds it
               </p>
               <h2 className="font-display text-3xl font-extrabold tracking-tight text-ink mb-12 md:mb-16 text-center">
-                Built by Career Advocates
+                Who runs it
               </h2>
 
               <div className="max-w-[68ch] mx-auto">
                 <div className="space-y-6 text-lg font-extralight leading-relaxed text-ink/60 mb-10 [text-wrap:pretty]">
                   <p>
-                    Our team combines expertise in career development, user
-                    experience design, and technology to create tools that truly
-                    serve job seekers. We've worked in recruitment, career
-                    counseling, and tech development-giving us unique insight into
-                    what both candidates and employers need.
-                  </p>
-                  <p>
-                    Every feature we build is tested with real job seekers and
-                    validated against current hiring practices. We're not just
-                    building software-we're building bridges to career success.
+                    Amit built and runs EasyFreeResume. The code is open source,
+                    and you can read it on{" "}
+                    <a
+                      href="https://github.com/aafre/resume-builder" target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-accent-text font-medium underline underline-offset-4 decoration-accent-text/30 hover:decoration-accent-text"
+                    >
+                      GitHub
+                    </a>
+                    . Ads pay for the site. To report a problem or ask for a
+                    feature, use the{" "}
+                    <Link
+                      to="/contact"
+                      className="text-accent-text font-medium underline underline-offset-4 decoration-accent-text/30 hover:decoration-accent-text"
+                    >
+                      contact page
+                    </Link>
+                    .
                   </p>
                 </div>
 
@@ -338,8 +346,7 @@ export default function AboutUs() {
                     Ready to Build Your Professional Resume?
                   </h2>
                   <p className="text-lg md:text-xl font-extralight text-white/60 mb-10 max-w-2xl mx-auto">
-                    Join thousands of successful job seekers who've landed their
-                    dream roles with our{" "}
+                    Pick a template, fill in your details and download the PDF in our{" "}
                     <Link
                       to="/"
                       className="text-white font-medium underline underline-offset-4 decoration-white/40 hover:decoration-white"
