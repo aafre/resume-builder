@@ -479,6 +479,7 @@ class TestSectionTypeAllowlist:
         )
         env.filters["markdown_links"] = app.convert_markdown_links_to_latex
         env.filters["markdown_formatting"] = app.convert_markdown_formatting_to_latex
+        env.filters["stray_markdown"] = app._escape_remaining_latex_chars
         data = app._prepare_latex_data(
             {
                 "contact_info": {"name": "A B"},
