@@ -1,5 +1,4 @@
 import argparse
-import html
 import logging
 import os
 import re
@@ -13,6 +12,7 @@ import yaml
 from jinja2 import Environment, FileSystemLoader
 from markupsafe import Markup, escape
 
+from utils.entities import decode_entities
 from utils.yaml_converter import fast_yaml_load
 
 # Configure logging for the subprocess
@@ -114,18 +114,18 @@ def convert_markdown_links_to_html(text):
     return Markup(re.sub(r"\[([^\]]+)\]\(([^\)]+)\)", _anchor, text))
 
 
-def decode_entities(item):
+def decode_resume_text(item):
     """Decode HTML entities (legacy ``&amp;`` from the editor) in every string.
 
     Decoding only: the Jinja environment autoescapes, so escaping here too
     would print ``&amp;`` in the PDF.
     """
     if isinstance(item, str):
-        return html.unescape(item)
+        return decode_entities(item)
     if isinstance(item, dict):
-        return {k: decode_entities(v) for k, v in item.items()}
+        return {k: decode_resume_text(v) for k, v in item.items()}
     if isinstance(item, list):
-        return [decode_entities(v) for v in item]
+        return [decode_resume_text(v) for v in item]
     return item
 
 
@@ -206,7 +206,7 @@ def calculate_columns(num_items, max_columns=4, min_items_per_column=2):
 def generate_pdf(
     template_name, data, output_file, session_icons_dir=None, session_id=None
 ):
-    data = decode_entities(data)
+    data = decode_resume_text(data)
 
     # Set up paths using pathlib
     project_root = Path(__file__).parent.resolve()

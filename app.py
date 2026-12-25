@@ -3,7 +3,6 @@ import base64
 import copy
 import dataclasses
 import hashlib
-import html
 import json
 import logging
 import os
@@ -40,6 +39,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.utils import secure_filename
 
 from supabase import Client, create_client
+from utils.entities import decode_entities
 from utils.yaml_converter import fast_yaml_load
 
 # Load environment variables from .env file
@@ -506,7 +506,7 @@ def _escape_latex(text):
     if not isinstance(text, str):
         return text
     # Stored text may carry HTML entities (&amp;) from the editor; decode them first
-    text = html.unescape(text)
+    text = decode_entities(text)
 
     latex_special_chars = {
         "\\": r"\textbackslash{}",

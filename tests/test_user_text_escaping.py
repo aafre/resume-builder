@@ -106,3 +106,17 @@ def test_classic_decodes_legacy_entities(module):
         r"Zoë O'Brien \& Sons \textless{}b\textgreater{}tag\textless{}/b\textgreater{}"
     )
     assert "amp;" not in str(prepared)
+
+
+URL = "https://example.com/?a=1&notified=true&copy=2"
+
+
+def test_modern_keeps_urls_with_entity_like_params(render_modern):
+    html = render_modern(resume_data(f"[site]({URL})"))
+    assert '<a href="https://example.com/?a=1&amp;notified=true&amp;copy=2">site</a>' in html
+
+
+@pytest.mark.parametrize("module", [app, resume_generator_latex])
+def test_classic_keeps_urls_with_entity_like_params(module):
+    prepared = module._prepare_latex_data(resume_data(URL))
+    assert prepared["sections"][0]["content"] == r"https://example.com/?a=1\&notified=true\&copy=2"
