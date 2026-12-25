@@ -42,7 +42,7 @@ export async function parseResumeWithAI(text: string): Promise<ParseResult> {
       ],
       response_format: { type: 'json_object' }, // Force JSON output
       temperature: 0.1, // Low temperature for consistent parsing
-      max_tokens: 4000,
+      max_tokens: 16000, // long resumes were cut off mid-JSON at 4000
     });
 
     const responseText = completion.choices[0]?.message?.content;
@@ -54,7 +54,8 @@ export async function parseResumeWithAI(text: string): Promise<ParseResult> {
     const parsed = JSON.parse(responseText);
 
     // Extract metadata
-    const confidence = parsed.confidence || 0.5;
+    // Missing score: let it through to the user's own review instead of rejecting it
+    const confidence = typeof parsed.confidence === 'number' ? parsed.confidence : 0.7;
     const warnings = parsed.warnings || [];
 
     return {
