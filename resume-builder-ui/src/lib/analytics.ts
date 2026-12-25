@@ -9,6 +9,7 @@
  */
 
 import type { PostHog } from 'posthog-js';
+import type { Feedback } from '../components/FeedbackQuestion';
 
 // ─── Config ──────────────────────────────────────────────────────────
 const POSTHOG_KEY = import.meta.env.VITE_POSTHOG_KEY as string | undefined;
@@ -207,6 +208,11 @@ export function trackPdfDownloaded(props: {
   source: 'editor' | 'my_resumes';
 }): void {
   run((ph) => ph.capture('pdf_downloaded', props));
+}
+
+/** A one-tap answer. Ids only, see components/FeedbackQuestion. */
+export function trackFeedbackAnswered(props: Feedback): void {
+  run((ph) => ph.capture('feedback_answered', props));
 }
 
 export function trackSignedIn(props: {

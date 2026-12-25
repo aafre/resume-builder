@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback, useId } from "react";
 import ModalShell from "./shared/ModalShell";
+import FeedbackQuestion from "./FeedbackQuestion";
 import { ChevronDown, ClipboardCheck, ExternalLink, ShieldAlert } from "lucide-react";
 import { affiliateConfig } from "../config/affiliate";
 import { useJobsAvailable } from "../hooks/useJobsAvailable";
@@ -240,6 +241,11 @@ const DownloadCelebrationModal: React.FC<DownloadCelebrationModalProps> = ({
               </button>
             </div>
           )}
+
+          {/* Below the primary buttons, so it never moves them or takes initial focus */}
+          <div className="mt-6">
+            <FeedbackQuestion question="post_download" />
+          </div>
 
           {/* Affiliate "What's Next?" Section */}
           {showAffiliate && (

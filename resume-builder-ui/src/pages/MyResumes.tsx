@@ -11,7 +11,7 @@ import PreviewModal from '../components/PreviewModal';
 import SignInRequiredGate from '../components/SignInRequiredGate';
 import { apiClient, ApiError } from '../lib/api-client';
 import { toast } from 'react-hot-toast';
-import { toastDownloaded, toastFailure } from '../utils/toasts';
+import { toastDownloaded, toastFailure, retireExitQuestion } from '../utils/toasts';
 import { useThumbnailRefresh } from '../hooks/useThumbnailRefresh';
 import { useResumes } from '../hooks/useResumes';
 import { useAuth } from '../contexts/AuthContext';
@@ -244,6 +244,7 @@ export default function MyResumes() {
           template_id: resumes.find(r => r.id === id)?.template_id || 'unknown',
           source: 'my_resumes',
         });
+        retireExitQuestion();
       } catch (err) {
         console.error('Error downloading resume:', err);
         trackPdfDownloadFailed({

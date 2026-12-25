@@ -1,4 +1,5 @@
 import { toast } from 'react-hot-toast';
+import { ExitQuestionBody } from '../components/FeedbackQuestion';
 import { categorizeError } from '../lib/analytics';
 import { ToastGlyph } from '../components/AppToaster';
 
@@ -41,4 +42,26 @@ export function toastFailure(what: string, error?: unknown): string {
           ? 'It took too long. Try again in a moment.'
           : `Try again. If it keeps happening, email ${SUPPORT_EMAIL}.`;
   return toast.error(`Couldn't ${what}. ${recovery}`);
+}
+
+const EXIT_QUESTION_KEY = 'efr-exit-question-done';
+
+/** Never ask the exit question again: it was shown, or they downloaded. */
+export function retireExitQuestion(): void {
+  try {
+    localStorage.setItem(EXIT_QUESTION_KEY, '1');
+  } catch {
+    /* storage blocked */
+  }
+}
+
+/** Once per browser. With storage blocked "once" can't be kept, so don't ask. */
+export function toastExitQuestion(): void {
+  try {
+    if (localStorage.getItem(EXIT_QUESTION_KEY)) return;
+    localStorage.setItem(EXIT_QUESTION_KEY, '1');
+  } catch {
+    return;
+  }
+  toast((t) => <ExitQuestionBody id={t.id} />, { duration: 20000, icon: null });
 }
