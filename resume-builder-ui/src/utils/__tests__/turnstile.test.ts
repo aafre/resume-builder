@@ -134,4 +134,27 @@ describe('ensureTurnstilePreClearance', () => {
     await p1;
     expect(done).toBe(true);
   });
+
+  it.each([
+    ['/editor/abc', false],
+    ['/jobs', true],
+  ])('a click challenge on %s stays on screen: %s', async (path, stays) => {
+    vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'k');
+    window.history.pushState({}, '', path);
+    const { ensureTurnstilePreClearance } = await import('../turnstile');
+    let challenge: () => void = () => {};
+    const render = vi.fn((_el: HTMLElement, o: Record<string, () => void>) => {
+      challenge = o['before-interactive-callback'];
+      return 'w';
+    });
+    (window as any).turnstile = { render, remove: vi.fn(), reset: vi.fn() };
+    let done = false;
+    ensureTurnstilePreClearance().then(() => (done = true));
+    await new Promise((r) => setTimeout(r, 0));
+    challenge();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(document.querySelectorAll('[data-turnstile-widget]').length).toBe(stays ? 1 : 0);
+    expect(done).toBe(!stays);
+    window.history.pushState({}, '', '/');
+  });
 });
