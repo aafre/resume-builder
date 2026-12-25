@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { toast, useToaster } from 'react-hot-toast';
-import { X } from 'lucide-react';
+import { toast } from 'react-hot-toast';
+import { Check, X } from 'lucide-react';
 import { trackFeedbackAnswered } from '../lib/analytics';
 
 // Fixed answers only, never free text: the privacy policy promises no resume
@@ -39,13 +39,16 @@ export type Feedback = {
   [Q in QuestionId]: { question: Q; answer: (typeof QUESTIONS)[Q]['answers'][number]['id'] };
 }[QuestionId];
 
-/** One-tap question. `dark` is for ink grounds (toasts). */
-export default function FeedbackQuestion({ question, dark = false }: { question: QuestionId; dark?: boolean }) {
+const THANKS = 'Thanks, that helps.';
+
+/** One-tap question. In a toast, `onAnswered` replaces the inline thanks. */
+export default function FeedbackQuestion({ question, onAnswered }: { question: QuestionId; onAnswered?: () => void }) {
   const [answered, setAnswered] = useState(false);
   const promptId = useId();
   const thanksRef = useRef<HTMLParagraphElement>(null);
   const { prompt, answers } = QUESTIONS[question];
-  const button = dark
+  const inToast = !!onAnswered;
+  const button = inToast
     ? 'border-white/30 text-white hover:bg-white/10 focus-visible:ring-accent'
     : 'border-black/[0.08] bg-white text-ink hover:bg-chalk-dark focus-visible:ring-accent-text';
 
@@ -55,20 +58,22 @@ export default function FeedbackQuestion({ question, dark = false }: { question:
   }, [answered]);
 
   return (
-    <div>
+    <div className={inToast ? '' : 'text-center'}>
       {!answered && (
         <div role="group" aria-labelledby={promptId}>
           <p id={promptId} className="mb-2 text-sm font-semibold">
             {prompt}
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className={`flex flex-wrap gap-2 ${inToast ? '' : 'justify-center'}`}>
             {answers.map(({ id, label }) => (
               <button
                 key={id}
                 type="button"
-                onClick={() => {
+                onClick={(e) => {
+                  e.currentTarget.blur(); // or the focus pause outlives the toast
                   trackFeedbackAnswered({ question, answer: id } as Feedback);
-                  setAnswered(true);
+                  if (onAnswered) onAnswered();
+                  else setAnswered(true);
                 }}
                 className={`min-h-11 rounded-lg border px-3 text-sm focus:outline-none focus-visible:ring-2 transition-colors ${button}`}
               >
@@ -79,8 +84,13 @@ export default function FeedbackQuestion({ question, dark = false }: { question:
         </div>
       )}
       {/* Always mounted so the live region exists before its text changes */}
-      <p ref={thanksRef} tabIndex={-1} aria-live="polite" className="text-sm focus:outline-none">
-        {answered ? 'Thanks, that helps.' : ''}
+      <p ref={thanksRef} tabIndex={-1} aria-live="polite" className="text-sm font-normal text-ink focus:outline-none">
+        {answered && (
+          <>
+            <Check className="mr-1.5 inline h-4 w-4 text-accent-text" strokeWidth={3} aria-hidden="true" />
+            {THANKS}
+          </>
+        )}
       </p>
     </div>
   );
@@ -88,16 +98,23 @@ export default function FeedbackQuestion({ question, dark = false }: { question:
 
 /** The exit question as a toast body. */
 export function ExitQuestionBody({ id }: { id: string }) {
-  // Pause the timer while focused, as undoToast does
-  const { handlers } = useToaster();
   return (
-    <div className="flex items-start gap-2" onFocus={handlers.startPause} onBlur={handlers.endPause}>
-      <FeedbackQuestion question="exit_without_download" dark />
+    <div>
+      <FeedbackQuestion
+        question="exit_without_download"
+        onAnswered={() => {
+          toast.remove(id);
+          toast.success(THANKS);
+        }}
+      />
       <button
         type="button"
-        onClick={() => toast.dismiss(id)}
+        onClick={(e) => {
+          e.currentTarget.blur(); // or the focus pause outlives the toast
+          toast.dismiss(id);
+        }}
         aria-label="Dismiss"
-        className="-mr-1 -mt-1 inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="absolute right-1 top-0.5 inline-flex h-11 w-11 items-center justify-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <X className="h-4 w-4" aria-hidden="true" />
       </button>

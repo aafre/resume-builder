@@ -66,7 +66,11 @@ describe('leaving the editor', () => {
     leaveEditor('/templates');
     expect(await screen.findByText('What stopped you downloading?')).toBeInTheDocument();
 
-    act(() => toast.remove());
+    fireEvent.click(screen.getByRole('button', { name: 'Need Word' }));
+    expect(trackFeedbackAnswered).toHaveBeenCalledWith({ question: 'exit_without_download', answer: 'word' });
+    expect(await screen.findByText('Thanks, that helps.')).toBeInTheDocument();
+    expect(exitQuestion()).toBeNull();
+
     leaveEditor('/templates');
     expect(exitQuestion()).toBeNull();
   });
