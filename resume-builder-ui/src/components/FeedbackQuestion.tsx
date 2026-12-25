@@ -21,13 +21,14 @@ const QUESTIONS = {
   exit_without_download: {
     prompt: 'What stopped you downloading?',
     answers: [
-      { id: 'later', label: "I'll finish later" },
-      { id: 'import', label: 'Importing my resume' },
-      { id: 'designs', label: 'Too few designs' },
-      { id: 'word', label: 'I needed a Word file' },
-      { id: 'editor', label: 'The editor was confusing' },
-      { id: 'pdf', label: "The PDF didn't look right" },
-      { id: 'other', label: 'Something else' },
+      // Short labels: this one is a toast, and must not fill a phone screen
+      { id: 'later', label: 'Not finished' },
+      { id: 'import', label: 'Import failed' },
+      { id: 'designs', label: 'Few designs' },
+      { id: 'word', label: 'Need Word' },
+      { id: 'editor', label: 'Hard to use' },
+      { id: 'pdf', label: 'PDF looked off' },
+      { id: 'other', label: 'Other' },
     ],
   },
 } as const;
