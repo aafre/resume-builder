@@ -7,6 +7,7 @@ import yaml from 'js-yaml';
 import { ContactInfo, Section } from '../../types';
 import { UseResumeLoaderReturn } from '../../types/editor';
 import { UseIconRegistryReturn } from '../useIconRegistry';
+import { takeUnsavedEdit } from '../useCloudSave';
 import { fetchTemplate } from '../../services/templates';
 import { migrateLegacySections } from '../../utils/sectionMigration';
 import { ensureSectionIds } from '../../services/sectionService';
@@ -204,7 +205,7 @@ export const useResumeLoader = ({
         }
 
         // Safe to use resume data after validation
-        const { resume } = apiResponse;
+        const resume = { ...apiResponse.resume, ...takeUnsavedEdit(resumeId) };
 
         // Populate editor state from database (JSONB)
         setContactInfo(resume.contact_info);

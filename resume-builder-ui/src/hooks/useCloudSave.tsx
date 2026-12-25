@@ -29,6 +29,25 @@ interface UseCloudSaveReturn {
 
 const DEBOUNCE_DELAY = 800; // 800ms - Google Docs-like speed
 
+type UnsavedEdit = Pick<UseCloudSaveOptions['resumeData'], 'contact_info' | 'sections'>;
+const unsavedKey = (resumeId: string) => `efr-unsaved-${resumeId}`;
+
+/**
+ * Edits the last page in this tab left unsaved, once. A reload can fetch the
+ * resume before that page's closing save lands, so these win over the fetched copy.
+ */
+export function takeUnsavedEdit(resumeId: string): UnsavedEdit | null {
+  try {
+    const raw = sessionStorage.getItem(unsavedKey(resumeId));
+    sessionStorage.removeItem(unsavedKey(resumeId));
+    const { at, ...edit } = JSON.parse(raw ?? 'null') ?? {};
+    // Older than a minute: the closing save has landed, and another device may have edited since
+    return Date.now() - at < 60_000 ? edit : null;
+  } catch {
+    return null; // storage blocked
+  }
+}
+
 export function useCloudSave({
   resumeId,
   resumeData,
@@ -41,6 +60,10 @@ export function useCloudSave({
   const [currentResumeId, setCurrentResumeId] = useState<string | null>(resumeId);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
   const previousDataRef = useRef<string>('');
+  // Unsaved means savedRevRef < editRevRef. A flush omits icons, so it never advances savedRevRef.
+  const editRevRef = useRef(0);
+  const savedRevRef = useRef(0);
+  const flushedRevRef = useRef(0);
 
   // Cache for base64 conversions to prevent redundant FileReader operations
   // Maps a composite key (name-size-lastModified) to the base64 string
@@ -74,12 +97,16 @@ export function useCloudSave({
     });
   };
 
-  // Function to save to cloud
-  const saveToCloud = useCallback(async (): Promise<string | null> => {
+  // Function to save to cloud.
+  // `flush` = page is closing: send without icons via keepalive so the browser
+  // doesn't cancel it (keepalive bodies cap at ~64KB); the next save sends icons.
+  const saveToCloud = useCallback(async (flush = false): Promise<string | null> => {
     if (!enabled) {
       console.log('Cloud save disabled (user not authenticated)');
       return null;
     }
+
+    const rev = editRevRef.current;
 
     try {
       setSaveStatus('saving');
@@ -93,7 +120,7 @@ export function useCloudSave({
       const MAX_ICON_SIZE = 50 * 1024; // 50KB (matches database constraint)
 
       // Start all conversions in parallel using Promise.all()
-      const iconPromises = Object.entries(icons).map(async ([filename, iconData]) => {
+      const iconPromises = Object.entries(flush ? {} : icons).map(async ([filename, iconData]) => {
         // Get file size
         let fileSize = 0;
         if (iconData instanceof File) {
@@ -165,7 +192,8 @@ export function useCloudSave({
         template_id: resumeData.template_id,
         contact_info: resumeData.contact_info,
         sections: resumeData.sections,
-        icons: iconsArray
+        // Omitted (not []) on flush so the backend keeps existing icons
+        ...(flush ? {} : { icons: iconsArray })
       };
 
       // Safety check: Prevent creating duplicates when editing existing resume
@@ -177,7 +205,11 @@ export function useCloudSave({
 
       // Save to backend using centralized API client
       // (handles auth automatically, 401/403 interceptor, and error handling)
-      const result = await apiClient.post('/api/resumes', payload);
+      const result = await apiClient.post('/api/resumes', payload, { keepalive: flush });
+      if (!flush) {
+        savedRevRef.current = Math.max(savedRevRef.current, rev);
+        if (currentResumeId && savedRevRef.current >= editRevRef.current) takeUnsavedEdit(currentResumeId);
+      }
 
       // Update resume ID if this was a new resume
       if (!currentResumeId && result.resume_id) {
@@ -212,6 +244,14 @@ export function useCloudSave({
       return null;
     }
   }, [enabled, currentResumeId, resumeData, icons, session]);
+
+  // Latest saveToCloud for timers and listeners: re-renders must not reset or cancel a pending save
+  const saveToCloudRef = useRef(saveToCloud);
+  const resumeDataRef = useRef(resumeData);
+  useEffect(() => {
+    saveToCloudRef.current = saveToCloud;
+    resumeDataRef.current = resumeData;
+  }, [saveToCloud, resumeData]);
 
   // Manual save function (bypasses debounce)
   const saveNow = useCallback(async (): Promise<string | null> => {
@@ -258,6 +298,7 @@ export function useCloudSave({
     }
 
     previousDataRef.current = currentData;
+    editRevRef.current += 1;
 
     // Clear existing timer
     if (debounceTimerRef.current) {
@@ -267,41 +308,63 @@ export function useCloudSave({
     // Set new debounce timer
     // Note: saveToCloud() will set status to 'saving' when it actually starts (after debounce)
     debounceTimerRef.current = setTimeout(() => {
+      debounceTimerRef.current = null;
       console.log('Debounced cloud save triggered');
-      saveToCloud().catch(error => {
+      saveToCloudRef.current().catch(error => {
         console.error('Debounced save error:', error);
       });
     }, DEBOUNCE_DELAY);
+  }, [enabled, resumeData, icons]);
 
-    // Cleanup on unmount or dependency change
-    return () => {
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
-    };
-  }, [enabled, resumeData, icons, saveToCloud]);
+  // In-app navigation: save now instead of dropping the pending timer
+  useEffect(() => () => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+    if (savedRevRef.current < editRevRef.current) {
+      saveToCloudRef.current().catch(error => {
+        console.error('Unmount save error:', error);
+      });
+    }
+  }, []);
 
-  // Save on blur (when user switches tabs)
+  // Tab hidden or page closing: a normal fetch is cancelled on unload, so send a keepalive copy.
+  // The debounce timer keeps running, so a page that lives on still gets the full save with icons.
   useEffect(() => {
     if (!enabled) {
       return;
     }
 
-    const handleVisibilityChange = () => {
-      if (document.hidden && saveStatus !== 'saving') {
-        console.log('Tab blur - triggering cloud save');
-        saveNow().catch(error => {
-          console.error('Blur save error:', error);
-        });
+    const flush = () => {
+      const rev = editRevRef.current;
+      // hidden and pagehide fire back to back: one flush per revision
+      if (savedRevRef.current >= rev || flushedRevRef.current === rev) return;
+      flushedRevRef.current = rev;
+      try {
+        const { contact_info, sections } = resumeDataRef.current;
+        if (currentResumeId) {
+          sessionStorage.setItem(unsavedKey(currentResumeId), JSON.stringify({ at: Date.now(), contact_info, sections }));
+        }
+      } catch {
+        /* storage blocked or full: the keepalive below still goes out */
       }
+      saveToCloudRef.current(true).catch(error => {
+        console.error('Flush save error:', error);
+      });
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') flush();
+      else flushedRevRef.current = 0; // back on the page: the next hide may retry
     };
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pagehide', flush);
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pagehide', flush);
     };
-  }, [enabled, saveStatus, saveNow]);
+  }, [enabled, currentResumeId]);
 
   return {
     saveStatus,

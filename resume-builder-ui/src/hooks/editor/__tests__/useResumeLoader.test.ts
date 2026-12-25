@@ -331,6 +331,23 @@ sections:
       expect(result.current.hasLoadedFromUrl).toBe(true);
     });
 
+    it('prefers an edit the last page left unsaved over the fetched copy', async () => {
+      sessionStorage.setItem('efr-unsaved-resume-123', JSON.stringify({ at: Date.now(), contact_info: { name: 'Edited' }, sections: [] }));
+      vi.spyOn(apiClientModule.apiClient, 'get').mockResolvedValue({
+        resume: { id: 'resume-123', contact_info: { name: 'Old' }, sections: [], template_id: 'modern' },
+      });
+      vi.spyOn(templates, 'fetchTemplate').mockResolvedValue({ yaml: '', supportsIcons: false });
+      const props = createMockProps();
+      const { result } = renderHook(() => useResumeLoader(props));
+
+      await act(async () => {
+        await result.current.loadResumeFromCloud('resume-123');
+      });
+
+      expect(props.setContactInfo).toHaveBeenCalledWith({ name: 'Edited' });
+      expect(props.setTemplateId).toHaveBeenCalledWith('modern');
+    });
+
     it('should not show toast when signing in from tour', async () => {
       const mockResume = {
         id: 'resume-123',

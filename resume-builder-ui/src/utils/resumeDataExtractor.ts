@@ -158,3 +158,18 @@ export function extractSearchParamsFromYAML(yamlString: string): JobSearchParams
     return null;
   }
 }
+
+// Any non-blank user text, at any depth. `platform` and `icon` are skipped:
+// they hold defaults (e.g. "linkedin", an icon filename), not typed content.
+const hasText = (v: unknown): boolean =>
+  typeof v === 'string'
+    ? v.trim() !== ''
+    : Array.isArray(v)
+      ? v.some(hasText)
+      : !!v && typeof v === 'object' &&
+        Object.entries(v).some(([k, x]) => k !== 'platform' && k !== 'icon' && hasText(x));
+
+/** True when a saved resume has any typed contact field or section content. */
+export function resumeHasContent(resume: { contact_info?: unknown; sections?: { content?: unknown }[] }): boolean {
+  return hasText(resume.contact_info) || (resume.sections ?? []).some((s) => hasText(s.content));
+}

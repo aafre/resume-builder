@@ -151,7 +151,7 @@ export default function SignInRequiredGate({
             {showLocalNote && (
               <div className="bg-accent/[0.06] border border-accent/20 rounded-lg p-4 mt-6">
                 <p className="text-xs text-ink text-center">
-                  <strong>Note:</strong> Your current resume is saved locally on this device
+                  <strong>Note:</strong> Your current resume is saved automatically
                 </p>
               </div>
             )}

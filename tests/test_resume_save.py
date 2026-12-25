@@ -102,6 +102,30 @@ class TestSaveResumeBasics:
         data = response.get_json()
         assert data['success'] is True
 
+    def test_save_without_icons_key_keeps_stored_icons(self, flask_test_client, auth_headers):
+        """Unload flush omits "icons"; that must not delete the resume's stored icons."""
+        client, mock_sb, _ = flask_test_client
+        mock_user = MagicMock()
+        mock_user.id = TEST_USER_ID
+        mock_sb.auth.get_user.return_value = MagicMock(user=mock_user)
+        mock_sb.table.return_value.execute.side_effect = [
+            create_mock_response([{'id': TEST_RESUME_ID, 'json_hash': 'old-hash'}]),  # verify ownership
+            create_mock_response([{'filename': 'a.png', 'file_size': 10}]),  # existing icons
+        ] + [create_mock_response([])] * 5
+
+        response = client.post(
+            '/api/resumes',
+            json={'id': TEST_RESUME_ID, 'template_id': 'modern-with-icons',
+                  'contact_info': {'name': 'Jane'}, 'sections': []},
+            headers=auth_headers
+        )
+
+        assert response.status_code == 200
+        assert not mock_sb.table.return_value.delete.called
+        # No hash: the full save that follows must not be skipped as unchanged
+        saved = mock_sb.table.return_value.upsert.call_args_list[0].args[0]
+        assert saved['json_hash'] is None
+
 
 class TestSmartDiffing:
     """Tests for smart diffing (skip save when hash unchanged)."""

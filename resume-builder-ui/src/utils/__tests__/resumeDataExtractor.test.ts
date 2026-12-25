@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { extractJobSearchParams, extractSkills, detectSeniority, estimateYearsExperience } from '../resumeDataExtractor';
+import { extractJobSearchParams, extractSkills, detectSeniority, estimateYearsExperience, resumeHasContent } from '../resumeDataExtractor';
 import type { ContactInfo, Section, ExperienceItem } from '../../types';
 
 const makeContact = (location: string): ContactInfo => ({
@@ -311,5 +311,28 @@ describe('estimateYearsExperience', () => {
       { company: 'Co', title: 'Dev', dates: 'Jan 2018 - Dec 2022', description: [] },
     ];
     expect(estimateYearsExperience(items)).toBe(4);
+  });
+});
+
+describe('resumeHasContent', () => {
+  // Shape the server creates for a blank resume (load_example=false), plus defaults.
+  const blank = {
+    contact_info: { name: '', location: ' ', email: '', phone: '', social_links: [{ platform: 'linkedin', url: '' }] },
+    sections: [
+      { name: 'Summary', type: 'text', content: '' },
+      { name: 'Experience', type: 'experience', content: [{ company: '', title: '', dates: '', description: [''], icon: 'company.png' }] },
+      { name: 'Skills', type: 'bulleted-list', content: [] },
+    ],
+  };
+
+  it('is false for a blank resume (no recovery prompt)', () => {
+    expect(resumeHasContent(blank)).toBe(false);
+    expect(resumeHasContent({})).toBe(false);
+  });
+
+  it('is true for any typed contact field or section content', () => {
+    expect(resumeHasContent({ ...blank, contact_info: { ...blank.contact_info, email: 'a@b.co' } })).toBe(true);
+    expect(resumeHasContent({ ...blank, sections: [{ content: [{ company: '', description: ['Led team'] }] }] })).toBe(true);
+    expect(resumeHasContent({ ...blank, sections: [{ content: 'Summary text' }] })).toBe(true);
   });
 });

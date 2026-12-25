@@ -187,11 +187,11 @@ function AnonymousSavingContent({ onSignInClick }: { onSignInClick?: () => void 
           <span className="text-amber-600 text-xl mr-3">⚠️</span>
           <div>
             <h3 className="font-semibold text-amber-900 mb-2">
-              Your data is stored locally
+              Your resume is saved automatically
             </h3>
             <p className="text-amber-800 text-sm">
-              Your resume is currently saved in your browser's local storage. If you clear your browser data or use a different device, your work will be lost.
-              <strong className="block mt-2">We highly recommend creating a free account to save your resume securely in the cloud.</strong>
+              Your resume is saved automatically under an anonymous ID linked to this browser. Clearing this browser's data loses access to it.
+              <strong className="block mt-2">Create a free account to open it on any device.</strong>
             </p>
           </div>
         </div>

@@ -119,7 +119,7 @@ const UserMenu: React.FC = () => {
             <p className="text-xs text-ink/60">{user.email}</p>
           )}
           {isAnonymous && (
-            <p className="text-xs text-ink/60 font-medium">Guest — resumes saved on this device</p>
+            <p className="text-xs text-ink/60 font-medium">Guest — resumes saved automatically</p>
           )}
         </div>
 

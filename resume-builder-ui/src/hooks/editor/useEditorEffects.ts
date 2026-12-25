@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react';
 import { Session } from '@supabase/supabase-js';
 import { ContactInfo } from '../../types';
 import { generateThumbnail } from '../../services/templates';
+import { toastExitQuestion } from '../../utils/toasts';
 
 interface UseEditorEffectsProps {
   // Advanced menu
@@ -26,6 +27,9 @@ interface UseEditorEffectsProps {
 
   // Auth flow state - skip beforeunload during OAuth redirects
   authInProgress: boolean;
+
+  /** A download happened or is running, so don't ask why they left without one */
+  hasDownloaded: boolean;
 }
 
 /**
@@ -34,6 +38,7 @@ interface UseEditorEffectsProps {
  * - Keyboard shortcuts (Ctrl+Shift+P for preview)
  * - beforeunload warning for unsaved changes
  * - Save on component unmount with thumbnail generation
+ * - One-off question when leaving the editor without a download
  */
 export const useEditorEffects = ({
   showAdvancedMenu,
@@ -48,6 +53,7 @@ export const useEditorEffects = ({
   cloudResumeId,
   session,
   authInProgress,
+  hasDownloaded,
 }: UseEditorEffectsProps): void => {
   // ===== Close advanced menu on click outside =====
   useEffect(() => {
@@ -120,6 +126,23 @@ export const useEditorEffects = ({
     return () => {
       if (saveOnUnmountRef.current) {
         saveOnUnmountRef.current();
+      }
+    };
+  }, []);
+
+  // ===== Ask why, when leaving the editor without a download =====
+  const askOnExitRef = useRef(false);
+
+  useEffect(() => {
+    askOnExitRef.current = !!contactInfo && !!templateId && !hasDownloaded;
+  }, [contactInfo, templateId, hasDownloaded]);
+
+  useEffect(() => {
+    return () => {
+      // The router updates the URL before unmounting. Still under /editor means
+      // a move within the editor, or StrictMode's double mount.
+      if (askOnExitRef.current && !window.location.pathname.startsWith('/editor')) {
+        toastExitQuestion();
       }
     };
   }, []);

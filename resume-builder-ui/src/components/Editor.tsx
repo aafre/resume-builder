@@ -350,6 +350,7 @@ const Editor: React.FC = () => {
     cloudResumeId: resumeLoader.cloudResumeId,
     session,
     authInProgress,
+    hasDownloaded: hasShownDownloadToast || editorActions.isDownloading,
   });
 
   // ===== Loading State =====
