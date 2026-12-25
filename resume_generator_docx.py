@@ -138,8 +138,9 @@ def generate_docx(data, output, classic=False):
     doc.core_properties.comments = ""
 
     page = doc.sections[0]
-    # Same paper as the PDF of each design
-    page.page_width, page.page_height = (Inches(8.5), Inches(11)) if classic else (Mm(210), Mm(297))
+    # Same paper as the PDF: the chosen size, else each design's default
+    letter = contact.get("paper_size", "letter" if classic else "a4") == "letter"
+    page.page_width, page.page_height = (Inches(8.5), Inches(11)) if letter else (Mm(210), Mm(297))
     page.left_margin = page.right_margin = Inches(0.8)
     page.top_margin = page.bottom_margin = Inches(0.7)
 

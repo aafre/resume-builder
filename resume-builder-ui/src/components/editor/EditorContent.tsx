@@ -265,6 +265,10 @@ export const EditorContent: React.FC<EditorContentProps> = ({
     ? () => setContactInfo((prev) => prev && { ...prev, show_page_numbers: !prev.show_page_numbers })
     : undefined;
 
+  const paperSize = contactInfo?.paper_size ?? (templateId?.startsWith('classic') ? 'letter' : 'a4');
+  const togglePaperSize = () =>
+    setContactInfo((prev) => prev && { ...prev, paper_size: paperSize === 'a4' ? 'letter' : 'a4' });
+
   // Handler for adding new section
   const handleAddNewSectionClick = () => {
     modals.openSectionTypeModal();
@@ -551,6 +555,8 @@ export const EditorContent: React.FC<EditorContentProps> = ({
         loadingLoad={fileOperations.loadingLoad}
         showPageNumbers={Boolean(contactInfo?.show_page_numbers)}
         onTogglePageNumbers={togglePageNumbers}
+        paperSize={paperSize}
+        onTogglePaperSize={togglePaperSize}
         onDownloadWord={editorActions.handleDownloadWord}
         isGenerating={editorActions.isDownloading}
         onChangeTemplate={onChangeTemplate}
@@ -582,6 +588,8 @@ export const EditorContent: React.FC<EditorContentProps> = ({
         contactInfo={contactInfo}
         resumeSections={sections}
         onTogglePageNumbers={togglePageNumbers}
+        paperSize={paperSize}
+        onTogglePaperSize={togglePaperSize}
         onDownloadWord={editorActions.handleDownloadWord}
         onChangeTemplate={onChangeTemplate}
         onMatchJob={onMatchJob}
