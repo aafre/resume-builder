@@ -57,7 +57,7 @@ def test_prerender_to_all_allowlist_serves_non_bot_users(flask_test_client, monk
 
 
 @pytest.mark.parametrize(
-    "agent", ["ChatGPT-User/1.0", "Claude-User/1.0", "Claude-SearchBot/1.0", "Perplexity-User/1.0"]
+    "agent", ["ChatGPT-User/1.0", "Claude-User/1.0", "Claude-SearchBot/1.0", "Perplexity-User/1.0", "GoogleAgent-URLContext"]
 )
 def test_ai_assistants_get_the_prerendered_page(flask_test_client, monkeypatch, tmp_path, agent):
     client, _, flask_app = flask_test_client
