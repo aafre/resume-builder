@@ -67,7 +67,7 @@ export default function TemplatesPage() {
                 Used in real applications
               </h3>
               <p className="font-extralight text-ink/60 leading-relaxed max-w-2xl mx-auto">
-                Amit, who built EasyFreeResume, has applied for jobs through Workday, Taleo, iCIMS and Greenhouse and had replies.
+                Resumes made with EasyFreeResume have been used in real job applications through Workday, Taleo, iCIMS and Greenhouse, and got replies.
               </p>
             </div>
             {/* gap-px over an ink ground draws the hairlines, so the grid

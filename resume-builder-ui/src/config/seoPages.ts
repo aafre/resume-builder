@@ -84,7 +84,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'Will these templates pass ATS systems?',
         answer:
-          'They are built for it. They use standard headings, standard bullet points and text that software can read. Amit, who built EasyFreeResume, has applied for jobs through Workday, Taleo, iCIMS and Greenhouse and had replies. No template can promise a result with every system or employer.',
+          'They are built for it. They use standard headings, standard bullet points and text that software can read. Resumes made with EasyFreeResume have been used in real job applications through Workday, Taleo, iCIMS and Greenhouse, and got replies. No template can promise a result with every system or employer.',
       },
       {
         question: 'Do I need to create an account?',
@@ -687,7 +687,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'What ATS systems do employers use most in 2026?',
         answer:
-          'The most common ATS platforms are Workday, iCIMS, Greenhouse, Lever, Taleo (Oracle), BambooHR, and JazzHR. Amit, who built EasyFreeResume, has applied for jobs through Workday, Taleo, iCIMS and Greenhouse and had replies. We have not tested every system on this list.',
+          'The most common ATS platforms are Workday, iCIMS, Greenhouse, Lever, Taleo (Oracle), BambooHR, and JazzHR. Resumes made with EasyFreeResume have been used in real job applications through Workday, Taleo, iCIMS and Greenhouse, and got replies. We have not tested every system on this list.',
       },
       {
         question: 'Should I use the same template for every application?',
@@ -727,7 +727,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       h1: 'Free ATS-Friendly Resume Template',
       subtitle: 'A plain layout that Applicant Tracking Systems can read',
       description:
-        'This template has standard section headings and text that software can read. Amit, who built EasyFreeResume, has applied for jobs through Workday, Taleo, iCIMS and Greenhouse and had replies.',
+        'This template has standard section headings and text that software can read. Resumes made with EasyFreeResume have been used in real job applications through Workday, Taleo, iCIMS and Greenhouse, and got replies.',
       primaryCTA: {
         text: 'Use This Template',
         href: '/templates',
@@ -1644,7 +1644,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       { question: 'Is EasyFreeResume as good as Zety?', answer: 'For most users, yes. Our templates are ATS-optimized, professionally designed, and comparable in quality. The main difference is the price: Zety charges for downloads, we do not. Zety does have more template variety, but our core templates cover the most popular styles.' },
       { question: 'Can I transfer my Zety resume to EasyFreeResume?', answer: 'Yes. Choose a similar template on EasyFreeResume, then copy and paste your content from Zety. The whole process takes about 3 minutes. You will have a professionally formatted resume you can download for free.' },
       { question: 'Does Zety automatically charge my credit card?', answer: 'Zety offers a $2.70 7-day trial that auto-renews at $24.70/month if not cancelled. Many users report unexpected charges. EasyFreeResume never collects payment information, so there is nothing to cancel or worry about.' },
-      { question: 'Are EasyFreeResume templates ATS-friendly like Zety?', answer: 'Yes. Our templates use proper heading hierarchy, standard fonts, and clean HTML formatting that ATS systems can parse correctly. Amit, who built EasyFreeResume, has applied for jobs through Workday, Taleo, iCIMS and Greenhouse and had replies.' },
+      { question: 'Are EasyFreeResume templates ATS-friendly like Zety?', answer: 'Yes. Our templates use proper heading hierarchy, standard fonts, and clean HTML formatting that ATS systems can parse correctly. Resumes made with EasyFreeResume have been used in real job applications through Workday, Taleo, iCIMS and Greenhouse, and got replies.' },
       { question: 'What do I lose by switching from Zety to EasyFreeResume?', answer: 'Honestly, Zety has a larger template library and a more polished AI writing assistant. What you gain is genuinely free downloads, no account requirement, no subscription, and no payment surprises. For most job seekers, that trade-off is worth it.' },
     ],
   },

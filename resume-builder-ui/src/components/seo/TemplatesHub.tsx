@@ -211,7 +211,7 @@ export default function TemplatesHub() {
           </h2>
           <div className="max-w-4xl mx-auto">
             <p className="text-lg md:text-xl font-extralight text-ink/60 text-center leading-relaxed mb-12 md:mb-16">
-              Different companies use different systems. Amit, who built EasyFreeResume, has applied for jobs through Workday, Taleo, iCIMS and Greenhouse and had replies. The rules on this page help with all of them.
+              Different companies use different systems. Resumes made with EasyFreeResume have been used in real job applications through Workday, Taleo, iCIMS and Greenhouse, and got replies. The rules on this page help with all of them.
             </p>
             <ul className="grid grid-cols-2 lg:grid-cols-3 gap-px bg-ink/10 border border-ink/10 rounded-2xl overflow-clip">
               {ATS_SYSTEMS.map((sys) => (
