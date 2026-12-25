@@ -8,7 +8,7 @@
  * 3. Check cache (DB lookup by hash) - return if hit
  * 4. Validate file (type, size, magic numbers)
  * 5. Extract text (PDF/DOCX)
- * 6. Guard rail check (is this a resume?)
+ * 6. Reject files with no readable text (scans); the AI's confidence score catches non-resumes
  * 7. Call OpenAI gpt-4o-mini
  * 8. Validate response schema
  * 9. Convert to YAML
@@ -21,7 +21,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.38.0';
 
 // Utilities
 import { calculateSHA256 } from './utils/hash.ts';
-import { isLikelyResume } from './utils/resume-detector.ts';
+import { hasReadableText } from './utils/clean-text.ts';
 import { convertToYAML } from './utils/yaml-converter.ts';
 import { validateFile } from './utils/file-validator.ts';
 import { verifyTurnstileToken } from './utils/turnstile.ts';
@@ -178,10 +178,6 @@ serve(async (req: Request) => {
     // This is the service_role key from Dashboard → Settings → API
     // No need to manually set this secret - it's always available
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-
-    // DEBUG: Log key format (first 20 chars only for security)
-    console.log('🔑 Service key format:', supabaseServiceKey.substring(0, 20) + '...');
-    console.log('🔑 Token being verified (first 50 chars):', token.substring(0, 50) + '...');
 
     // Create admin client for both auth validation and cache operations
     // Service role key automatically available in edge function environment
@@ -360,13 +356,13 @@ serve(async (req: Request) => {
       );
     }
 
-    // === 7. Guard rail: Is this a resume? ===
-    if (!isLikelyResume(rawText)) {
+    // === 7. Scans and photos have no text to read ===
+    if (!hasReadableText(rawText)) {
       return new Response(
         JSON.stringify({
           success: false,
           error:
-            'We analyzed your file and it does not look like a resume. Please ensure you are uploading a valid resume.',
+            "We couldn't find any text in this file. It may be a scan or a photo. Please upload a PDF or DOCX with text you can select.",
         }),
         {
           status: 400,
@@ -375,19 +371,17 @@ serve(async (req: Request) => {
       );
     }
 
-    console.log('Resume detected (passed keyword check)');
-
     // === 8. Parse with AI ===
     let aiResult;
     try {
       aiResult = await parseResumeWithAI(rawText);
       console.log('AI parsing complete. Confidence:', aiResult.confidence);
     } catch (error) {
+      console.error('AI parsing failed:', error.message);
       return new Response(
         JSON.stringify({
           success: false,
-          error: `AI parsing failed: ${error.message}`,
-          raw_text: rawText.slice(0, 1000), // Return first 1000 chars for debugging
+          error: "We couldn't process this resume just now. Please try again.",
         }),
         {
           status: 500,

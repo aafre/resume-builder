@@ -24,7 +24,7 @@ The AI-powered resume parser backend has been successfully implemented. All code
 - ✅ `deno.json` - Deno configuration & dependencies
 - ✅ `README.md` - Complete documentation
 - ✅ `utils/hash.ts` - SHA-256 hashing
-- ✅ `utils/resume-detector.ts` - Guard rail (keyword detection)
+- ✅ `utils/clean-text.ts` - Text cleanup and no-text (scan) check
 - ✅ `utils/yaml-converter.ts` - JSON → YAML conversion
 - ✅ `utils/file-validator.ts` - File validation (magic numbers)
 - ✅ `extractors/pdf-extractor.ts` - PDF text extraction
@@ -228,7 +228,7 @@ npm install -g supabase
 
 ### Issue: "File does not appear to be a resume"
 **Solution:**
-- Upload must contain resume keywords (experience, education, skills)
+- File must contain readable text (scans are rejected)
 - Try a text-based PDF (not scanned image)
 - Ensure resume has clear sections
 

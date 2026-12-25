@@ -5,6 +5,7 @@
 
 import mammoth from 'npm:mammoth@1.6.0';
 import { Buffer } from 'node:buffer';
+import { cleanText } from '../utils/clean-text.ts';
 
 /**
  * Extract text content from DOCX file
@@ -24,17 +25,12 @@ export async function extractTextFromDOCX(
       buffer: buffer,
     });
 
-    let text = result.value;
-
-    // Clean up excessive whitespace
-    text = text.replace(/\s+/g, ' ');
-
     // Log warnings if any (tables, images that couldn't be extracted)
     if (result.messages && result.messages.length > 0) {
       console.warn('DOCX extraction warnings:', result.messages);
     }
 
-    return text.trim();
+    return cleanText(result.value);
   } catch (error) {
     throw new Error(`DOCX extraction failed: ${error.message}`);
   }

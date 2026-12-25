@@ -5,6 +5,7 @@
 
 import pdf from 'npm:pdf-parse@1.1.1';
 import { Buffer } from 'node:buffer';
+import { cleanText } from '../utils/clean-text.ts';
 
 /**
  * Extract text content from PDF file
@@ -22,20 +23,7 @@ export async function extractTextFromPDF(
     // Extract text using pdf-parse
     const data = await pdf(buffer);
 
-    let text = data.text;
-
-    // Clean up common PDF artifacts
-    // Remove excessive whitespace
-    text = text.replace(/\s+/g, ' ');
-
-    // Remove page numbers (common patterns)
-    text = text.replace(/Page \d+ of \d+/gi, '');
-    text = text.replace(/\d+\s*\/\s*\d+/g, '');
-
-    // Remove form feed characters
-    text = text.replace(/\f/g, '\n');
-
-    return text.trim();
+    return cleanText(data.text);
   } catch (error) {
     throw new Error(`PDF extraction failed: ${error.message}`);
   }
