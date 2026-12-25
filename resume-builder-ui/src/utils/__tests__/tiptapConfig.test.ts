@@ -3,7 +3,8 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { htmlToMarkdown, markdownToHtml } from '../tiptapConfig';
+import { Editor } from '@tiptap/react';
+import { getSingleLineExtensions, htmlToMarkdown, markdownToHtml } from '../tiptapConfig';
 
 describe('htmlToMarkdown', () => {
   describe('single formatting', () => {
@@ -319,5 +320,41 @@ describe('bidirectional conversion', () => {
       expect(result).toContain('<strong>');
       expect(result).toContain('<em>');
     });
+  });
+});
+
+describe('HTML entities', () => {
+  const typed = `R&D, AT&T, C++/C#, <b>tag</b>, "quoted" 'single', 50% $100`;
+
+  it('stores plain text, not entities', () => {
+    expect(htmlToMarkdown('<p>R&amp;D &lt;x&gt; &quot;q&quot; &#39;s&#39;</p>')).toBe(`R&D <x> "q" 's'`);
+    expect(htmlToMarkdown('<p>a&nbsp;b</p>')).toBe('a\u00a0b');
+  });
+
+  it('decodes &amp; last', () => {
+    expect(htmlToMarkdown('<p>&amp;lt;</p>')).toBe('&lt;');
+  });
+
+  it('keeps typed HTML literal', () => {
+    expect(markdownToHtml('**R&D** <b>x</b>')).toBe('<strong>R&amp;D</strong> &lt;b&gt;x&lt;/b&gt;');
+  });
+
+  it('repairs legacy entity-encoded values instead of double-escaping', () => {
+    expect(markdownToHtml('R&amp;D')).toBe('R&amp;D');
+  });
+
+  it.each([typed, 'R&D <x>', '**R&D** [link](https://x.co/?a=1&b=2)'])(
+    'round-trips through a real TipTap editor: %s',
+    (text) => {
+      const editor = new Editor({ extensions: getSingleLineExtensions(), content: markdownToHtml(text) });
+      expect(htmlToMarkdown(editor.getHTML())).toBe(text);
+      editor.destroy();
+    },
+  );
+
+  it('turns a legacy value into plain text after one editor pass', () => {
+    const editor = new Editor({ extensions: getSingleLineExtensions(), content: markdownToHtml('O&amp;Brien &lt;b&gt;') });
+    expect(htmlToMarkdown(editor.getHTML())).toBe('O&Brien <b>');
+    editor.destroy();
   });
 });

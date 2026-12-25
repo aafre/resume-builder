@@ -10,7 +10,9 @@ from pathlib import Path
 import pdfkit
 import yaml
 from jinja2 import Environment, FileSystemLoader
+from markupsafe import Markup, escape
 
+from utils.entities import decode_entities
 from utils.yaml_converter import fast_yaml_load
 
 # Configure logging for the subprocess
@@ -78,6 +80,9 @@ def normalize_sections(data):
     return data
 
 
+_LINK_SCHEMES = ("http://", "https://", "mailto:")
+
+
 def convert_markdown_links_to_html(text):
     """
     Convert Markdown-style links [text](url) to HTML <a> tags.
@@ -94,13 +99,34 @@ def convert_markdown_links_to_html(text):
     if not text or not isinstance(text, str):
         return text
 
-    # Regex to match [text](url) pattern
-    pattern = r"\[([^\]]+)\]\(([^\)]+)\)"
+    # Escape once (no-op for Markup); the anchor is built from already-escaped parts
+    text = escape(text)
 
-    # Replace with HTML anchor tag
-    html_text = re.sub(pattern, r'<a href="\2">\1</a>', text)
+    def _anchor(m):
+        label, url = m.group(1), m.group(2).strip()
+        if not url.lower().startswith(_LINK_SCHEMES):
+            # Any other scheme (javascript:, file:, data:) renders as plain text
+            if re.match(r"[a-z][a-z0-9+.-]*:", url, re.I):
+                return label
+            url = "https://" + url
+        return f'<a href="{url}">{label}</a>'
 
-    return html_text
+    return Markup(re.sub(r"\[([^\]]+)\]\(([^\)]+)\)", _anchor, text))
+
+
+def decode_resume_text(item):
+    """Decode HTML entities (legacy ``&amp;`` from the editor) in every string.
+
+    Decoding only: the Jinja environment autoescapes, so escaping here too
+    would print ``&amp;`` in the PDF.
+    """
+    if isinstance(item, str):
+        return decode_entities(item)
+    if isinstance(item, dict):
+        return {k: decode_resume_text(v) for k, v in item.items()}
+    if isinstance(item, list):
+        return [decode_resume_text(v) for v in item]
+    return item
 
 
 def convert_markdown_formatting_to_html(text):
@@ -125,6 +151,8 @@ def convert_markdown_formatting_to_html(text):
     if not text or not isinstance(text, str):
         return text
 
+    text = str(escape(text))
+
     # Process in specific order to avoid conflicts
     # 1. Bold with ** (must come before single *)
     text = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text)
@@ -144,7 +172,7 @@ def convert_markdown_formatting_to_html(text):
     # 6. Underline with ++ (custom syntax)
     text = re.sub(r"\+\+(.+?)\+\+", r"<u>\1</u>", text)
 
-    return text
+    return Markup(text)
 
 
 def calculate_columns(num_items, max_columns=4, min_items_per_column=2):
@@ -178,6 +206,8 @@ def calculate_columns(num_items, max_columns=4, min_items_per_column=2):
 def generate_pdf(
     template_name, data, output_file, session_icons_dir=None, session_id=None
 ):
+    data = decode_resume_text(data)
+
     # Set up paths using pathlib
     project_root = Path(__file__).parent.resolve()
     templates_base_dir = project_root / "templates"
@@ -204,7 +234,7 @@ def generate_pdf(
     data["css_path"] = f"file://{css_file.as_posix()}"
 
     # Set up Jinja2 environment
-    env = Environment(loader=FileSystemLoader(template_dir))
+    env = Environment(loader=FileSystemLoader(template_dir), autoescape=True)
 
     # Register custom filters for markdown links and formatting
     env.filters["markdown_links"] = convert_markdown_links_to_html
@@ -331,9 +361,11 @@ def generate_pdf(
     logging.debug(f"Icon base path: {icon_base_path}")
     logging.debug(f"Output path: {output_file}")
 
-    # Convert the HTML file to PDF with the enable-local-file-access option
+    # Convert the HTML file to PDF restricted to template CSS and icons
     options = {
-        "enable-local-file-access": "",
+        "disable-local-file-access": "",
+        "allow": [str(css_file), str(icon_base_path)],
+        "disable-javascript": "",
         "load-error-handling": "abort",  # fail fast on missing assets
         "quiet": "",  # keep stderr tidy
     }
