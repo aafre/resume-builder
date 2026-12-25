@@ -2,6 +2,33 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.32.0] - 2026-12-25
+
+### 🚀 Features
+
+- **feedback:** Ask one question after download and on leaving without one
+
+### 🐛 Bug Fixes
+
+- **autosave:** Flush pending save via keepalive on pagehide/hidden
+- **api:** Keep stored icons when a save omits the icons key
+- **autosave:** Stop re-renders cancelling the pending debounced save
+- **copy:** Stop claiming guest resumes are stored on the device
+- **copy:** Truthful wording in guest resume recovery prompt
+- **editor:** Skip resume recovery prompt for blank resumes
+- **autosave:** Save edits on close mid-save, tab switch and in-app exit
+- **copy:** Correct guest storage claims in download and help windows
+- **autosave:** Keep edits when a reload beats the closing save
+- **editor:** Keep the guest saved badge on one line
+- **feedback:** Shorten exit answers so the toast fits a phone
+- **api:** Don't let an icon-less save hide a later icon removal
+- **toast:** Keep showing messages after an undo toast closes
+- **feedback:** Use the standard toast and centred layout for thanks
+
+### 🧪 Testing
+
+- **autosave:** Fake only the timers the hook uses
+
 ## [3.31.3] - 2026-12-25
 
 ### 🐛 Bug Fixes
