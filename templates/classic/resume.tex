@@ -89,23 +89,23 @@
 % --- Header ---
 \begin{center}
     \BLOCK{if contact_info.name and contact_info.name|trim}
-    \textbf{\Huge{\VAR{contact_info.name}}} \\
+    \textbf{\Huge{\VAR{contact_info.name | stray_markdown}}} \\
     \vspace{0.3em}
     \BLOCK{endif}
     \BLOCK{set ns = namespace(sep=false)}
     \normalsize{%
         \BLOCK{if contact_info.location and contact_info.location|trim}%
-            \ricon{\faMapMarker*} \enspace \VAR{contact_info.location}%
+            \ricon{\faMapMarker*} \enspace \VAR{contact_info.location | stray_markdown}%
             \BLOCK{set ns.sep = true}%
         \BLOCK{endif}%
         \BLOCK{if contact_info.phone and contact_info.phone|trim}%
             \BLOCK{if ns.sep}\rsep\BLOCK{endif}%
-            \ricon{\faPhone*} \enspace \VAR{contact_info.phone}%
+            \ricon{\faPhone*} \enspace \VAR{contact_info.phone | stray_markdown}%
             \BLOCK{set ns.sep = true}%
         \BLOCK{endif}%
         \BLOCK{if contact_info.email and contact_info.email|trim}%
             \BLOCK{if ns.sep}\rsep\BLOCK{endif}%
-            \ricon{\faEnvelope} \enspace \href{mailto:\VAR{contact_info.email}}{\VAR{contact_info.email}}%
+            \ricon{\faEnvelope} \enspace \href{mailto:\VAR{contact_info.email}}{\VAR{contact_info.email | stray_markdown}}%
             \BLOCK{set ns.sep = true}%
         \BLOCK{endif}%
         \BLOCK{if contact_info.social_links}%
@@ -125,11 +125,11 @@
                     \BLOCK{elif social_link.platform == 'pinterest'}\ricon{\faPinterest}%
                     \BLOCK{else}\ricon{\faLink}%
                     \BLOCK{endif}%
-                    \enspace \href{\VAR{social_link.url}}{\VAR{social_link.display_text or social_link.handle or social_link.platform}}%
+                    \enspace \href{\VAR{social_link.url}}{\VAR{(social_link.display_text or social_link.handle or social_link.platform) | stray_markdown}}%
                 \BLOCK{endif}%
             \BLOCK{endfor}%
         \BLOCK{elif contact_info.linkedin and contact_info.linkedin.strip()}%
-            \BLOCK{if ns.sep}\rsep\BLOCK{endif}\ricon{\faLinkedin} \enspace \href{\VAR{contact_info.linkedin}}{\VAR{contact_info.linkedin_display or contact_info.linkedin_handle}}%
+            \BLOCK{if ns.sep}\rsep\BLOCK{endif}\ricon{\faLinkedin} \enspace \href{\VAR{contact_info.linkedin}}{\VAR{(contact_info.linkedin_display or contact_info.linkedin_handle) | stray_markdown}}%
         \BLOCK{endif}%
     }
 \end{center}
@@ -146,7 +146,7 @@
         \BLOCK{endif}
     \BLOCK{endif}
     \needspace{4\baselineskip}
-    \section*{\VAR{section.name}}
+    \section*{\VAR{section.name | stray_markdown}}
 
     \BLOCK{if section_type == "text"}
         {\small \VAR{section.content | markdown_links | markdown_formatting}\par}\vspace{0.5em}

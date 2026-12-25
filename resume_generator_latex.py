@@ -385,6 +385,8 @@ def generate_latex_pdf(template_name: str, data: dict, output_file: Path):
     # Register custom Jinja2 filters for markdown to LaTeX conversion
     env.filters['markdown_links'] = convert_markdown_links_to_latex
     env.filters['markdown_formatting'] = convert_markdown_formatting_to_latex
+    # Contact fields print as typed; a bare "_" would become a subscript
+    env.filters["stray_markdown"] = _escape_remaining_latex_chars
 
     logger.debug("Jinja2 environment configured with LaTeX-compatible delimiters and custom filters.")
 

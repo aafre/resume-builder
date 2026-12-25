@@ -803,6 +803,8 @@ def generate_latex_pdf(yaml_data, icons_dir, output_path, template_name="classic
         # Register custom filters for markdown links and formatting
         latex_env.filters["markdown_links"] = convert_markdown_links_to_latex
         latex_env.filters["markdown_formatting"] = convert_markdown_formatting_to_latex
+        # Contact fields print as typed; a bare "_" would become a subscript
+        latex_env.filters["stray_markdown"] = _escape_remaining_latex_chars
 
         # Render the LaTeX template
         template = latex_env.get_template("resume.tex")
