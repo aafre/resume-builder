@@ -454,6 +454,7 @@ const Editor: React.FC = () => {
         }}
         editorActions={{
           handleGenerateResume: editorActions.handleGenerateResume,
+          handleDownloadWord: editorActions.handleDownloadWord,
           handleOpenPreview: editorActions.handleOpenPreview,
           handleStartFresh: editorActions.handleStartFresh,
           isDownloading: editorActions.isDownloading,

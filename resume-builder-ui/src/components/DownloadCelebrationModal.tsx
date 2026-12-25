@@ -153,7 +153,7 @@ const DownloadCelebrationModal: React.FC<DownloadCelebrationModalProps> = ({
               id={descriptionId}
               className="text-lg text-ink/60 text-center mb-6"
             >
-              Your PDF has been saved to your device.
+              The file is saved on your device.
             </p>
           </div>
 

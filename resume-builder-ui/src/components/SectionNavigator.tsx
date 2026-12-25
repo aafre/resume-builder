@@ -68,6 +68,7 @@ interface SectionNavigatorProps {
   contactInfo?: ContactInfo | null;
   resumeSections?: ResumeSection[];
   onTogglePageNumbers?: () => void;
+  onDownloadWord?: () => void;
   onChangeTemplate?: () => void;
 }
 
@@ -106,6 +107,7 @@ const SectionNavigator: React.FC<SectionNavigatorProps> = ({
   contactInfo,
   resumeSections,
   onTogglePageNumbers,
+  onDownloadWord,
   onChangeTemplate,
 }) => {
   // Show loading on button when either opening (save/validate) or generating
@@ -570,6 +572,21 @@ const SectionNavigator: React.FC<SectionNavigatorProps> = ({
                 role="menu"
                 className="absolute bottom-full left-0 right-0 z-10 mb-2 rounded-xl border border-gray-200 bg-white p-1 shadow-xl"
               >
+                {onDownloadWord && (
+                  <button
+                    role="menuitem"
+                    onClick={() => runOption(onDownloadWord)}
+                    disabled={isGenerating}
+                    className={`${optionRowBase} text-ink hover:bg-black/5`}
+                  >
+                    <MdDescription className="text-base text-ink/60 shrink-0" aria-hidden="true" />
+                    <span className="flex flex-col items-start">
+                      <span className="text-[13px]">Download as Word</span>
+                      <span className="text-[11px] leading-tight text-ink/60">Editable .docx, simple layout</span>
+                    </span>
+                  </button>
+                )}
+
                 <button
                   id="tour-backup-button"
                   role="menuitem"
