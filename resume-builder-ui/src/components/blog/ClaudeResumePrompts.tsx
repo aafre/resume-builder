@@ -1,6 +1,7 @@
 import BlogLayout from "../BlogLayout";
 import { Link } from "react-router-dom";
 import CopyablePrompt from "../shared/CopyablePrompt";
+import PromptBuilderCta from "./PromptBuilderCta";
 import ClaudePromptRun from "./ClaudePromptRun";
 import runs from "../../data/claudePromptRuns.json";
 
@@ -65,6 +66,8 @@ export default function ClaudeResumePrompts() {
           </ul>
         </div>
 
+        <PromptBuilderCta model="Claude" page="/blog/claude-resume-prompts" position="intro" />
+
         <h2 id="what-we-found" className="text-3xl font-bold text-ink mt-12 mb-6">
           What we found running all 25
         </h2>
@@ -116,6 +119,8 @@ export default function ClaudeResumePrompts() {
           <ClaudePromptRun n={2} />
         </div>
 
+        <PromptBuilderCta model="Claude" page="/blog/claude-resume-prompts" position="summary" />
+
         {/* Experience Bullets */}
         <h2 id="experience-bullets" className="text-3xl font-bold text-ink mt-12 mb-6">
           Experience Bullet Prompts
@@ -161,6 +166,8 @@ export default function ClaudeResumePrompts() {
           </CopyablePrompt>
           <ClaudePromptRun n={5} />
         </div>
+
+        <PromptBuilderCta model="Claude" page="/blog/claude-resume-prompts" position="bullets" />
 
         {/* Job Description Analysis */}
         <h2 id="job-analysis" className="text-3xl font-bold text-ink mt-12 mb-6">
