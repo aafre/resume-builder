@@ -12,7 +12,7 @@ const FLOWCV_FAQS = [
   },
   {
     question: "Is FlowCV legit?",
-    answer: "Yes. FlowCV is a real, established resume builder used by a large international user base. It's owned by FlowCV Inc. and has a working free tier with PDF export. The main caveat is that resumes are stored in their cloud, not on your device.",
+    answer: "Yes. FlowCV is a real, established resume builder used by a large international user base. It's owned by FlowCV Inc. and has a working free tier with PDF export. You need an account to use it.",
   },
   {
     question: "Do I need to sign up to use FlowCV?",
@@ -20,7 +20,7 @@ const FLOWCV_FAQS = [
   },
   {
     question: "What's the difference between FlowCV and EasyFreeResume?",
-    answer: "Both are genuinely free PDF resume builders. FlowCV requires sign-up and stores your resume in the cloud across devices, with more template variety. EasyFreeResume requires no sign-up, keeps your data in your browser only, and has no upsells — at the cost of fewer templates and no cross-device sync.",
+    answer: "Both are genuinely free PDF resume builders. FlowCV requires sign-up and stores your resume in the cloud across devices, with more template variety. EasyFreeResume requires no sign-up and has no upsells, but it has fewer templates. You need a free account to open your resume on another device.",
   },
   {
     question: "Are FlowCV resumes ATS-friendly?",
@@ -32,7 +32,7 @@ const FLOWCV_FAQS = [
   },
   {
     question: "What's the best free alternative to FlowCV?",
-    answer: "If FlowCV's sign-up requirement or cloud storage is a dealbreaker, EasyFreeResume is the closest alternative — also genuinely free PDF, but no account needed and data stays local. Google Docs is another free option if you want full document control. Avoid Zety, Resume.io, and Resume Genius — they charge at the download step.",
+    answer: "If you don't want to sign up, EasyFreeResume also has free PDF downloads and needs no account. Google Docs is another free option if you want full document control. Avoid Zety, Resume.io, and Resume Genius — they charge at the download step.",
   },
 ];
 
@@ -96,10 +96,7 @@ export default function FlowCVVsEasyFreeResume() {
         <div className="bg-chalk-dark/60 border-l-4 border-accent rounded-r-xl px-6 py-5 my-4">
           <p className="text-base leading-relaxed text-ink/90">
             <strong>Short answer:</strong> Both FlowCV and EasyFreeResume offer truly free PDF
-            downloads with no paywalls. FlowCV requires account sign-up and stores data in the
-            cloud; EasyFreeResume requires no account and keeps data in your browser. Choose
-            FlowCV for cloud sync and template variety; choose EasyFreeResume for privacy and
-            simplicity. <em>Last tested 2026-05-11.</em>
+            downloads with no paywalls. FlowCV requires an account. EasyFreeResume does not. Choose FlowCV for more templates and a cover letter builder. Choose EasyFreeResume to start without signing up. <em>Last tested 2026-05-11.</em>
           </p>
         </div>
 
@@ -113,7 +110,7 @@ export default function FlowCVVsEasyFreeResume() {
               <p className="font-bold text-accent-text text-lg mb-2">EasyFreeResume</p>
               <StarRating rating={5} />
               <p className="text-2xl font-bold text-accent-text mt-2">No Account</p>
-              <p className="text-sm text-ink/60">Better privacy, simpler</p>
+              <p className="text-sm text-ink/60">No sign-up, simpler</p>
             </div>
             <div className="text-center p-4 bg-white rounded-xl shadow-sm">
               <p className="font-bold text-ink/60 text-lg mb-2">FlowCV</p>
@@ -123,7 +120,7 @@ export default function FlowCVVsEasyFreeResume() {
             </div>
           </div>
           <p className="tone-do mt-4 text-center font-medium">
-            Winner: EasyFreeResume — True no-signup experience with better privacy
+            Winner: EasyFreeResume, because you can download without an account
           </p>
         </div>
 
@@ -177,8 +174,8 @@ export default function FlowCVVsEasyFreeResume() {
               </tr>
               <tr>
                 <td className="px-6 py-4 font-medium text-ink">Privacy</td>
-                <td className="px-6 py-4 text-center text-accent-text">✅ Local storage only</td>
-                <td className="px-6 py-4 text-center tone-dont">❌ Cloud storage</td>
+                <td className="px-6 py-4 text-center text-accent-text">✅ No name or email needed</td>
+                <td className="px-6 py-4 text-center tone-dont">❌ Email or Google sign-in</td>
                 <td className="px-6 py-4 text-center">
                   <span className="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-accent text-white">EasyFreeResume</span>
                 </td>
@@ -250,10 +247,10 @@ export default function FlowCVVsEasyFreeResume() {
             </h3>
             <ul className="space-y-2 text-accent-text">
               <li>✓ No account creation needed</li>
-              <li>✓ Data stored locally in your browser</li>
-              <li>✓ We never see your personal info</li>
+              <li>✓ Guest resumes saved under an anonymous ID</li>
+              <li>✓ We never sell your resume data</li>
               <li>✓ No email required</li>
-              <li>✓ Complete privacy by design</li>
+              <li>✓ Optional free account to use other devices</li>
             </ul>
           </div>
           <div className="bg-accent/[0.06] border border-accent/20 rounded-xl p-6">
@@ -283,7 +280,7 @@ export default function FlowCVVsEasyFreeResume() {
               <li>✓ You value privacy above all</li>
               <li>✓ You don't want to create accounts</li>
               <li>✓ You prefer simplicity over features</li>
-              <li>✓ You work on one device</li>
+              
               <li>✓ You hate promotional emails</li>
             </ul>
           </div>
@@ -292,7 +289,7 @@ export default function FlowCVVsEasyFreeResume() {
               Choose FlowCV If:
             </h3>
             <ul className="space-y-2 text-ink/80">
-              <li>✓ You need cloud sync across devices</li>
+              
               <li>✓ You want more template variety</li>
               <li>✓ You need cover letter builder</li>
               <li>✓ You want shareable resume links</li>
@@ -314,7 +311,7 @@ export default function FlowCVVsEasyFreeResume() {
           <li>More template designs to choose from</li>
           <li>Built-in cover letter builder</li>
           <li>Shareable online resume links</li>
-          <li>Cloud sync across devices</li>
+          
         </ul>
 
         <p className="text-lg leading-relaxed text-ink/60">

@@ -170,8 +170,7 @@ export default function BestFreeResumeBuilderReddit() {
                   .
                 </li>
                 <li>
-                  Without an account, your resume is saved in your browser. Making the PDF sends it to
-                  our server. The site is paid for by Google ads, which can use cookies and ad partners;
+                  Without an account, your resume is saved on our server under an anonymous ID linked to your browser. The site is paid for by Google ads, which can use cookies and ad partners;
                   you&apos;ll see a consent notice for them.
                 </li>
               </ul>

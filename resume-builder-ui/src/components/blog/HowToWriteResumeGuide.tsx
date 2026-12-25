@@ -457,9 +457,7 @@ export default function HowToWriteResumeGuide() {
 
         <p className="text-lg leading-relaxed text-ink/60">
           Even the best content gets overlooked if the formatting is sloppy.
-          Recruiters spend an average of 7 seconds on an initial resume scan —
-          clean formatting ensures they can find your key qualifications
-          instantly.
+          Recruiters scan a resume quickly the first time. Clear formatting helps them find your key qualifications.
         </p>
 
         <div className="bg-accent/[0.06] border border-accent/20 rounded-xl p-6 my-6">
@@ -560,10 +558,7 @@ export default function HowToWriteResumeGuide() {
         </h2>
 
         <p className="text-lg leading-relaxed text-ink/60">
-          Over 97% of Fortune 500 companies use Applicant Tracking Systems to
-          screen resumes before a human ever sees them. If your resume is not
-          ATS-optimized, it may never reach a recruiter — regardless of how
-          qualified you are.
+          Many employers use Applicant Tracking Systems to search and sort resumes. If the software misreads yours, a recruiter may not find it.
         </p>
 
         <div className="overflow-x-auto my-8">
@@ -681,7 +676,7 @@ export default function HowToWriteResumeGuide() {
               <li>Making the resume too long (3+ pages)</li>
               <li>Inconsistent formatting and spacing</li>
               <li>Including photos (for US/UK resumes)</li>
-              <li>Submitting in .docx instead of PDF</li>
+              <li>Ignoring the file type the job posting asks for</li>
               <li>Using tables or text boxes that ATS cannot parse</li>
             </ul>
           </div>

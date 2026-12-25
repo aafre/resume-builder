@@ -30,10 +30,7 @@ export default function CoverLetterGuide() {
           Why Cover Letters Still Matter in 2026
         </h2>
         <p className="text-lg leading-relaxed text-ink/60">
-          According to a recent survey by ResumeLab, 83% of hiring managers say
-          a strong cover letter can land you an interview even if your resume
-          isn't perfect. While some recruiters skim or skip them, many still
-          expect one - especially for roles in marketing, communications,
+          Some recruiters skim or skip cover letters. Others still expect one, especially for roles in marketing, communications,
           education, and leadership.
         </p>
         <p className="text-lg leading-relaxed text-ink/60">

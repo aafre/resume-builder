@@ -240,10 +240,10 @@ export default function ResumeIOVsEasyFreeResume() {
               <WinnerBadge />
             </h3>
             <ul className="space-y-2 text-accent-text">
-              <li>✓ Data stays on your device</li>
+              <li>✓ Guest resumes saved under an anonymous ID</li>
               <li>✓ No account required</li>
-              <li>✓ No data collection</li>
-              <li>✓ Complete privacy control</li>
+              <li>✓ No marketing emails to guests</li>
+              <li>✓ We never sell your resume data</li>
             </ul>
           </div>
           <div className="callout callout-dont rounded-xl p-6">

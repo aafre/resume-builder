@@ -46,8 +46,7 @@ export default function ResumeEmploymentGaps() {
         </h2>
 
         <p className="text-lg leading-relaxed text-ink/60">
-          Less than you think. A 2024 LinkedIn survey found that 62% of hiring managers said gaps
-          are less of a concern than they were five years ago. The pandemic normalized career
+          Less than you think. The pandemic normalized career
           interruptions, and the rise of contract work, sabbaticals, and career pivots has made
           non-linear careers the norm rather than the exception.
         </p>

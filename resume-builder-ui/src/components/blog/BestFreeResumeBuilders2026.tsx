@@ -537,8 +537,7 @@ export default function BestFreeResumeBuilders2026() {
         </h2>
 
         <p className="text-lg leading-relaxed text-ink/60">
-          Yes. Over 97% of Fortune 500 companies and most mid-size employers use Applicant Tracking
-          Systems to screen resumes before a human sees them. If your resume uses graphics, tables, or
+          Yes. Many employers use Applicant Tracking Systems to search and sort resumes. If your resume uses graphics, tables, or
           non-standard formatting, the ATS may fail to parse it &mdash; and your application goes into a
           black hole.
         </p>

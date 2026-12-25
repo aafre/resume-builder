@@ -92,9 +92,7 @@ export default function BehavioralInterviewQuestions() {
         </p>
 
         <p className="text-lg leading-relaxed text-ink/60">
-          According to a 2025 SHRM survey, over 80% of Fortune 500 companies
-          use behavioral interviewing as their primary screening method. You
-          can expect anywhere from 3 to 8 behavioral questions in a typical
+          You can expect anywhere from 3 to 8 behavioral questions in a typical
           45-minute interview. For technical roles, they're often paired with
           situational or coding questions; for management roles, they may
           dominate the entire session.

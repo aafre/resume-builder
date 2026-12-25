@@ -194,8 +194,7 @@ export default function FreeResumeBuilderNoSignUp() {
             <h3 className="font-display text-lg font-bold text-ink mb-2">Your data stays yours</h3>
             <p className="text-ink/60 text-sm leading-relaxed">
               Resumes contain sensitive information — your full name, address, phone number, work
-              history. When you don't create an account, none of that data is stored on someone
-              else's servers.
+              history. As a guest, your resume is saved on our servers under an anonymous ID linked to your browser. We don't ask for an email or a password.
             </p>
           </div>
         </div>
@@ -205,26 +204,25 @@ export default function FreeResumeBuilderNoSignUp() {
       <RevealSection variant="fade-up">
       <div className="mb-16 cv-auto cv-h-350">
         <h2 className="font-display text-3xl md:text-4xl font-extrabold tracking-tight text-ink mb-8 text-center">
-          Privacy-first mode: what is and isn't logged
+          Guest mode: what we do and don't collect
         </h2>
         <div className="max-w-4xl mx-auto bg-white rounded-2xl p-8 shadow-premium border border-black/[0.06]">
           <div className="grid md:grid-cols-2 gap-8">
             <div>
-              <h3 className="font-display text-xl font-bold text-accent-text mb-4">We DO NOT store:</h3>
+              <h3 className="font-display text-xl font-bold text-accent-text mb-4">We don't ask for or do:</h3>
               <ul className="list-disc pl-5 space-y-2 text-ink/60">
-                <li>Your resume content</li>
-                <li>Your personal information</li>
-                <li>Your email address</li>
-                <li>Your browsing history</li>
-                <li>Any identifying data</li>
+                <li>No email address or password</li>
+                <li>No marketing emails</li>
+                <li>No sale of your resume data</li>
+                <li>No resume content sent to our analytics</li>
               </ul>
             </div>
             <div>
-              <h3 className="text-xl font-bold text-ink/80 mb-4">We only track:</h3>
+              <h3 className="text-xl font-bold text-ink/80 mb-4">We do collect:</h3>
               <ul className="list-disc pl-5 space-y-2 text-ink/60">
-                <li>Anonymous page views (for analytics)</li>
-                <li>Error reports (to fix bugs)</li>
-                <li>Nothing that identifies you personally</li>
+                <li>Your resume, saved under an anonymous ID so you can return to it</li>
+                <li>Page views and feature use, tied to a random device ID</li>
+                <li>Error reports, to fix bugs</li>
               </ul>
             </div>
           </div>
@@ -268,11 +266,7 @@ export default function FreeResumeBuilderNoSignUp() {
                 <td className="px-5 py-3 text-accent-text font-medium">All included</td>
                 <td className="px-5 py-3 text-ink/60">Premium only</td>
               </tr>
-              <tr>
-                <td className="px-5 py-3 text-ink font-medium">DOCX export</td>
-                <td className="px-5 py-3 text-accent-text font-medium">Free</td>
-                <td className="px-5 py-3 text-ink/60">Often locked</td>
-              </tr>
+              
               <tr>
                 <td className="px-5 py-3 text-ink font-medium">Marketing emails</td>
                 <td className="px-5 py-3 text-accent-text font-medium">Impossible (no email)</td>
@@ -283,7 +277,7 @@ export default function FreeResumeBuilderNoSignUp() {
         </div>
         <p className="text-center text-sm text-ink/60 mt-4 max-w-2xl mx-auto">
           Pricing based on published rates for Zety, Resume.io, and Resume Genius as of February 2026.
-          See our detailed <Link to="/best-free-resume-builder-reddit" className="text-accent-text hover:underline">Reddit-recommended builders comparison</Link>.
+          See our detailed <Link to="/best-free-resume-builder-reddit" className="text-accent-text hover:underline">comparison of the builders Reddit users name</Link>.
         </p>
       </div>
       </RevealSection>
@@ -314,7 +308,7 @@ export default function FreeResumeBuilderNoSignUp() {
               <li className="flex items-start"><span className="text-accent-text mr-2">+</span> Adjustable margins and spacing</li>
               <li className="flex items-start"><span className="text-accent-text mr-2">+</span> Section reordering (drag & drop)</li>
               <li className="flex items-start"><span className="text-accent-text mr-2">+</span> Live PDF preview</li>
-              <li className="flex items-start"><span className="text-accent-text mr-2">+</span> One-click PDF and DOCX download</li>
+              <li className="flex items-start"><span className="text-accent-text mr-2">+</span> One-click PDF download</li>
             </ul>
           </div>
         </div>
@@ -329,8 +323,7 @@ export default function FreeResumeBuilderNoSignUp() {
         </h2>
         <div className="max-w-4xl mx-auto bg-white rounded-2xl p-8 shadow-premium border border-black/[0.06]">
           <p className="text-lg md:text-xl font-extralight text-ink/60 leading-relaxed mb-6">
-            Over 75% of large employers use Applicant Tracking Systems to filter resumes before a human ever sees them.
-            Our <Link to="/resume-keyword-scanner" className="text-accent-text hover:underline font-medium">free ATS keyword scanner</Link> analyzes
+            Many employers use Applicant Tracking Systems to search and sort resumes. Our <Link to="/resume-keyword-scanner" className="text-accent-text hover:underline font-medium">free ATS keyword scanner</Link> analyzes
             your resume against any job description and shows you exactly which keywords are missing — so you can
             tailor your resume for every application.
           </p>
@@ -392,8 +385,7 @@ export default function FreeResumeBuilderNoSignUp() {
           <div className="bg-white rounded-2xl p-6 shadow-premium border-l-4 border-accent">
             <h3 className="font-display text-lg font-bold text-ink mb-2">Keep it to one page (usually)</h3>
             <p className="text-ink/60 text-sm leading-relaxed">
-              Unless you have 10+ years of highly relevant experience, a one-page resume is ideal. Recruiters spend
-              an average of 7 seconds on initial review — a concise resume respects their time. Read our <Link to="/blog/how-to-write-a-resume-guide" className="text-accent-text hover:underline">resume length guide</Link> for exceptions.
+              Unless you have 10+ years of highly relevant experience, a one-page resume is ideal. Recruiters scan quickly, so put your strongest points first. Read our <Link to="/blog/how-to-write-a-resume-guide" className="text-accent-text hover:underline">resume length guide</Link> for exceptions.
             </p>
           </div>
           <div className="bg-white rounded-2xl p-6 shadow-premium border-l-4 border-accent">

@@ -71,7 +71,7 @@ export default function MinimalistTemplatesPage() {
             {[
               {
                 title: 'Quick to Scan',
-                body: 'Recruiters spend 6-7 seconds on initial resume screening. Clean layouts help them find key information instantly.',
+                body: 'Recruiters scan quickly at first. A clean layout helps them find your job titles and dates.',
               },
               {
                 title: 'Content First',

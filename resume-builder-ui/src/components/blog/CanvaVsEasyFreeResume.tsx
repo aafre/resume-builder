@@ -97,9 +97,7 @@ export default function CanvaVsEasyFreeResume() {
             ⚠️ The Canva Resume Problem
           </h3>
           <p className="tone-dont">
-            Over 75% of companies use ATS software to filter resumes before a human sees them.
-            Canva templates—with their graphics, columns, and creative layouts—often get
-            mangled or rejected by these systems, meaning your application never reaches a recruiter.
+            Many employers use ATS software to search and sort resumes. Canva templates often use graphics and columns, which this software can misread. Your job titles or dates may then be missing from a recruiter's search.
           </p>
         </div>
 

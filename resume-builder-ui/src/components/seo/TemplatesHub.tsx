@@ -41,7 +41,7 @@ const ATS_RULES = [
 ];
 
 const ATS_SYSTEMS = [
-  { name: 'Workday', note: 'Fortune 500 standard' },
+  { name: 'Workday', note: 'Common at large employers' },
   { name: 'Taleo (Oracle)', note: 'Enterprise & government' },
   { name: 'iCIMS', note: 'Large employers' },
   { name: 'Greenhouse', note: 'Tech & startups' },
@@ -130,8 +130,7 @@ export default function TemplatesHub() {
         <div className="max-w-3xl mx-auto">
           <p className="text-lg md:text-xl font-extralight text-ink/60 mb-10 leading-relaxed">
             Applicant Tracking Systems (ATS) scan resumes for specific formatting and content.
-            Over 75% of large employers use ATS software like Workday, Taleo, iCIMS, and Greenhouse
-            to filter applications before a human recruiter ever sees them.
+            Many employers use ATS software such as Workday, Taleo, iCIMS or Greenhouse to search and sort applications.
             An ATS-friendly template uses:
           </p>
           {/* Numbered as a filed list rather than a card stack: the numeral is
@@ -277,8 +276,7 @@ export default function TemplatesHub() {
               <div>
                 <h3 className="font-display text-lg font-bold text-ink mb-2">Submit in the right format</h3>
                 <p className="text-ink/60 font-extralight leading-relaxed">
-                  When in doubt, submit as DOCX — it's the safest format for ATS parsing. If the application
-                  specifically asks for PDF, use our PDF export which produces clean, parseable files.
+                  Send the file type the application asks for. If it does not say, a PDF with selectable text is widely accepted. Our builder downloads PDFs only.
                   Never submit as JPG, PNG, or other image formats.
                 </p>
               </div>

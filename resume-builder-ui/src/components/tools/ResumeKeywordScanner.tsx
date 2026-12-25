@@ -1098,7 +1098,7 @@ export default function ResumeKeywordScanner() {
             Why Keywords Matter for ATS
           </h2>
           <p className="text-lg md:text-xl font-extralight text-ink/60 max-w-3xl mx-auto text-center leading-relaxed mb-12">
-            Over 97% of Fortune 500 companies use Applicant Tracking Systems to filter resumes before a human ever sees them. Understanding how these systems work is the first step to beating them.
+            Many employers use Applicant Tracking Systems to search and sort resumes. Using the words from the job posting makes yours easier to find.
           </p>
 
           <div className="space-y-8">

@@ -30,7 +30,7 @@ const STUDENT_FAQS = [
   {
     question: 'Is a one-page resume required for students?',
     answer:
-      'Yes, one page is the standard for students and recent graduates. Recruiters spend about 7 seconds scanning a resume, and a concise single page forces you to prioritize your most relevant experiences. If you are struggling to fill an entire page, add academic projects, relevant coursework, or certifications.',
+      'Yes, one page is the standard for students and recent graduates. A single page makes you choose your most relevant experience. If you are struggling to fill an entire page, add academic projects, relevant coursework, or certifications.',
   },
   {
     question: 'Should I include high school on my college resume?',
@@ -243,10 +243,7 @@ export default function ResumeBuilderForStudents() {
           <div>
             <h3 className="font-display text-lg font-bold text-ink mb-1">Privacy</h3>
             <p>
-              You can build and download a resume without an account; what you type stays in your browser. If you
-              import an existing resume file, or create a free account so you can open your resumes on other
-              devices, we store that data as the privacy policy describes, and you can delete your account and its
-              data at any time. We use
+              You can build and download a resume without an account. We save what you type on our servers under an anonymous ID linked to your browser. We also store the text of any resume file you import. With a free account you can open your resumes on other devices, and you can delete the account and its data at any time. We use
               PostHog analytics to see which pages and features are used; we never send your resume content to
               it. The full details are in our <Link to="/privacy-policy" className="text-accent-text hover:underline">privacy policy</Link>.
             </p>

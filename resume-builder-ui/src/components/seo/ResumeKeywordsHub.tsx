@@ -89,10 +89,7 @@ export default function ResumeKeywordsHub() {
               accomplishments.
             </p>
             <p className="text-lg text-ink/60 font-extralight mb-4 leading-relaxed">
-              Over 98% of Fortune 500 companies use ATS software to filter resumes before a
-              human recruiter ever sees them. These systems scan your resume for keywords that
-              match the job description and rank candidates accordingly. A resume without the
-              right keywords will be filtered out regardless of qualifications.
+              Many employers use ATS software to search and sort resumes. Recruiters search it for words from the job description. If your resume leaves those words out, it is harder to find.
             </p>
             <p className="text-lg text-ink/60 font-extralight mb-4 leading-relaxed">
               Keywords generally fall into five categories. <strong className="font-semibold text-ink">Hard skills</strong> are
@@ -154,13 +151,10 @@ export default function ResumeKeywordsHub() {
             </h2>
             <p className="text-lg text-ink/60 font-extralight mb-4 leading-relaxed">
               ATS technology has become more sophisticated but also more widespread. In 2026,
-              even mid-size companies and startups use automated screening. The systems compare
-              your resume against the job posting and assign a match score. Resumes below the
-              threshold are never reviewed by a human.
+              even mid-size companies and startups use automated screening. Some systems compare your resume with the job posting and show the recruiter a match score.
             </p>
             <p className="text-lg text-ink/60 font-extralight mb-4 leading-relaxed">
-              This means keyword optimization is no longer optional &mdash; it is a prerequisite
-              for getting interviews. The good news is that using the right keywords also makes
+              This makes the words you choose matter. The good news is that using the right keywords also makes
               your resume more compelling to human readers, because it demonstrates you speak
               the language of your industry.
             </p>

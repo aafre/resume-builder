@@ -221,8 +221,7 @@ export default function FreeResumeBuilderNoPayment() {
             Why Job Seekers Choose the No-Payment Option
           </h2>
           <p className="text-lg md:text-xl font-extralight text-ink/60 max-w-4xl mx-auto text-center leading-relaxed mb-12">
-            Thousands of job seekers have used EasyFreeResume to create professional resumes without
-            spending a dime. Here is what the no-payment experience looks like in practice.
+            Here are three situations where a free download helps.
           </p>
           <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto">
             {[
@@ -369,7 +368,7 @@ export default function FreeResumeBuilderNoPayment() {
             >
               <h3 className="font-display text-lg font-bold text-ink mb-2">Free Download Guide</h3>
               <p className="text-ink/60 font-extralight text-sm">
-                Everything about downloading resumes in PDF and DOCX — formats, printing tips, and ATS advice.
+                How to build and download a resume as a PDF without an account.
               </p>
             </Link>
           </div>
