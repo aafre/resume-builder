@@ -122,6 +122,9 @@ class TestSaveResumeBasics:
 
         assert response.status_code == 200
         assert not mock_sb.table.return_value.delete.called
+        # No hash: the full save that follows must not be skipped as unchanged
+        saved = mock_sb.table.return_value.upsert.call_args_list[0].args[0]
+        assert saved['json_hash'] is None
 
 
 class TestSmartDiffing:

@@ -2625,7 +2625,9 @@ def save_resume():
             "template_id": template_id,
             "contact_info": contact_info,
             "sections": sections,
-            "json_hash": new_hash,  # Store hash for future diffing
+            # Hash for future diffing. A save without icons can't vouch for them, so it
+            # stores none and the next full save always runs.
+            "json_hash": new_hash if "icons" in data else None,
             "updated_at": "now()",
             "last_accessed_at": "now()",
         }
