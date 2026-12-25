@@ -75,19 +75,19 @@ const RESOURCES = [
     note: 'Beat the bots and land interviews',
   },
   {
-    to: '/blog/how-to-use-resume-keywords',
+    to: '/resume-keywords',
     title: 'How to Use Resume Keywords',
     note: 'The ultimate keyword optimization guide',
   },
   {
     to: '/resume-keyword-scanner',
-    title: 'Free ATS Keyword Scanner',
+    title: 'Free ATS Resume Checker',
     note: 'Check your resume against any job description',
   },
   {
-    to: '/blog/resume-mistakes-to-avoid',
-    title: '10 Resume Mistakes to Avoid',
-    note: 'Critical errors that kill your chances',
+    to: '/blog/how-to-write-a-resume-guide',
+    title: 'How to Write a Resume',
+    note: 'The complete step-by-step guide',
   },
 ];
 
@@ -243,7 +243,7 @@ export default function TemplatesHub() {
                 <p className="text-ink/60 font-extralight leading-relaxed">
                   ATS systems rank resumes by keyword match. Read the job posting, identify required
                   skills and qualifications, and mirror that exact language in your resume. Use our{' '}
-                  <Link to="/resume-keyword-scanner" className="text-accent-text font-medium underline underline-offset-4 decoration-accent-text/30 hover:decoration-accent-text">free ATS keyword scanner</Link> to
+                  <Link to="/resume-keyword-scanner" className="text-accent-text font-medium underline underline-offset-4 decoration-accent-text/30 hover:decoration-accent-text">free ATS resume checker</Link> to
                   check your match rate before applying.
                 </p>
               </div>
@@ -256,7 +256,7 @@ export default function TemplatesHub() {
                   Write "Search Engine Optimization (SEO)" or "Amazon Web Services (AWS)" the first time you mention
                   a term. Some ATS systems search for the acronym, others for the full phrase. Including both ensures
                   you're matched. See our{' '}
-                  <Link to="/blog/how-to-use-resume-keywords" className="text-accent-text font-medium underline underline-offset-4 decoration-accent-text/30 hover:decoration-accent-text">keyword optimization guide</Link> for
+                  <Link to="/resume-keywords" className="text-accent-text font-medium underline underline-offset-4 decoration-accent-text/30 hover:decoration-accent-text">keyword optimization guide</Link> for
                   more tips.
                 </p>
               </div>
