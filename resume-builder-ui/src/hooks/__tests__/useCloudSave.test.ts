@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useCloudSave } from '../useCloudSave';
+import { useCloudSave, takeUnsavedEdit } from '../useCloudSave';
 import { apiClient } from '../../lib/api-client';
 
 vi.mock('../../lib/supabase', () => ({ supabase: null }));
@@ -17,6 +17,7 @@ describe('useCloudSave keeps unsaved edits', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+    sessionStorage.clear();
     fetchMock.mockReset().mockResolvedValue(new Response('{"resume_id":"r1"}', { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
     apiClient.setSession({ access_token: 'tok' } as never);
@@ -126,6 +127,28 @@ describe('useCloudSave keeps unsaved edits', () => {
 
     expect(sent()).toHaveLength(1);
     expect(sent()[0]).toMatchObject({ keepalive: false, contact_info: { name: 'AB' }, icons: [{ filename: 'a.png' }] });
+  });
+
+  it('leaves the edit for a reload that beats the closing save, once and briefly', async () => {
+    const { rerender } = await renderSaved();
+    rerender({ resumeData: data('AB') });
+    await fire('pagehide');
+    expect(takeUnsavedEdit('r1')).toEqual({ contact_info: data('AB').contact_info, sections: [] });
+    expect(takeUnsavedEdit('r1')).toBeNull();
+
+    rerender({ resumeData: data('ABC') });
+    await fire('pagehide');
+    vi.setSystemTime(Date.now() + 61_000);
+    expect(takeUnsavedEdit('r1')).toBeNull();
+  });
+
+  it('drops the leftover edit once a full save lands', async () => {
+    const { rerender } = await renderSaved();
+    fetchMock.mockImplementation(async () => new Response('{"resume_id":"r1"}', { status: 200 }));
+    rerender({ resumeData: data('AB') });
+    await fire('hidden');
+    await tick();
+    expect(takeUnsavedEdit('r1')).toBeNull();
   });
 
   it('a disabled hook sends nothing', async () => {

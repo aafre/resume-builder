@@ -29,6 +29,25 @@ interface UseCloudSaveReturn {
 
 const DEBOUNCE_DELAY = 800; // 800ms - Google Docs-like speed
 
+type UnsavedEdit = Pick<UseCloudSaveOptions['resumeData'], 'contact_info' | 'sections'>;
+const unsavedKey = (resumeId: string) => `efr-unsaved-${resumeId}`;
+
+/**
+ * Edits the last page in this tab left unsaved, once. A reload can fetch the
+ * resume before that page's closing save lands, so these win over the fetched copy.
+ */
+export function takeUnsavedEdit(resumeId: string): UnsavedEdit | null {
+  try {
+    const raw = sessionStorage.getItem(unsavedKey(resumeId));
+    sessionStorage.removeItem(unsavedKey(resumeId));
+    const { at, ...edit } = JSON.parse(raw ?? 'null') ?? {};
+    // Older than a minute: the closing save has landed, and another device may have edited since
+    return Date.now() - at < 60_000 ? edit : null;
+  } catch {
+    return null; // storage blocked
+  }
+}
+
 export function useCloudSave({
   resumeId,
   resumeData,
@@ -189,6 +208,7 @@ export function useCloudSave({
       const result = await apiClient.post('/api/resumes', payload, { keepalive: flush });
       if (!flush) {
         savedRevRef.current = Math.max(savedRevRef.current, rev);
+        if (currentResumeId && savedRevRef.current >= editRevRef.current) takeUnsavedEdit(currentResumeId);
       }
 
       // Update resume ID if this was a new resume
@@ -227,9 +247,11 @@ export function useCloudSave({
 
   // Latest saveToCloud for timers and listeners: re-renders must not reset or cancel a pending save
   const saveToCloudRef = useRef(saveToCloud);
+  const resumeDataRef = useRef(resumeData);
   useEffect(() => {
     saveToCloudRef.current = saveToCloud;
-  }, [saveToCloud]);
+    resumeDataRef.current = resumeData;
+  }, [saveToCloud, resumeData]);
 
   // Manual save function (bypasses debounce)
   const saveNow = useCallback(async (): Promise<string | null> => {
@@ -318,6 +340,14 @@ export function useCloudSave({
       // hidden and pagehide fire back to back: one flush per revision
       if (savedRevRef.current >= rev || flushedRevRef.current === rev) return;
       flushedRevRef.current = rev;
+      try {
+        const { contact_info, sections } = resumeDataRef.current;
+        if (currentResumeId) {
+          sessionStorage.setItem(unsavedKey(currentResumeId), JSON.stringify({ at: Date.now(), contact_info, sections }));
+        }
+      } catch {
+        /* storage blocked or full: the keepalive below still goes out */
+      }
       saveToCloudRef.current(true).catch(error => {
         console.error('Flush save error:', error);
       });
@@ -334,7 +364,7 @@ export function useCloudSave({
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('pagehide', flush);
     };
-  }, [enabled]);
+  }, [enabled, currentResumeId]);
 
   return {
     saveStatus,
