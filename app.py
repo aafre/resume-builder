@@ -40,6 +40,7 @@ from werkzeug.utils import secure_filename
 
 from supabase import Client, create_client
 from utils.entities import decode_entities
+from utils.links import outside_link_targets
 from utils.yaml_converter import break_long_tokens, drop_empty_sections, fast_yaml_load
 
 # Load environment variables from .env file
@@ -602,9 +603,13 @@ def _apply_markdown_formatting(text, rule_index):
     """Apply markdown formatting rules using the given rule column index (1=HTML, 2=LaTeX)."""
     if not text or not isinstance(text, str):
         return text
-    for pattern, *replacements in _MARKDOWN_FORMATTING_RULES:
-        text = re.sub(pattern, replacements[rule_index - 1], text)
-    return text
+
+    def apply_rules(value):
+        for pattern, *replacements in _MARKDOWN_FORMATTING_RULES:
+            value = re.sub(pattern, replacements[rule_index - 1], value)
+        return value
+
+    return outside_link_targets(r'href="[^"]*"|\\href\{[^}]*\}', text, apply_rules)
 
 
 def convert_markdown_formatting_to_html(text):
