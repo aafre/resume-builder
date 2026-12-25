@@ -231,7 +231,7 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
       {/* Idle Nudge - Portal to body.
           Five minutes in is the moment an anonymous user starts wondering what
           this is going to cost. It used to nag them to "save permanently" —
-          which contradicts the header's own "Saved automatically" badge and is the
+          which contradicts the header's own "Saved" badge and is the
           exact pressure Principle 1 rules out. It now answers the question
           instead. `role="status"` carries an implicit polite live region; the
           old `role="alert"` + `aria-live="polite"` pair was contradictory. */}

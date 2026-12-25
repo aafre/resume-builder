@@ -16,7 +16,6 @@ interface AnonymousStorageBadgeProps {
  *
  * Features:
  * - Neutral chrome colours, matching the header's resting palette
- * - Responsive label: "Saved" below sm, "Saved automatically" from sm up
  * - Headless UI Popover for accessibility (Escape key, focus management)
  */
 export default function AnonymousStorageBadge({ onSignInClick }: AnonymousStorageBadgeProps) {
@@ -36,8 +35,7 @@ export default function AnonymousStorageBadge({ onSignInClick }: AnonymousStorag
         <span className="flex h-4 w-4 items-center justify-center rounded-full bg-accent text-ink" aria-hidden="true">
           <Check className="h-2.5 w-2.5" strokeWidth={3.5} />
         </span>
-        <span className="sm:hidden">Saved</span>
-        <span className="hidden sm:inline">Saved automatically</span>
+        Saved
       </Popover.Button>
 
       {/* Popover Panel */}
