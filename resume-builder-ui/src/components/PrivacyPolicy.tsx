@@ -159,12 +159,47 @@ const SECTIONS: LegalSection[] = [
     ),
   },
   {
+    id: 'advertising',
+    title: 'Advertising and Cookies',
+    body: (
+      <>
+        <p>
+          Ads pay for this site. We use Google AdSense to show them. Google and other ad companies it works with
+          use cookies and similar identifiers to choose, limit and measure ads. Google&apos;s advertising cookies
+          let Google and its partners show you ads based on your visits to this site and other sites. They may
+          also receive your IP address, details about your browser and device, and the address of the page you are on.
+        </p>
+        <p>
+          We do not send your resume content, name or email address to Google AdSense or its partners.
+        </p>
+        <p>
+          <strong>Your choices:</strong> You can turn off personalized ads from Google in{' '}
+          <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer">
+            Google Ads Settings
+          </a>
+          , and opt out of some other companies&apos; personalized ads at{' '}
+          <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer">
+            aboutads.info
+          </a>
+          . You will still see ads, but they will be less tailored to you. In some places, such as the UK and the
+          European Economic Area, Google shows a message asking for your ad choices. You can also block or delete
+          cookies in your browser settings. Google explains{' '}
+          <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">
+            how it uses information from sites that use its services
+          </a>
+          .
+        </p>
+      </>
+    ),
+  },
+  {
     id: 'sharing-sale',
     title: 'Data Sharing and Sale',
     body: (
       <p>
-        We do not sell, rent, or share your personal information or resume content with third parties for
-        marketing purposes. We will never monetize your career data. Your information is yours alone.
+        We do not sell or rent your resume content, name or email address, and we do not share them for
+        advertising. The ad companies described under Advertising and Cookies collect cookie and device data
+        when you visit. The services listed under Third-Party Services receive only what is described there.
       </p>
     ),
   },
@@ -210,7 +245,7 @@ const SECTIONS: LegalSection[] = [
 const PrivacyPolicy = () => (
   <LegalDocument
     title="Privacy Policy"
-    lastUpdated="25 December 2026"
+    lastUpdated="26 December 2026"
     intro={
       <p>
         At <strong>EasyFreeResume.com</strong>, your privacy is important to us. This Privacy Policy
