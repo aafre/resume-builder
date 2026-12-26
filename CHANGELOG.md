@@ -2,6 +2,60 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.34.0] - 2026-12-26
+
+### 🚀 Features
+
+- **seo:** Serve recovery-prune 301s and noindex from Flask
+- **seo:** Client redirect fallbacks and noindex meta for prune
+- **seo:** Cut sitemap and prerender to the 44-page KEEP set
+- **seo:** Retarget scanner at free ATS resume checker, brand first
+- **seo:** Move scanner mobile-top ad below the tool and results
+- **seo:** Link the ATS resume checker from prompts, ATS hub and nav
+- **seo:** Swap duplicate landing card for the ATS resume checker
+- **landing:** Add templates, ATS check and plain disclosure to student page
+- **ads:** Run no explicit ad slots on the student page
+- **bench:** Run every claude-resume-prompts prompt through Claude
+- **content:** Record real Claude Sonnet 5.5 runs of all 25 prompts
+- **content:** Show real Claude outputs under each resume prompt
+- **content:** Show the logged-out flow on the no-sign-up page
+- **bench:** Reddit thread pull and evidence scripts
+- **content:** Rebuild reddit page on pulled thread evidence
+- **seo:** Keep the Gemini prompts page indexable
+- **blog:** Add builder buttons to the Claude and Gemini prompt pages
+
+### 🐛 Bug Fixes
+
+- **seo:** Noindex keyword role pages instead of 301ing them
+- **content:** Stop inbound links claiming reddit recommends us
+- **content:** Disclose founder posted our reddit mention
+- **seo:** Drop pruned URLs from llms.txt and llms-full.txt
+- **templates:** Stop showing an error notice when live previews fail
+- **copy:** Remove Word, Google Docs and browser-only claims from page config
+- **copy:** Name Amit as the owner and drop the team and satisfaction claims
+- **copy:** Correct export, AI, storage and unsourced statistic claims
+- **privacy:** Say guest resumes are stored and how to delete data
+- **copy:** Replace ATS test claims with real application history
+- **copy:** Describe ATS use without naming the owner
+
+### 🚜 Refactor
+
+- **content:** Point internal links at prune targets
+
+### ⚡ Performance
+
+- **cwv:** Reserve phone fill height for standard in-content ads
+- **cwv:** Reserve scanner status height across model states
+
+### 🧪 Testing
+
+- **seo:** Check prune redirects in the link hygiene test
+
+### ⚙️ Miscellaneous Tasks
+
+- **seo:** Bump no-sign-up sitemap lastmod
+- **seo:** Bump reddit page lastmod
+
 ## [3.33.0] - 2026-12-25
 
 ### 🚀 Features
