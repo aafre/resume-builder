@@ -34,7 +34,10 @@ function mapProse(sections: Section[], visit: (id: string, text: string, context
         ...section,
         content: (content as ExperienceItem[]).map((job, j) =>
           Array.isArray(job.description)
-            ? { ...job, description: job.description.map((text, k) => visit(`${i}.${j}.${k}`, text, job.title)) }
+            ? { ...job, description: job.description.map((text, k) =>
+                // Imported YAML can hold null or numbers here
+                typeof text === 'string' ? visit(`${i}.${j}.${k}`, text, job.title) : text
+              ) }
             : job
         ),
       } as Section;

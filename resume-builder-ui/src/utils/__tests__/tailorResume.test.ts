@@ -42,6 +42,14 @@ describe('collectItems', () => {
     }
   });
 
+  it('passes over bullets that are not text', () => {
+    const imported = [
+      { name: 'Experience', type: 'experience', content: [{ company: '', title: 'Clerk', dates: '', description: [null, 7, 'Filed records'] }] },
+    ] as unknown as Section[];
+    expect(collectItems(imported)).toEqual([{ id: '0.0.2', text: 'Filed records', context: 'Clerk' }]);
+    expect(applyEdits(imported, [{ id: '0.0.0', text: 'injected' }])).toEqual(imported);
+  });
+
   it('skips items holding an email, link or phone number', () => {
     const content = [
       'Email me at sam@example.com',
