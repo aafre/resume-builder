@@ -179,6 +179,8 @@ export interface EditorContentProps {
   setContactInfo: React.Dispatch<React.SetStateAction<ContactInfo | null>>;
   sections: Section[];
   supportsIcons: boolean;
+  /** What the AI import may have missed or changed */
+  aiWarnings?: string[];
   templateId: string | null;
   iconRegistry: EditorContentIconRegistry;
   onChangeTemplate?: () => void;
@@ -240,6 +242,7 @@ export const EditorContent: React.FC<EditorContentProps> = ({
   setContactInfo,
   sections,
   supportsIcons,
+  aiWarnings = [],
   templateId,
   iconRegistry,
   onChangeTemplate,
@@ -309,6 +312,13 @@ export const EditorContent: React.FC<EditorContentProps> = ({
             <p className="text-xs mt-1 text-ink/80">
               Please review all information for accuracy and completeness.
             </p>
+            {aiWarnings.length > 0 && (
+              <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-ink/80 break-words">
+                {aiWarnings.map((warning) => (
+                  <li key={warning}>{warning}</li>
+                ))}
+              </ul>
+            )}
           </div>
           <button
             onClick={modals.closeAIWarning}

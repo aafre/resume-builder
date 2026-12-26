@@ -138,7 +138,7 @@ const Editor: React.FC = () => {
   const { hasShownDownloadToast, markDownloadToastShown, hasShownIdleNudge, markIdleNudgeShown } = useConversion();
 
   // AI warning state (not yet displayed in UI, but used by useResumeLoader)
-  const [_aiWarnings, setAIWarnings] = useState<string[]>([]);
+  const [aiWarnings, setAIWarnings] = useState<string[]>([]);
   const [_aiConfidence, setAIConfidence] = useState(0);
 
   // Tour persistence
@@ -392,6 +392,7 @@ const Editor: React.FC = () => {
         setContactInfo={setContactInfo}
         sections={sections}
         supportsIcons={supportsIcons}
+        aiWarnings={aiWarnings}
         templateId={templateId}
         iconRegistry={iconRegistry}
         onChangeTemplate={() => setShowTemplatePicker(true)}
