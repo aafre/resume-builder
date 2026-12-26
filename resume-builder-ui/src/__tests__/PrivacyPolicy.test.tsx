@@ -14,7 +14,7 @@ describe("PrivacyPolicy Component", () => {
 
     expect(screen.getByText("Privacy Policy")).toBeInTheDocument();
     expect(
-      screen.getByText(/Last updated 25 December 2026/i)
+      screen.getByText(/Last updated 26 December 2026/i)
     ).toBeInTheDocument();
   });
 
@@ -28,6 +28,21 @@ describe("PrivacyPolicy Component", () => {
     expect(text).toMatch(/save your resume to our database \(Supabase\) under that\s+ID/);
     expect(text).toMatch(/guest or account data\s+deleted, email/);
     expect(text).not.toMatch(/Zero server-side storage|entirely\s+on your device|removes all traces|from your account settings/);
+  });
+
+  it("discloses AdSense cookies and how to opt out", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <PrivacyPolicy />
+      </MemoryRouter>
+    );
+    expect(container.textContent).toMatch(/Google AdSense/);
+    expect(container.textContent).toMatch(/based on your visits to this site and other sites/);
+    expect(screen.getByRole("link", { name: "Google Ads Settings" })).toHaveAttribute(
+      "href",
+      "https://adssettings.google.com"
+    );
+    expect(screen.getByRole("link", { name: "aboutads.info" })).toBeInTheDocument();
   });
 
   it("names the job feed and what is sent to it", () => {

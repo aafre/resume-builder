@@ -67,9 +67,7 @@ export const InFeedAd = ({
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: hidden ? "transparent" : "#fafaf8",
       borderRadius: "8px",
-      border: hidden ? "none" : "1px solid rgba(12, 12, 12, 0.06)",
     },
     row: {
       minHeight: "100px",
@@ -77,9 +75,7 @@ export const InFeedAd = ({
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: hidden ? "transparent" : "#fafaf8",
       borderRadius: "4px",
-      border: hidden ? "none" : "1px solid rgba(12, 12, 12, 0.06)",
     },
   };
 
@@ -100,7 +96,7 @@ export const InFeedAd = ({
     opacity: hidden ? 0 : 1,
     visibility: hidden ? "hidden" : "visible",
     overflow: "hidden",
-    transition: "opacity 300ms ease, background-color 300ms ease, border 300ms ease",
+    transition: "opacity 300ms ease",
     ...style,
   };
 
