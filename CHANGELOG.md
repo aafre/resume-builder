@@ -2,6 +2,34 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.36.0] - 2026-12-26
+
+### 🚀 Features
+
+- **templates:** Optional per-template warning in selection modal
+- **editor:** Change template from the More Options menu
+- **editor:** Convert typed and pasted markdown links into links
+- **editor:** Detect characters the PDF fonts can't render
+- **editor:** Warn once before preview/download drops glyphs
+- **editor:** Support bulk adding list and table items
+
+### 🐛 Bug Fixes
+
+- **resumes:** Save template-only changes despite unchanged content hash
+- **editor:** Count template_id in autosave and preview change checks
+- **scanner:** Match multi-word keywords regardless of word order
+- **scanner:** Keep short skills and acronyms from JD skill lists
+- **autosave:** Keep a template switch when the page reloads
+- Support bulk adding resume section items
+- Preserve commas in bulk-added items
+- **editor:** End a typed link where its text ends
+- **editor:** Run the bot check when jobs load, not over the editor
+- **editor:** Never show a bot challenge over the resume
+
+### 🧪 Testing
+
+- **scanner:** Table test for inflection, word order, acronyms, synonyms
+
 ## [3.35.0] - 2026-12-26
 
 ### 🚀 Features
