@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.37.0] - 2026-12-26
+
+### 🚀 Features
+
+- **ai:** Move from gpt-4o-mini to gpt-6-luna
+
+### 📚 Documentation
+
+- **privacy:** Name the current OpenAI model
+
 ## [3.36.1] - 2026-12-26
 
 ### 🐛 Bug Fixes
