@@ -13,6 +13,7 @@ import {
   LifeBuoy,
   ListOrdered,
   LayoutTemplate,
+  FileText,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import useFocusTrap from "../hooks/useFocusTrap";
@@ -38,6 +39,8 @@ interface MobileNavigationDrawerProps {
   loadingLoad?: boolean;
   showPageNumbers?: boolean;
   onTogglePageNumbers?: () => void;
+  onDownloadWord?: () => void;
+  isGenerating?: boolean;
   onChangeTemplate?: () => void;
 }
 
@@ -70,6 +73,8 @@ const MobileNavigationDrawer: React.FC<MobileNavigationDrawerProps> = ({
   loadingLoad = false,
   showPageNumbers = false,
   onTogglePageNumbers,
+  onDownloadWord,
+  isGenerating,
   onChangeTemplate,
 }) => {
   const [showAdvancedMenu, setShowAdvancedMenu] = useState(false);
@@ -257,6 +262,21 @@ const MobileNavigationDrawer: React.FC<MobileNavigationDrawerProps> = ({
                 role="menu"
                 className="absolute bottom-full left-0 right-0 z-10 mb-2 rounded-xl border border-gray-200 bg-white p-1 shadow-xl"
               >
+                {onDownloadWord && (
+                  <button
+                    role="menuitem"
+                    onClick={() => handleAction(onDownloadWord)}
+                    disabled={isGenerating}
+                    className={`${optionRow} text-ink hover:bg-black/5`}
+                  >
+                    <FileText size={16} className="text-ink/60 shrink-0" aria-hidden="true" />
+                    <span className="flex flex-col items-start">
+                      <span className="text-[13px]">Download as Word</span>
+                      <span className="text-[11px] leading-tight text-ink/60">Editable .docx, simple layout</span>
+                    </span>
+                  </button>
+                )}
+
                 <button
                   role="menuitem"
                   onClick={() => handleAction(onExportYAML)}

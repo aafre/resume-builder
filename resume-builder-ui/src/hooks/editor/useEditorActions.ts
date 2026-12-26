@@ -13,7 +13,7 @@ import { getSessionId } from '../../utils/session';
 import { extractReferencedIconFilenames } from '../../utils/iconExtractor';
 import { isExperienceSection, isEducationSection } from '../../utils/sectionTypeChecker';
 import { validateLinkedInUrl } from '../../services/validationService';
-import { trackPdfDownloaded, trackPdfDownloadFailed, categorizeError } from '../../lib/analytics';
+import { trackPdfDownloaded, trackWordDownloaded, trackPdfDownloadFailed, categorizeError } from '../../lib/analytics';
 
 /**
  * Icon validation result from usePreview
@@ -178,10 +178,10 @@ export const useEditorActions = ({
   );
 
   /**
-   * Generate and download PDF resume.
+   * Generate and download the resume as PDF or Word.
    * Includes deduplication to prevent multiple simultaneous downloads.
    */
-  const handleGenerateResume = useCallback(async (): Promise<void> => {
+  const downloadResume = useCallback(async (format: 'pdf' | 'docx'): Promise<void> => {
     // Deduplicate requests - return existing promise if download in progress
     if (downloadPromiseRef.current) {
       return downloadPromiseRef.current;
@@ -194,7 +194,10 @@ export const useEditorActions = ({
         // used to happen behind an idle-looking button.
         setIsDownloading(true);
         setDownloadPhase('Saving your latest edits');
-        const canProceed = await saveBeforeAction('downloading your PDF', { blocking: false });
+        const canProceed = await saveBeforeAction(
+          format === 'docx' ? 'downloading your Word file' : 'downloading your PDF',
+          { blocking: false }
+        );
         if (!canProceed) return;
 
         // Validate LinkedIn URL only if provided (block invalid, allow empty)
@@ -203,8 +206,8 @@ export const useEditorActions = ({
           return;
         }
 
-        // Validate icon availability for icon-supporting templates
-        if (supportsIcons) {
+        // Validate icon availability for icon-supporting templates (Word files carry no icons)
+        if (supportsIcons && format === 'pdf') {
           const { valid, missingIcons } = validateIcons();
           if (!valid) {
             showMissingIconsDialog(missingIcons, isLoadingFromUrl);
@@ -219,19 +222,21 @@ export const useEditorActions = ({
           contact_info: contactInfo,
           sections: processedSections,
         });
-        warnUnsupportedChars(yamlData, templateId || 'modern-no-icons');
+        // Word swaps in another font by itself; the PDF engines can't
+        if (format === 'pdf') warnUnsupportedChars(yamlData, templateId || 'modern-no-icons');
 
         const formData = new FormData();
         const yamlBlob = new Blob([yamlData], { type: 'application/x-yaml' });
         formData.append('yaml_file', yamlBlob, 'resume.yaml');
         formData.append('template', templateId || 'modern-no-icons');
+        if (format === 'docx') formData.append('format', 'docx');
 
         // Add session ID for session-based icon isolation
         const sessionId = getSessionId();
         formData.append('session_id', sessionId);
 
         // Only add icons if template supports them (validation already confirmed all icons exist)
-        if (supportsIcons) {
+        if (supportsIcons && format === 'pdf') {
           const referencedIcons = extractReferencedIconFilenames(sections);
           for (const iconFilename of referencedIcons) {
             const iconFile = iconRegistry.getIconFile(iconFilename);
@@ -252,7 +257,7 @@ export const useEditorActions = ({
         );
         const { pdfBlob, fileName } = await generateResume(formData);
 
-        setDownloadPhase('Your PDF is ready');
+        setDownloadPhase(format === 'docx' ? 'Your Word file is ready' : 'Your PDF is ready');
         const pdfUrl = URL.createObjectURL(pdfBlob);
         const link = document.createElement('a');
         link.href = pdfUrl;
@@ -262,7 +267,8 @@ export const useEditorActions = ({
         document.body.removeChild(link);
         URL.revokeObjectURL(pdfUrl);
 
-        trackPdfDownloaded({ template_id: templateId || 'unknown', source: 'editor' });
+        if (format === 'docx') trackWordDownloaded({ template_id: templateId || 'unknown' });
+        else trackPdfDownloaded({ template_id: templateId || 'unknown', source: 'editor' });
         retireExitQuestion();
 
         // First download: the celebration modal is the peak, so no toast under
@@ -278,8 +284,8 @@ export const useEditorActions = ({
         }
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-        toastFailure('make your PDF', error);
-        trackPdfDownloadFailed({
+        toastFailure(format === 'docx' ? 'make your Word file' : 'make your PDF', error);
+        if (format === 'pdf') trackPdfDownloadFailed({
           template_id: templateId || 'unknown',
           source: 'editor',
           error_type: categorizeError(errorMessage),
@@ -309,6 +315,9 @@ export const useEditorActions = ({
     markDownloadToastShown,
     openDownloadCelebration,
   ]);
+
+  const handleGenerateResume = useCallback(() => downloadResume('pdf'), [downloadResume]);
+  const handleDownloadWord = useCallback(() => downloadResume('docx'), [downloadResume]);
 
   /**
    * Open preview modal.
@@ -450,6 +459,7 @@ export const useEditorActions = ({
       isDownloading,
       downloadPhase,
       handleGenerateResume,
+      handleDownloadWord,
 
       // Preview
       isOpeningPreview,
@@ -469,6 +479,7 @@ export const useEditorActions = ({
       isDownloading,
       downloadPhase,
       handleGenerateResume,
+      handleDownloadWord,
       isOpeningPreview,
       handleOpenPreview,
       handleRefreshPreview,

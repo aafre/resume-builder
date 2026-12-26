@@ -120,6 +120,7 @@ export interface EditorContentFileOperationsProps {
  */
 export interface EditorContentEditorActionsProps {
   handleGenerateResume: () => Promise<void>;
+  handleDownloadWord: () => Promise<void>;
   handleOpenPreview: () => Promise<void>;
   handleStartFresh: () => void;
   isDownloading: boolean;
@@ -548,6 +549,8 @@ export const EditorContent: React.FC<EditorContentProps> = ({
         loadingLoad={fileOperations.loadingLoad}
         showPageNumbers={Boolean(contactInfo?.show_page_numbers)}
         onTogglePageNumbers={togglePageNumbers}
+        onDownloadWord={editorActions.handleDownloadWord}
+        isGenerating={editorActions.isDownloading}
         onChangeTemplate={onChangeTemplate}
       />
 
@@ -576,6 +579,7 @@ export const EditorContent: React.FC<EditorContentProps> = ({
         contactInfo={contactInfo}
         resumeSections={sections}
         onTogglePageNumbers={togglePageNumbers}
+        onDownloadWord={editorActions.handleDownloadWord}
         onChangeTemplate={onChangeTemplate}
       />
 

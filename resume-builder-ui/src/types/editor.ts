@@ -227,6 +227,7 @@ export interface UseEditorActionsReturn {
   /** What the download is doing right now; null when idle */
   downloadPhase: string | null;
   handleGenerateResume: () => Promise<void>;
+  handleDownloadWord: () => Promise<void>;
 
   // Preview
   isOpeningPreview: boolean;

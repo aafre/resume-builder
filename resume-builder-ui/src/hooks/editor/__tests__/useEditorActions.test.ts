@@ -432,6 +432,25 @@ describe('useEditorActions', () => {
       expect(generateResume).toHaveBeenCalledTimes(1);
     });
 
+    it('asks for Word without checking or sending icons', async () => {
+      const validateIcons = vi.fn(() => ({ valid: false, missingIcons: ['icon1.png'] }));
+      vi.mocked(generateResume).mockResolvedValue({ pdfBlob: new Blob(['docx']), fileName: 'resume.docx' });
+
+      const { result } = renderHook(() =>
+        useEditorActions(createDefaultProps({ supportsIcons: true, validateIcons }))
+      );
+
+      await act(async () => {
+        await result.current.handleDownloadWord();
+        await vi.runAllTimersAsync();
+      });
+
+      expect(validateIcons).not.toHaveBeenCalled();
+      const formData = vi.mocked(generateResume).mock.calls[0][0] as FormData;
+      expect(formData.get('format')).toBe('docx');
+      expect(formData.has('icons')).toBe(false);
+    });
+
     it('should include icons in formData for icon-supporting templates', async () => {
       const mockIconFile = new File(['icon'], 'test-icon.png', { type: 'image/png' });
       vi.mocked(extractReferencedIconFilenames).mockReturnValue(['test-icon.png']);

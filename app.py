@@ -15,6 +15,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from functools import lru_cache, partial, wraps
+from io import BytesIO
 from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
@@ -40,6 +41,12 @@ from werkzeug.utils import secure_filename
 
 from supabase import Client, create_client
 from utils.entities import decode_entities
+from utils.markdown import (
+    BOLD_UNDERSCORE,
+    ITALIC_UNDERSCORE,
+    UNDERLINE,
+    outside_link_targets,
+)
 from utils.yaml_converter import break_long_tokens, drop_empty_sections, fast_yaml_load
 
 # Load environment variables from .env file
@@ -590,11 +597,11 @@ def convert_markdown_links_to_latex(text):
 # Order matters — double-char patterns (**,__,~~,++) must precede single-char (*,_).
 _MARKDOWN_FORMATTING_RULES = [
     (r"\*\*(.+?)\*\*", r"<strong>\1</strong>", r"\\textbf{\1}"),
-    (r"__(.+?)__", r"<strong>\1</strong>", r"\\textbf{\1}"),
+    (BOLD_UNDERSCORE, r"<strong>\1</strong>", r"\\textbf{\1}"),
     (r"\*(.+?)\*", r"<em>\1</em>", r"\\textit{\1}"),
-    (r"_(.+?)_", r"<em>\1</em>", r"\\textit{\1}"),
+    (ITALIC_UNDERSCORE, r"<em>\1</em>", r"\\textit{\1}"),
     (r"~~(.+?)~~", r"<s>\1</s>", r"\\sout{\1}"),
-    (r"\+\+(.+?)\+\+", r"<u>\1</u>", r"\\underline{\1}"),
+    (UNDERLINE, r"<u>\1</u>", r"\\underline{\1}"),
 ]
 
 
@@ -602,9 +609,13 @@ def _apply_markdown_formatting(text, rule_index):
     """Apply markdown formatting rules using the given rule column index (1=HTML, 2=LaTeX)."""
     if not text or not isinstance(text, str):
         return text
-    for pattern, *replacements in _MARKDOWN_FORMATTING_RULES:
-        text = re.sub(pattern, replacements[rule_index - 1], text)
-    return text
+
+    def apply_rules(value):
+        for pattern, *replacements in _MARKDOWN_FORMATTING_RULES:
+            value = re.sub(pattern, replacements[rule_index - 1], value)
+        return value
+
+    return outside_link_targets(r'href="[^"]*"|\\href\{[^}]*\}', text, apply_rules)
 
 
 def convert_markdown_formatting_to_html(text):
@@ -797,6 +808,8 @@ def generate_latex_pdf(yaml_data, icons_dir, output_path, template_name="classic
         # Register custom filters for markdown links and formatting
         latex_env.filters["markdown_links"] = convert_markdown_links_to_latex
         latex_env.filters["markdown_formatting"] = convert_markdown_formatting_to_latex
+        # Contact fields print as typed; a bare "_" would become a subscript
+        latex_env.filters["stray_markdown"] = _escape_remaining_latex_chars
 
         # Render the LaTeX template
         template = latex_env.get_template("resume.tex")
@@ -2100,6 +2113,31 @@ def generate_linkedin_display():
         )
 
 
+def _send_docx(yaml_data, template):
+    """The resume as an editable Word file, from the same data as the PDF."""
+    # Imported on first use: PDF-only instances never load python-docx
+    from resume_generator import decode_resume_text
+    from resume_generator_docx import generate_docx
+
+    if template not in TEMPLATE_DIR_MAP:
+        raise ValueError(f"Invalid template: {template}")
+    data = decode_resume_text(yaml_data)
+    if not isinstance(data.get("contact_info"), dict) or not data["contact_info"]:
+        raise ValueError("No contact information provided")
+    data["sections"] = drop_empty_sections(data.get("sections"))
+    data["contact_info"] = _process_social_links(data["contact_info"])
+
+    output = BytesIO()
+    generate_docx(data, output, classic=TEMPLATE_DIR_MAP[template] == "classic")
+    output.seek(0)
+    return send_file(
+        output,
+        as_attachment=True,
+        mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        download_name=f"Resume_{datetime.now().strftime('%Y%m%d_%H_%M_%S')}.docx",
+    )
+
+
 def _is_preview_request():
     """Check if the request is for preview (inline) vs download (attachment)."""
     return request.args.get("preview", "false").lower() == "true"
@@ -2131,6 +2169,9 @@ def generate_resume():
 
             # Normalize sections for backward compatibility
             yaml_data = normalize_sections(yaml_data)
+
+            if request.form.get("format") == "docx":
+                return _send_docx(yaml_data, request.form.get("template", "modern"))
 
             # Get session ID for icon isolation
             session_id = request.form.get("session_id")

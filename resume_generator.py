@@ -13,6 +13,7 @@ from jinja2 import Environment, FileSystemLoader
 from markupsafe import Markup, escape
 
 from utils.entities import decode_entities
+from utils.markdown import BOLD_UNDERSCORE, ITALIC_UNDERSCORE, UNDERLINE, outside_link_targets
 from utils.yaml_converter import drop_empty_sections, fast_yaml_load
 
 # Configure logging for the subprocess
@@ -151,28 +152,28 @@ def convert_markdown_formatting_to_html(text):
     if not text or not isinstance(text, str):
         return text
 
-    text = str(escape(text))
+    def apply_rules(text):
+        # Process in specific order to avoid conflicts
+        # 1. Bold with ** (must come before single *)
+        text = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text)
 
-    # Process in specific order to avoid conflicts
-    # 1. Bold with ** (must come before single *)
-    text = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text)
+        # 2. Bold with __ (must come before single _)
+        text = re.sub(BOLD_UNDERSCORE, r"<strong>\1</strong>", text)
 
-    # 2. Bold with __ (must come before single _)
-    text = re.sub(r"__(.+?)__", r"<strong>\1</strong>", text)
+        # 3. Italic with * (after ** is processed)
+        text = re.sub(r"\*(.+?)\*", r"<em>\1</em>", text)
 
-    # 3. Italic with * (after ** is processed)
-    text = re.sub(r"\*(.+?)\*", r"<em>\1</em>", text)
+        # 4. Italic with _ (after __ is processed)
+        text = re.sub(ITALIC_UNDERSCORE, r"<em>\1</em>", text)
 
-    # 4. Italic with _ (after __ is processed)
-    text = re.sub(r"_(.+?)_", r"<em>\1</em>", text)
+        # 5. Strikethrough with ~~
+        text = re.sub(r"~~(.+?)~~", r"<s>\1</s>", text)
 
-    # 5. Strikethrough with ~~
-    text = re.sub(r"~~(.+?)~~", r"<s>\1</s>", text)
+        # 6. Underline with ++ (custom syntax)
+        text = re.sub(UNDERLINE, r"<u>\1</u>", text)
+        return text
 
-    # 6. Underline with ++ (custom syntax)
-    text = re.sub(r"\+\+(.+?)\+\+", r"<u>\1</u>", text)
-
-    return Markup(text)
+    return Markup(outside_link_targets(r'href="[^"]*"', str(escape(text)), apply_rules))
 
 
 def calculate_columns(num_items, max_columns=4, min_items_per_column=2):

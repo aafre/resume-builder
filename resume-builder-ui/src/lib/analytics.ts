@@ -228,6 +228,11 @@ export function trackPdfDownloaded(props: {
   run((ph) => ph.capture('pdf_downloaded', props));
 }
 
+/** Separate from pdf_downloaded so existing funnels keep their meaning. */
+export function trackWordDownloaded(props: { template_id: string }): void {
+  run((ph) => ph.capture('word_downloaded', props));
+}
+
 /** A one-tap answer. Ids only, see components/FeedbackQuestion. */
 export function trackFeedbackAnswered(props: Feedback): void {
   run((ph) => ph.capture('feedback_answered', props));

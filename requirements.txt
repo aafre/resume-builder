@@ -1,6 +1,7 @@
 pyyaml
 jinja2
 pdfkit
+python-docx
 markdown2
 flask
 flask-compress
