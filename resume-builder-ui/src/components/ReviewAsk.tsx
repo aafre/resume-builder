@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ExternalLink, X } from 'lucide-react';
 import { trackCtaClicked } from '../lib/analytics';
 
@@ -22,6 +22,12 @@ function write(value: string): void {
   }
 }
 
+/** Ends the ask in this browser, including any other copy on the page. */
+function finish(): void {
+  write('done');
+  window.dispatchEvent(new Event(KEY));
+}
+
 /** Starts the clock for the return-visit ask. Later downloads don't reset it. */
 export function noteDownloadForReview(): void {
   if (!read()) write(String(Date.now()));
@@ -40,6 +46,13 @@ export default function ReviewAsk({ page }: { page: 'download_modal' | 'editor' 
     if (state === 'done') return false;
     return inModal || (!!state && Date.now() - Number(state) > LATER_MS);
   });
+
+  useEffect(() => {
+    const hide = () => setShow(false);
+    window.addEventListener(KEY, hide);
+    return () => window.removeEventListener(KEY, hide);
+  }, []);
+
   if (!show) return null;
 
   return (
@@ -59,7 +72,8 @@ export default function ReviewAsk({ page }: { page: 'download_modal' | 'editor' 
         rel="noopener noreferrer"
         onClick={() => {
           trackCtaClicked({ cta_id: 'trustpilot_review', page });
-          write('done');
+          // Next tick: a link removed during its own click doesn't open
+          setTimeout(finish);
         }}
         className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-black/[0.08] bg-white px-4 text-sm font-semibold text-ink transition-colors hover:bg-chalk-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
       >
@@ -70,10 +84,7 @@ export default function ReviewAsk({ page }: { page: 'download_modal' | 'editor' 
       {!inModal && (
         <button
           type="button"
-          onClick={() => {
-            write('done');
-            setShow(false);
-          }}
+          onClick={finish}
           aria-label="Dismiss review request"
           className="absolute right-1 top-1 inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink/60 transition-colors hover:bg-black/5 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
         >
