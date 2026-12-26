@@ -69,7 +69,7 @@ serve(async (req: Request) => {
     const careerPath = Array.isArray(experience_titles) ? experience_titles.join(' -> ') : '';
 
     const completion = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
+      model: 'gpt-6-luna',
       messages: [
         {
           role: 'system',
@@ -84,10 +84,11 @@ serve(async (req: Request) => {
           content: `Title: ${title.trim()}${skillsList ? ` | Skills: ${skillsList}` : ''}${careerPath ? ` | Career: ${careerPath}` : ''}`,
         },
       ],
-      max_tokens: 150,
+      max_completion_tokens: 150,
+      reasoning_effort: 'none', // default is medium, which would use up the token limit
       temperature: 0.3,
       response_format: { type: 'json_object' }, // Force raw JSON - model otherwise fences long replies in ```json
-    });
+    } as any); // the pinned SDK's types predate these two fields
 
     const raw = completion.choices[0]?.message?.content?.trim() || '';
 
