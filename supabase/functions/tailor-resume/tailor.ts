@@ -66,6 +66,8 @@ export function parseRequest(body: string): TailorRequest | null {
 
 // "Node.js", ".NET", "C++", "C#" stay whole; "/", "-" and "&" split.
 const WORD = /\.?[\p{L}\p{M}\p{N}]+(?:\.[\p{L}\p{M}\p{N}]+)*[+#]*/gu;
+// Chinese, Japanese and Korean run into "Docker" with no space between them.
+const CJK = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}]+/gu;
 const TOOL_SHAPE = /[\p{N}+#]|.\.|^\.|.\p{Lu}/u;
 const LIST_ITEM = /^\s*[-*•·▪◦]\s+\S+(?:\s+\S+){0,2}\s*$/;
 
@@ -79,6 +81,7 @@ interface Word {
 function words(text: string): Word[] {
   return text
     .normalize('NFKC')
+    .replace(CJK, ' $& ')
     .split('\n')
     .flatMap((line) => {
       // A short bullet such as "- Kubernetes" is a list entry, not a sentence.
@@ -100,8 +103,8 @@ function numbers(text: string): string[] {
     .normalize('NFKC')
     .toLowerCase()
     .replace(/\s*(?:%|\bper ?cent\b)/g, '%')
-    .replace(/(?<=\d)[,.](?=\d{3}(?!\d))/g, '');
-  return plain.match(/\d+(?:[.,]\d+)*(?:%|\+|(?:k|m|bn|x)(?![\p{L}\p{N}]))?/gu) ?? [];
+    .replace(/(?<=\p{Nd})[,.](?=\p{Nd}{3}(?!\p{Nd}))/gu, '');
+  return plain.match(/\p{Nd}+(?:[.,]\p{Nd}+)*(?:%|\+|(?:k|m|bn|x)(?![\p{L}\p{N}]))?/gu) ?? [];
 }
 
 /**
