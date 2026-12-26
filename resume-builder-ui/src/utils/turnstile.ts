@@ -39,18 +39,21 @@ const INTERACTIVE_TIMEOUT_MS = 120_000;
  * Managed mode escalates risky visitors to a click challenge. The widget must
  * be on screen for that (display:none makes it unsolvable, so import 403s);
  * appearance:'interaction-only' keeps it empty unless a click is needed.
+ * A dialog passes `parent`: on document.body its focus trap keeps Tab out.
  */
-function mountWidgetContainer(): HTMLDivElement {
+function mountWidgetContainer(parent?: HTMLElement): HTMLDivElement {
   const container = document.createElement('div');
   container.setAttribute('data-turnstile-widget', '');
-  Object.assign(container.style, {
-    position: 'fixed',
-    bottom: '16px',
-    left: '50%',
-    transform: 'translateX(-50%)',
-    zIndex: '2147483647',
-  });
-  document.body.appendChild(container);
+  if (!parent) {
+    Object.assign(container.style, {
+      position: 'fixed',
+      bottom: '16px',
+      left: '50%',
+      transform: 'translateX(-50%)',
+      zIndex: '2147483647',
+    });
+  }
+  (parent ?? document.body).appendChild(container);
   return container;
 }
 
@@ -60,7 +63,10 @@ function mountWidgetContainer(): HTMLDivElement {
  * configured, or if the widget fails/expires/times out before solving.
  * `onChallenge` runs if Cloudflare asks the person for a click.
  */
-export function getTurnstileToken(onChallenge?: () => void): Promise<string | null> {
+export function getTurnstileToken(
+  onChallenge?: () => void,
+  parent?: HTMLElement
+): Promise<string | null> {
   if (!SITE_KEY || typeof document === 'undefined') {
     return Promise.resolve(null);
   }
@@ -73,7 +79,7 @@ export function getTurnstileToken(onChallenge?: () => void): Promise<string | nu
           return;
         }
 
-        const container = mountWidgetContainer();
+        const container = mountWidgetContainer(parent);
 
         let widgetId: string;
         let done = false;

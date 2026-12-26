@@ -22,6 +22,7 @@ export async function requestTailoring({
   confirmed,
   accessToken,
   onChallenge,
+  challengeParent,
 }: {
   job: string;
   items: TailorItem[];
@@ -29,8 +30,10 @@ export async function requestTailoring({
   accessToken: string;
   /** Runs if the bot check asks the person for a click. */
   onChallenge?: () => void;
+  /** Where that check is drawn. */
+  challengeParent?: HTMLElement;
 }): Promise<TailorEdit[]> {
-  const turnstileToken = await getTurnstileToken(onChallenge);
+  const turnstileToken = await getTurnstileToken(onChallenge, challengeParent);
   const keywords = confirmed.filter((k) => k.length <= 60).slice(0, 20);
   trackTailorRequested({ items: items.length, confirmed: keywords.length });
 
