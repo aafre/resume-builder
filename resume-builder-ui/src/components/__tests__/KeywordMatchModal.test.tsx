@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { describe, it, expect } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import KeywordMatchModal, { resumeToText } from '../KeywordMatchModal';
+import { renderWithProviders as render } from '../../test-utils';
+import type { UseIconRegistryReturn } from '../../hooks/useIconRegistry';
 import type { ContactInfo, Section } from '../../types';
 
 const contact = { name: 'A', location: 'Leeds', email: 'secret@x.com', phone: '1' } as ContactInfo;
@@ -16,7 +18,18 @@ const sections: Section[] = [
 
 function Harness() {
   const [job, setJob] = useState('');
-  return <KeywordMatchModal onClose={() => {}} contactInfo={contact} sections={sections} jobText={job} onJobTextChange={setJob} />;
+  return (
+    <KeywordMatchModal
+      onClose={() => {}}
+      contactInfo={contact}
+      sections={sections}
+      jobText={job}
+      onJobTextChange={setJob}
+      templateId="modern"
+      iconRegistry={{} as UseIconRegistryReturn}
+      setSections={() => {}}
+    />
+  );
 }
 
 describe('KeywordMatchModal', () => {

@@ -1,6 +1,8 @@
-import { useDeferredValue, useEffect, useId, useMemo, useRef } from 'react';
-import { MdClose } from 'react-icons/md';
+import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { MdCheck, MdClose } from 'react-icons/md';
 import ModalShell from './shared/ModalShell';
+import TailorSuggestions from './TailorSuggestions';
+import type { UseIconRegistryReturn } from '../hooks/useIconRegistry';
 import { trackKeywordMatch } from '../lib/analytics';
 import type { ContactInfo, Section } from '../types';
 import { scanResume, type KeywordResult } from '../utils/keywordMatcher';
@@ -24,7 +26,23 @@ export function resumeToText(contactInfo: ContactInfo | null, sections: Section[
   return new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '';
 }
 
-function Keywords({ title, items, className }: { title: string; items: KeywordResult[]; className: string }) {
+/** The server takes no more than this. */
+const MAX_CONFIRMED = 20;
+
+/** With `onToggle`, each keyword is a button the person taps if they have it. */
+function Keywords({
+  title,
+  items,
+  className,
+  selected,
+  onToggle,
+}: {
+  title: string;
+  items: KeywordResult[];
+  className: string;
+  selected?: string[];
+  onToggle?: (keyword: string) => void;
+}) {
   if (items.length === 0) return null;
   return (
     <section>
@@ -32,11 +50,32 @@ function Keywords({ title, items, className }: { title: string; items: KeywordRe
         {title} ({items.length})
       </h3>
       <ul className="flex flex-wrap gap-2">
-        {items.map(({ keyword }) => (
-          <li key={keyword} className={`rounded-full border px-3 py-1 text-sm ${className}`}>
-            {keyword}
-          </li>
-        ))}
+        {items.map(({ keyword }) => {
+          if (!onToggle) {
+            return (
+              <li key={keyword} className={`rounded-full border px-3 py-1 text-sm ${className}`}>
+                {keyword}
+              </li>
+            );
+          }
+          const on = !!selected?.includes(keyword);
+          return (
+            <li key={keyword}>
+              <button
+                type="button"
+                aria-pressed={on}
+                disabled={!on && (selected?.length ?? 0) >= MAX_CONFIRMED}
+                onClick={() => onToggle(keyword)}
+                className={`inline-flex min-h-11 items-center gap-1 rounded-full border px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text disabled:opacity-50 ${
+                  on ? 'border-accent-text bg-accent/10 font-bold text-accent-text' : className
+                }`}
+              >
+                {on && <MdCheck aria-hidden="true" />}
+                {keyword}
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
@@ -49,15 +88,24 @@ interface KeywordMatchModalProps {
   /** Kept by the editor, so closing to edit and reopening keeps the job text. */
   jobText: string;
   onJobTextChange: (text: string) => void;
+  templateId: string;
+  iconRegistry: UseIconRegistryReturn;
+  setSections: (sections: Section[]) => void;
 }
 
-/** Compares the open resume with a pasted job description. Runs in the browser; nothing is sent. */
+/**
+ * Compares the open resume with a pasted job description. Matching runs in the
+ * browser; only "Suggest edits" sends anything.
+ */
 export default function KeywordMatchModal({
   onClose,
   contactInfo,
   sections,
   jobText,
   onJobTextChange,
+  templateId,
+  iconRegistry,
+  setSections,
 }: KeywordMatchModalProps) {
   const titleId = useId();
   const inputId = useId();
@@ -65,6 +113,14 @@ export default function KeywordMatchModal({
   const job = useDeferredValue(jobText);
   const resumeText = useMemo(() => resumeToText(contactInfo, sections), [contactInfo, sections]);
   const result = useMemo(() => (job.trim() ? scanResume(resumeText, job) : null), [resumeText, job]);
+
+  const [tapped, setTapped] = useState<string[]>([]);
+  // A keyword tapped for an earlier job text is not sent
+  const confirmed = tapped.filter((k) => result?.missing.some((m) => m.keyword === k));
+  const toggle = (keyword: string) =>
+    setTapped(confirmed.includes(keyword) ? confirmed.filter((k) => k !== keyword) : [...confirmed, keyword]);
+  // Once asked, a stray backdrop click must not throw the suggestions away
+  const [asked, setAsked] = useState(false);
 
   // One event per opening, once there is something to show
   const tracked = useRef(false);
@@ -78,6 +134,7 @@ export default function KeywordMatchModal({
     <ModalShell
       isOpen
       onClose={onClose}
+      closeOnBackdrop={!asked}
       labelledBy={titleId}
       initialFocusRef={inputRef}
       panelClassName="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl bg-white shadow-premium"
@@ -88,7 +145,7 @@ export default function KeywordMatchModal({
             Match to a job
           </h2>
           <p className="mt-1 text-sm text-ink/60">
-            See which words from a job description are missing from your resume.
+            See which words from a job description are missing, and get rewordings of your own lines.
           </p>
         </div>
         <button
@@ -115,7 +172,7 @@ export default function KeywordMatchModal({
             placeholder="Paste the full job posting here"
             className="h-36 w-full resize-none rounded-lg border border-gray-200 bg-white p-4 text-base text-ink placeholder:text-ink/60 focus:outline-none focus:ring-2 focus:ring-accent-text sm:text-sm"
           />
-          <p className="mt-1 text-xs text-ink/60">Checked on your device. The job text is not sent or saved.</p>
+          <p className="mt-1 text-xs text-ink/60">Matching is done on your device. The job text is only sent if you press Suggest edits.</p>
         </div>
 
         <div aria-live="polite" className="space-y-5">
@@ -129,16 +186,38 @@ export default function KeywordMatchModal({
               <p className="text-base font-bold text-ink">
                 {result.matchedCount} of {result.totalKeywords} keywords are in your resume
               </p>
-              <Keywords title="Missing" items={result.missing} className="border-amber-200 bg-amber-50 text-amber-800" />
+              <Keywords
+                title="Missing"
+                items={result.missing}
+                className="border-amber-200 bg-amber-50 text-amber-800"
+                selected={confirmed}
+                onToggle={toggle}
+              />
               {result.missing.length > 0 && (
                 <p className="text-sm text-ink/60">
-                  Add only the ones that are true for you, in the job's own wording. Skip the rest.
+                  Tap any you really have, so suggestions can use them. Add only the ones that are true for you, in
+                  the job's own wording. Skip the rest.
                 </p>
               )}
               <Keywords title="Found" items={result.matched} className="border-accent/20 bg-accent/10 text-accent-text" />
             </>
           )}
         </div>
+
+        {job.trim() && (
+          <TailorSuggestions
+            jobText={jobText}
+            resumeText={resumeText}
+            confirmed={confirmed}
+            contactInfo={contactInfo}
+            sections={sections}
+            templateId={templateId}
+            iconRegistry={iconRegistry}
+            setSections={setSections}
+            onAsk={() => setAsked(true)}
+            onClose={onClose}
+          />
+        )}
       </div>
     </ModalShell>
   );

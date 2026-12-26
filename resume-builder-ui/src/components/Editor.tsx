@@ -548,6 +548,9 @@ const Editor: React.FC = () => {
             sections={sections}
             jobText={jobText}
             onJobTextChange={setJobText}
+            templateId={templateId!}
+            iconRegistry={iconRegistry}
+            setSections={setSections}
           />
         </Suspense>
       )}
