@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyEdits, collectItems, newKeywords } from '../tailorResume';
+import { applyEdits, collectItems } from '../tailorResume';
 import type { ExperienceSection, Section } from '../../types';
 
 const sections: Section[] = [
@@ -114,26 +114,5 @@ describe('applyEdits', () => {
   it('ignores ids that address nothing rewordable', () => {
     const ids = ['99', '1.0.9', '1.0', '2.0', '4.0', '6.0', 'name'];
     expect(applyEdits(sections, ids.map((id) => ({ id, text: 'injected' })))).toEqual(sections);
-  });
-});
-
-describe('newKeywords', () => {
-  const job = 'Requirements: Zendesk, Salesforce and Python.';
-  const original = 'Answered tickets in Zendesk';
-  const resume = `${original}\nPython scripting`;
-
-  it('names a skill the edit adds', () => {
-    const edit = { id: '0', text: 'Resolved Zendesk tickets and logged them in Salesforce' };
-    expect(newKeywords(edit, original, resume, job)).toEqual(['salesforce']);
-  });
-
-  it('counts the original line as part of the resume', () => {
-    const edit = { id: '0', text: 'Logged tickets in Salesforce' };
-    expect(newKeywords(edit, 'Kept Salesforce current', 'Python scripting', job)).toEqual([]);
-  });
-
-  it('is empty when the edit only uses what the resume already has', () => {
-    const edit = { id: '0', text: 'Resolved **Zendesk** tickets, using Python' };
-    expect(newKeywords(edit, original, resume, job)).toEqual([]);
   });
 });

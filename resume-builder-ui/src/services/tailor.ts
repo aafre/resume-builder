@@ -1,6 +1,6 @@
 /** Client for the tailor-resume edge function. */
 import { trackTailorCompleted, trackTailorRequested } from '../lib/analytics';
-import type { TailorEdit, TailorItem } from '../utils/tailorResume';
+import type { TailorItem } from '../utils/tailorResume';
 import { getTurnstileToken } from '../utils/turnstile';
 
 const CODES = ['invalid', 'auth', 'bot_check', 'limit_user', 'limit_ip', 'busy', 'failed'] as const;
@@ -15,38 +15,55 @@ export class TailorError extends Error {
   }
 }
 
-/** Resolves with the rewordings for `items` (may be none). Rejects with a `TailorError`. */
-export async function requestTailoring({
-  job,
-  items,
-  confirmed,
-  accessToken,
-  onChallenge,
-}: {
-  job: string;
-  items: TailorItem[];
-  confirmed: string[];
+/** `answer` is what the person said when asked; `term` is the job's wording for it. */
+export type ReviewItem = TailorItem & { answer?: string; term?: string };
+
+/** A line with no suggestion is a strong one. */
+export interface Suggestion {
+  id: string;
+  verdict: 'rewrite' | 'ask';
+  why: string;
+  question: string | null;
+  /** Always set for a rewrite; for an ask, a tighter line or null. */
+  text: string | null;
+}
+
+export interface Requirement {
+  term: string;
+  must: boolean;
+  status: 'shown' | 'partly' | 'missing';
+  /** Id of the item that best shows it. */
+  line: string | null;
+  question: string | null;
+}
+
+interface Session {
   accessToken: string;
   /** Runs if the bot check asks the person for a click. */
   onChallenge?: () => void;
-}): Promise<TailorEdit[]> {
+}
+
+const filled = (value: unknown) => typeof value === 'string' && !!value.trim();
+
+/** Resolves with the usable entries of the reply's `field`. Rejects with a `TailorError`. */
+async function post<T>(
+  body: { task: 'review' | 'job'; job?: string; items: ReviewItem[] },
+  field: 'items' | 'requirements',
+  usable: (entry: T) => boolean,
+  { accessToken, onChallenge }: Session
+): Promise<T[]> {
+  const { task, items } = body;
   const turnstileToken = await getTurnstileToken(onChallenge);
-  const keywords = confirmed.filter((k) => k.length <= 60).slice(0, 20);
-  trackTailorRequested({ items: items.length, confirmed: keywords.length });
+  trackTailorRequested({ task, items: items.length });
 
   const started = Date.now();
   let status = 0;
-  let data: { success?: unknown; edits?: unknown; code?: unknown; error?: unknown } | null = null;
+  let data: Record<string, unknown> | null = null;
   try {
     const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/tailor-resume`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        job: job.trim().slice(0, 8000),
-        items,
-        confirmed: keywords,
-        turnstile_token: turnstileToken,
-      }),
+      body: JSON.stringify({ ...body, turnstile_token: turnstileToken }),
     });
     status = response.status;
     data = await response.json();
@@ -54,20 +71,47 @@ export async function requestTailoring({
     // Offline, or a gateway page instead of JSON: handled as a failure below.
   }
 
-  if (data?.success === true && Array.isArray(data.edits)) {
-    const sent = new Set(items.map((item) => item.id));
-    const edits: TailorEdit[] = data.edits.filter(
-      (edit: Partial<TailorEdit> | null) =>
-        sent.has(edit?.id as string) && typeof edit?.text === 'string' && edit.text.trim()
-    );
-    trackTailorCompleted({ edits: edits.length, success: true, duration_ms: Date.now() - started });
-    return edits;
+  const list = data?.[field];
+  if (data?.success === true && Array.isArray(list)) {
+    const results = (list as T[]).filter(usable);
+    trackTailorCompleted({ task, results: results.length, success: true, duration_ms: Date.now() - started });
+    return results;
   }
 
   const code = CODES.find((c) => c === data?.code) ?? (status === 401 ? 'auth' : 'failed');
-  trackTailorCompleted({ edits: 0, success: false, code, duration_ms: Date.now() - started });
+  trackTailorCompleted({ task, results: 0, success: false, code, duration_ms: Date.now() - started });
   throw new TailorError(
     code,
     typeof data?.error === 'string' ? data.error : 'Could not get suggestions. Please try again.'
+  );
+}
+
+/** Rewrites and questions for the weak lines among `items` (may be none). */
+export function requestReview({ items, ...session }: Session & { items: ReviewItem[] }): Promise<Suggestion[]> {
+  const sent = new Set(items.map((item) => item.id));
+  return post<Suggestion>(
+    {
+      task: 'review',
+      items: items.map((item) => ({ ...item, answer: item.answer?.slice(0, 300), term: item.term?.slice(0, 60) })),
+    },
+    'items',
+    (s) =>
+      sent.has(s?.id) &&
+      ((s.verdict === 'rewrite' && filled(s.text)) || (s.verdict === 'ask' && filled(s.question))),
+    session
+  );
+}
+
+/** What the job asks for, and whether `items` show it. */
+export function requestJobMatch({
+  job,
+  items,
+  ...session
+}: Session & { job: string; items: TailorItem[] }): Promise<Requirement[]> {
+  return post<Requirement>(
+    { task: 'job', job: job.trim().slice(0, 8000), items },
+    'requirements',
+    (r) => filled(r?.term) && ['shown', 'partly', 'missing'].includes(r.status),
+    session
   );
 }

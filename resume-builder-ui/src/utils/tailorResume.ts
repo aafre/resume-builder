@@ -1,6 +1,5 @@
-/** Which resume strings go to the AI for job tailoring, and how its rewordings go back. */
+/** Which resume strings go to the AI, and how its rewrites go back. */
 import type { ExperienceItem, Section } from '../types';
-import { scanResume } from './keywordMatcher';
 import { isEducationSection, isExperienceSection } from './sectionTypeChecker';
 
 export interface TailorItem {
@@ -75,10 +74,4 @@ export function collectItems(sections: Section[]): TailorItem[] {
 export function applyEdits(sections: Section[], edits: TailorEdit[]): Section[] {
   const next = new Map(edits.map((edit) => [edit.id, edit.text]));
   return mapProse(sections, (id, text) => next.get(id) ?? text);
-}
-
-/** Job keywords an edit adds that the resume did not have, for the person to confirm. */
-export function newKeywords(edit: TailorEdit, original: string, resumeText: string, job: string): string[] {
-  const inEdit = new Set(scanResume(edit.text, job).matched.map((k) => k.keyword));
-  return scanResume(`${resumeText}\n${original}`, job).missing.map((k) => k.keyword).filter((k) => inEdit.has(k));
 }

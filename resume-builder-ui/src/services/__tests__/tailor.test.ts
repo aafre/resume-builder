@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { requestTailoring, TailorError } from '../tailor';
+import { requestJobMatch, requestReview, TailorError } from '../tailor';
 import * as analytics from '../../lib/analytics';
 
 vi.mock('../../lib/analytics');
@@ -8,47 +8,70 @@ vi.mock('../../utils/turnstile', () => ({ getTurnstileToken: vi.fn().mockResolve
 const fetchMock = vi.fn();
 const reply = (status: number, body: unknown) =>
   fetchMock.mockResolvedValue(new Response(typeof body === 'string' ? body : JSON.stringify(body), { status }));
+const sentBody = () => JSON.parse(fetchMock.mock.calls[0][1].body);
 
-const request = {
-  job: `  ${'j'.repeat(9000)}  `,
-  items: [{ id: '0', text: 'Answered tickets', context: 'Duties' }],
-  confirmed: ['y'.repeat(61), ...Array.from({ length: 25 }, (_, i) => `skill ${i}`)],
-  accessToken: 'session-token',
-};
+const items = [{ id: '0', text: 'Answered tickets', context: 'Duties' }];
+const review = () => requestReview({ items, accessToken: 'session-token' });
+const match = () => requestJobMatch({ job: 'Support agent wanted.', items, accessToken: 'session-token' });
 
-describe('requestTailoring', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.stubGlobal('fetch', fetchMock);
-  });
-  afterEach(() => vi.unstubAllGlobals());
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubGlobal('fetch', fetchMock);
+});
+afterEach(() => vi.unstubAllGlobals());
 
-  it('posts the contract body, capped, with the session and bot-check tokens', async () => {
-    reply(200, { success: true, edits: [] });
+describe('requestReview', () => {
+  it('posts the items with the session and bot-check tokens, answers and terms capped', async () => {
+    reply(200, { success: true, items: [] });
+    const answered = { id: '1', text: '', answer: 'a'.repeat(400), term: 't'.repeat(80) };
 
-    await expect(requestTailoring(request)).resolves.toEqual([]);
+    await expect(
+      requestReview({ items: [...items, answered], accessToken: 'session-token' })
+    ).resolves.toEqual([]);
 
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toContain('/functions/v1/tailor-resume');
     expect(init.headers.Authorization).toBe('Bearer session-token');
-    const body = JSON.parse(init.body);
-    expect(body).toEqual({
-      job: 'j'.repeat(8000),
-      items: request.items,
-      confirmed: request.confirmed.slice(1, 21),
+    expect(sentBody()).toEqual({
+      task: 'review',
+      items: [...items, { id: '1', text: '', answer: 'a'.repeat(300), term: 't'.repeat(60) }],
       turnstile_token: 'bot-token',
     });
   });
 
-  it('returns only well-formed edits for items that were sent', async () => {
+  it('returns only well-formed suggestions for items that were sent', async () => {
+    const rewrite = { id: '0', verdict: 'rewrite', why: '', question: null, text: 'Resolved tickets' };
+    const ask = { id: '0', verdict: 'ask', why: '', question: 'How many?', text: null };
     reply(200, {
       success: true,
-      edits: [{ id: '0', text: 'Resolved tickets' }, { id: '5', text: 'Other' }, { id: '0', text: ' ' }, null],
+      items: [rewrite, { ...rewrite, id: '5' }, { ...rewrite, text: ' ' }, { ...ask, question: null }, ask, null],
     });
 
-    await expect(requestTailoring(request)).resolves.toEqual([{ id: '0', text: 'Resolved tickets' }]);
+    await expect(review()).resolves.toEqual([rewrite, ask]);
+    expect(analytics.trackTailorCompleted).toHaveBeenCalledWith(
+      expect.objectContaining({ task: 'review', results: 2, success: true })
+    );
+  });
+});
+
+describe('requestJobMatch', () => {
+  it('posts the job trimmed and capped', async () => {
+    reply(200, { success: true, requirements: [] });
+
+    await requestJobMatch({ job: `  ${'j'.repeat(9000)}  `, items, accessToken: 'session-token' });
+
+    expect(sentBody()).toEqual({ task: 'job', job: 'j'.repeat(8000), items, turnstile_token: 'bot-token' });
   });
 
+  it('returns only well-formed requirements', async () => {
+    const need = { term: 'Zendesk', must: true, status: 'shown', line: '0', question: null };
+    reply(200, { success: true, requirements: [need, { ...need, term: '' }, { ...need, status: 'no' }, null] });
+
+    await expect(match()).resolves.toEqual([need]);
+  });
+});
+
+describe('failures', () => {
   it.each([
     [400, 'invalid'],
     [401, 'auth'],
@@ -60,7 +83,7 @@ describe('requestTailoring', () => {
   ])('rejects a %i %s reply with that code and the server message', async (status, code) => {
     reply(status, { success: false, code, error: 'Server says no' });
 
-    const error = await requestTailoring(request).catch((e) => e);
+    const error = await review().catch((e) => e);
 
     expect(error).toBeInstanceOf(TailorError);
     expect(error).toMatchObject({ code, message: 'Server says no' });
@@ -72,11 +95,11 @@ describe('requestTailoring', () => {
   it.each([
     ['a non-JSON reply', () => reply(502, '<html>Bad gateway</html>'), 'failed'],
     ['a network error', () => fetchMock.mockRejectedValue(new TypeError('Failed to fetch')), 'failed'],
-    ['success without edits', () => reply(200, { success: true }), 'failed'],
+    ['success without a list', () => reply(200, { success: true }), 'failed'],
     ['a gateway 401', () => reply(401, { msg: 'Invalid JWT' }), 'auth'],
   ])('maps %s to %s', async (_name, arrange, code) => {
     arrange();
 
-    await expect(requestTailoring(request)).rejects.toMatchObject({ code });
+    await expect(match()).rejects.toMatchObject({ code });
   });
 });

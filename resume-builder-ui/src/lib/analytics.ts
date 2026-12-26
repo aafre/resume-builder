@@ -239,15 +239,16 @@ export function trackKeywordMatch(props: { keywords: number; matched: number }):
   run((ph) => ph.capture('keyword_match_viewed', props));
 }
 
-// ─── Job tailoring ───────────────────────────────────────────────────
+// ─── Resume review and job match ─────────────────────────────────────
 // Counts and codes only: never resume or job text.
 
-export function trackTailorRequested(props: { items: number; confirmed: number }): void {
+export function trackTailorRequested(props: { task: 'review' | 'job'; items: number }): void {
   run((ph) => ph.capture('tailor_requested', props));
 }
 
 export function trackTailorCompleted(props: {
-  edits: number;
+  task: 'review' | 'job';
+  results: number;
   success: boolean;
   code?: TailorErrorCode;
   duration_ms: number;
