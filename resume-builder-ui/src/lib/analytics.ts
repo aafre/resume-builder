@@ -10,6 +10,7 @@
 
 import type { PostHog } from 'posthog-js';
 import type { Feedback } from '../components/FeedbackQuestion';
+import type { TailorErrorCode } from '../services/tailor';
 
 // ─── Config ──────────────────────────────────────────────────────────
 const POSTHOG_KEY = import.meta.env.VITE_POSTHOG_KEY as string | undefined;
@@ -236,6 +237,30 @@ export function trackWordDownloaded(props: { template_id: string }): void {
 /** Counts only: neither the job text nor the keywords leave the browser. */
 export function trackKeywordMatch(props: { keywords: number; matched: number }): void {
   run((ph) => ph.capture('keyword_match_viewed', props));
+}
+
+// ─── Job tailoring ───────────────────────────────────────────────────
+// Counts and codes only: never resume or job text.
+
+export function trackTailorRequested(props: { items: number; confirmed: number }): void {
+  run((ph) => ph.capture('tailor_requested', props));
+}
+
+export function trackTailorCompleted(props: {
+  edits: number;
+  success: boolean;
+  code?: TailorErrorCode;
+  duration_ms: number;
+}): void {
+  run((ph) => ph.capture('tailor_completed', props));
+}
+
+export function trackTailorApplied(props: {
+  accepted: number;
+  offered: number;
+  target: 'copy' | 'current';
+}): void {
+  run((ph) => ph.capture('tailor_applied', props));
 }
 
 /** A one-tap answer. Ids only, see components/FeedbackQuestion. */
