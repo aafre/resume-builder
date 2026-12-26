@@ -285,16 +285,16 @@ After deploying, monitor these metrics:
 
 ## 💰 Cost Breakdown
 
-**OpenAI API (gpt-4o-mini):**
-- Input: $0.15 per 1M tokens
-- Output: $0.60 per 1M tokens
-- Average: ~$0.005 per parse
-- **With 60% cache hit: ~$0.002 per upload**
+**OpenAI API (gpt-6-luna):**
+- Input: $0.10 per 1M tokens
+- Output: $0.50 per 1M tokens
+- Average: ~$0.001 per parse (about 3,300 input and 1,200 output tokens)
+- **With 60% cache hit: ~$0.0004 per upload**
 
 **Expected Monthly Cost (1,000 users):**
 - 1,000 users × 2 uploads = 2,000 parses
 - 60% cached = 800 AI calls
-- 800 × $0.005 = **$4/month**
+- 800 × $0.001 = **$0.80/month**
 
 **Supabase Costs:**
 - Edge Functions: Free tier (500K requests/month)

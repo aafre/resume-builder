@@ -122,7 +122,7 @@ const SECTIONS: LegalSection[] = [
           Adzuna&apos;s own privacy policy applies.
         </p>
         <p>
-          <strong>AI Features (OpenAI):</strong> Three features use OpenAI&apos;s gpt-4o-mini model, called from
+          <strong>AI Features (OpenAI):</strong> Three features use OpenAI&apos;s gpt-6-luna model, called from
           our Supabase functions. We send OpenAI only what each feature needs, and use the result only to
           perform that feature:
         </p>
