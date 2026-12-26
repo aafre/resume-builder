@@ -122,7 +122,7 @@ const SECTIONS: LegalSection[] = [
           Adzuna&apos;s own privacy policy applies.
         </p>
         <p>
-          <strong>AI Features (OpenAI):</strong> Three features use OpenAI&apos;s gpt-6-luna model, called from
+          <strong>AI Features (OpenAI):</strong> Four features use OpenAI&apos;s gpt-6-luna model, called from
           our Supabase functions. We send OpenAI only what each feature needs, and use the result only to
           perform that feature:
         </p>
@@ -138,13 +138,22 @@ const SECTIONS: LegalSection[] = [
           <li>
             <strong>Related-role suggestions:</strong> your job title, skills and previous job titles.
           </li>
+          <li>
+            <strong>Job tailoring</strong> (Suggest edits, under Match to a job): the job text you paste, the keywords
+            you tap, and the wording of your summary and bullet points, with their job titles and section names. Those
+            lines are sent as you typed them, including any name, employer or school you wrote inside one. The contact,
+            employer and school fields are not sent, and a line with an email address, link or phone number is left out.
+            Matching keywords without Suggest edits happens on your device.
+          </li>
         </ul>
         <p>
           To import the same file again without a second AI call, we store the import result in our database,
           linked to your account or guest session: a fingerprint (hash) of the file, its name and size, the
           extracted text and the parsed resume. A stored result is reused for 30 days. There is currently no
           automatic deletion after those 30 days; the record stays until your account or guest data is deleted (see Your Rights). Job-title and related-role suggestions are not stored
-          in our database. Per{' '}
+          in our database. For job tailoring, we do not save the job text or the suggestions. To enforce daily limits
+          we record your account or guest session ID, your IP address and the time of each request. Records older than
+          7 days are deleted when a later request comes in. Per{' '}
           <a
             href="https://developers.openai.com/api/docs/guides/your-data"
             target="_blank"

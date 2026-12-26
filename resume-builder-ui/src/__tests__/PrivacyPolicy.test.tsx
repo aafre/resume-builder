@@ -71,6 +71,10 @@ describe("PrivacyPolicy Component", () => {
       items.some((t) => /Related-role suggestions:\s*your job title, skills and previous job titles/.test(t))
     ).toBe(true);
     expect(screen.getByText(/no\s+automatic deletion after those 30 days/)).toBeInTheDocument();
+    expect(
+      items.some((t) => /Job tailoring.*job text you paste.*summary and bullet points.*name, employer or school/s.test(t))
+    ).toBe(true);
+    expect(screen.getByText(/your IP address and the time of each request/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /OpenAI.s API data policy/ })).toHaveAttribute(
       "href",
       "https://developers.openai.com/api/docs/guides/your-data"
