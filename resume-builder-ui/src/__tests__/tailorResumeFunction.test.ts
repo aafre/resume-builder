@@ -168,6 +168,21 @@ describe('cleanEdits', () => {
     expect(keeps(original, text, { job: `${TECH} We build APIs.` })).toBe(true);
   });
 
+  it.each([
+    ['Chinese', '负责部署服务', '使用Docker部署服务', '招聘工程师，要求熟悉Docker，能够独立完成部署工作。'],
+    ['Japanese', 'サービスを担当', 'Dockerでサービスを担当', '募集要項：Dockerの経験がある方。サービスの運用を担当していただきます。'],
+    ['Korean', '서비스 운영', 'Docker로 서비스 운영', '백엔드 개발자를 모집합니다. 팀에서 Docker를 사용합니다.'],
+  ])('drops a tool written without a space in %s text', (_, original, text, job) => {
+    expect(keeps(original, text, { job: job.repeat(2) })).toBe(false);
+    expect(keeps(`${original} Docker`, text, { job: job.repeat(2) })).toBe(true);
+  });
+
+  it('drops a new number written in Arabic-Indic or Devanagari digits', () => {
+    expect(keeps('خفضت التكاليف', 'خفضت التكاليف بنسبة ٥٠٪')).toBe(false);
+    expect(keeps('लागत घटाई', 'लागत ५०% घटाई')).toBe(false);
+    expect(keeps('خفضت التكاليف ٥٠٪', 'قلصت التكاليف ٥٠٪')).toBe(true);
+  });
+
   const PROSE =
     'RESPONSIBILITIES\nManage the stock room. Train new starters and report to the Team Leader.\nYou will manage rotas with the team.\nGathering requirements is part of the job.\nREQUIREMENTS\nThe right person is organised.';
 
