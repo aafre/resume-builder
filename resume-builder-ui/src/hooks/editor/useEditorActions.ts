@@ -4,6 +4,7 @@
 import { useState, useCallback, useRef, useMemo } from 'react';
 import { toast } from 'react-hot-toast';
 import { toastDownloaded, toastFailure, retireExitQuestion } from '../../utils/toasts';
+import { noteDownloadForReview } from '../../components/ReviewAsk';
 import yaml from 'js-yaml';
 import { Section, ContactInfo } from '../../types';
 import { MissingIconsNotice, UseEditorActionsReturn } from '../../types/editor';
@@ -264,6 +265,7 @@ export const useEditorActions = ({
 
         trackPdfDownloaded({ template_id: templateId || 'unknown', source: 'editor' });
         retireExitQuestion();
+        noteDownloadForReview();
 
         // First download: the celebration modal is the peak, so no toast under
         // it. Every later download gets the downloaded toast.

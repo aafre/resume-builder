@@ -12,6 +12,7 @@ import SignInRequiredGate from '../components/SignInRequiredGate';
 import { apiClient, ApiError } from '../lib/api-client';
 import { toast } from 'react-hot-toast';
 import { toastDownloaded, toastFailure, retireExitQuestion } from '../utils/toasts';
+import ReviewAsk, { noteDownloadForReview } from '../components/ReviewAsk';
 import { useThumbnailRefresh } from '../hooks/useThumbnailRefresh';
 import { useResumes } from '../hooks/useResumes';
 import { useAuth } from '../contexts/AuthContext';
@@ -245,6 +246,7 @@ export default function MyResumes() {
           source: 'my_resumes',
         });
         retireExitQuestion();
+        noteDownloadForReview();
       } catch (err) {
         console.error('Error downloading resume:', err);
         trackPdfDownloadFailed({
@@ -391,6 +393,8 @@ export default function MyResumes() {
             {resumes.length} of 5 resumes used
           </p>
         </div>
+
+        <ReviewAsk page="my_resumes" />
 
         {/* Resume Grid */}
         {resumes.length === 0 ? (
