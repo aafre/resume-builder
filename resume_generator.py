@@ -371,6 +371,9 @@ def generate_pdf(
         "load-error-handling": "abort",  # fail fast on missing assets
         "quiet": "",  # keep stderr tidy
     }
+    # Unset means the engine's default, A4
+    if contact_info.get("paper_size") == "letter":
+        options["page-size"] = "Letter"
 
     logging.info(f"Converting HTML file to PDF using wkhtmltopdf")
     logging.debug(f"pdfkit options: {options}")

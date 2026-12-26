@@ -13,6 +13,7 @@ import {
   LifeBuoy,
   ListOrdered,
   LayoutTemplate,
+  File,
   FileText,
   TextSearch,
 } from "lucide-react";
@@ -40,6 +41,8 @@ interface MobileNavigationDrawerProps {
   loadingLoad?: boolean;
   showPageNumbers?: boolean;
   onTogglePageNumbers?: () => void;
+  paperSize?: "a4" | "letter";
+  onTogglePaperSize?: () => void;
   onDownloadWord?: () => void;
   onMatchJob?: () => void;
   isGenerating?: boolean;
@@ -75,6 +78,8 @@ const MobileNavigationDrawer: React.FC<MobileNavigationDrawerProps> = ({
   loadingLoad = false,
   showPageNumbers = false,
   onTogglePageNumbers,
+  paperSize,
+  onTogglePaperSize,
   onDownloadWord,
   onMatchJob,
   isGenerating,
@@ -263,7 +268,7 @@ const MobileNavigationDrawer: React.FC<MobileNavigationDrawerProps> = ({
             {showAdvancedMenu && (
               <div
                 role="menu"
-                className="absolute bottom-full left-0 right-0 z-10 mb-2 rounded-xl border border-gray-200 bg-white p-1 shadow-xl"
+                className="absolute bottom-full left-0 right-0 z-10 mb-2 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-xl"
               >
                 {onDownloadWord && (
                   <button
@@ -350,6 +355,22 @@ const MobileNavigationDrawer: React.FC<MobileNavigationDrawerProps> = ({
                     <span className="flex flex-col items-start">
                       <span className="text-[13px]">Change Template</span>
                       <span className="text-[11px] leading-tight text-ink/60">Keep your content</span>
+                    </span>
+                  </button>
+                )}
+
+                {onTogglePaperSize && (
+                  <button
+                    role="menuitem"
+                    onClick={onTogglePaperSize}
+                    className={`${optionRow} text-ink hover:bg-black/5`}
+                  >
+                    <File size={16} className="text-ink/60 shrink-0" aria-hidden="true" />
+                    <span className="flex flex-col items-start">
+                      <span className="text-[13px]">Paper: {paperSize === "a4" ? "A4" : "US Letter"}</span>
+                      <span className="text-[11px] leading-tight text-ink/60">
+                        Switch to {paperSize === "a4" ? "US Letter" : "A4"}
+                      </span>
                     </span>
                   </button>
                 )}
