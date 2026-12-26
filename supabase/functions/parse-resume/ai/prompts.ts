@@ -113,7 +113,13 @@ PARSING RULES:
    - Do NOT normalize them to generic names like "Skills" or "Summary" unless the header is missing.
 
 2. CONTENT-AWARE SECTION TYPES (CRITICAL):
-   Analyze the "shape" of items BEFORE choosing a type.
+   FIRST look at how the resume itself lays the section out. Line breaks in the input are real.
+   If several items share a line, split by "•", "|", "·" or commas -> Use "inline-list",
+   however long the items are. This overrides every rule below.
+   A "•" that only starts each line is a normal bullet, not a separator.
+   This is for lists of short items such as skills. Sentences that contain commas are still text or bullets.
+
+   Otherwise analyze the "shape" of items BEFORE choosing a type.
 
    A. PHRASES & SENTENCES (3+ words, >30 chars)
       Example: "Continuous Process Improvement & Optimization" (5 words)
@@ -161,6 +167,8 @@ PARSING RULES:
 
 5. SOCIAL LINKS:
    - Extract LinkedIn, GitHub, personal websites. Clean URLs.
+   - "LINKS IN DOCUMENT" at the end lists URLs behind the resume's clickable text. Use them for
+     the candidate's own profiles only. Ignore employer, school and project links. Never output it as a section.
 
 6. TEXT CLEANING:
    - Remove excessive formatting artifacts.
@@ -182,14 +190,21 @@ PARSING RULES:
 CLASSIFICATION EXAMPLES:
 
 Example 1: Long/Mixed Skills (Phrases)
-Input: "SKILLS & EXPERTISE: Business Requirements Analysis, QA Methodologies & Tools, Stakeholder Communication"
-Analysis: Items are phrases (3+ words). Grid would look messy.
+Input: "SKILLS & EXPERTISE
+Business Requirements Analysis
+QA Methodologies & Tools
+Stakeholder Communication"
+Analysis: One item per line, and items are phrases (3+ words). Grid would look messy.
 Decision: "bulleted-list"
 Name: "Skills & Expertise" (Preserved)
 
 Example 2: Keyword Skills (Short, Moderate Count)
-Input: "Technical Skills: Python, Java, React, AWS"
-Analysis: Short 1-word items, moderate count. Grid looks good.
+Input: "Technical Skills
+Python
+Java
+React
+AWS"
+Analysis: One item per line, short 1-word items, moderate count. Grid looks good.
 Decision: "dynamic-column-list"
 Name: "Technical Skills" (Preserved)
 
@@ -198,6 +213,14 @@ Input: "Core Competencies: Java, C#, Python, Ruby, Go, Rust, React, Angular, Vue
 Analysis: High volume of short items. Grid would be too tall.
 Decision: "inline-list"
 Name: "Core Competencies" (Preserved)
+
+Example 4: Phrases Separated Inline
+Input: "Areas of Focus
+Continuous Process Improvement•Vendor Contract Negotiation•Risk Reporting•
+Budget Planning & Forecasting•Team Leadership"
+Analysis: Several items share each line, split by "•". The resume lays them out inline.
+Decision: "inline-list"
+Name: "Areas of Focus" (Preserved)
 
 EXAMPLE INPUT:
 "John Doe...

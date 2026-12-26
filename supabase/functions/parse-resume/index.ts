@@ -42,6 +42,7 @@ const CORS_HEADERS = {
 };
 
 const FN_NAME = 'parse-resume';
+const PARSER_VERSION = 'v2'; // part of the parse cache key
 const MAX_PER_USER_PER_DAY = 10;
 const MAX_PER_IP_PER_DAY = 20;
 const MAX_BODY_BYTES = 11 * 1024 * 1024; // 10 MB file limit + multipart overhead
@@ -270,7 +271,10 @@ serve(async (req: Request) => {
 
     // === 3. Calculate file hash for caching ===
     const fileBuffer = await file.arrayBuffer();
-    const fileHash = await calculateSHA256(fileBuffer);
+    // Bump PARSER_VERSION when extraction or the prompt changes, or old results keep being served
+    const fileHash = await calculateSHA256(
+      await new Blob([fileBuffer, PARSER_VERSION]).arrayBuffer()
+    );
     console.log('File hash:', fileHash);
 
     // === 4. Check cache (by hash) - using admin client for global deduplication ===
