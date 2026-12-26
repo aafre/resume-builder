@@ -198,7 +198,7 @@ describe('tailor suggestions', () => {
     renderWithProviders(<Harness />);
     press('Suggest edits');
 
-    expect(await screen.findByText(/Your wording already fits this job/)).toBeInTheDocument();
+    expect(await screen.findByText(/without adding something you have not said/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save as a new copy' })).not.toBeInTheDocument();
   });
 

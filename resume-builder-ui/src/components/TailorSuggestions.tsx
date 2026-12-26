@@ -175,7 +175,7 @@ export default function TailorSuggestions({
   } else if (state.step === 'review') {
     status = suggestions.length
       ? `Suggestions: ${suggestions.length}. Nothing changes until you save or apply.`
-      : 'No changes suggested. Your wording already fits this job.';
+      : 'No changes suggested. Nothing here could be reworded for this job without adding something you have not said.';
   }
 
   return (
