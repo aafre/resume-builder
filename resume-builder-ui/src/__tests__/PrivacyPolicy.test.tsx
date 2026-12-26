@@ -48,7 +48,7 @@ describe("PrivacyPolicy Component", () => {
         <PrivacyPolicy />
       </MemoryRouter>
     );
-    expect(screen.getByText(/use OpenAI.s gpt-4o-mini model/)).toBeInTheDocument();
+    expect(screen.getByText(/use OpenAI.s gpt-6-luna model/)).toBeInTheDocument();
     expect(screen.getByText(/your full resume text/)).toBeInTheDocument();
     const items = screen.getAllByRole("listitem").map((li) => li.textContent ?? "");
     expect(items.some((t) => /Job-title suggestions:\s*the job title alone/.test(t))).toBe(true);
