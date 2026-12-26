@@ -101,7 +101,7 @@ async function isRateLimited(
   }
 }
 
-// Records a successful parse for rate-limiting, then opportunistically purges old rows.
+// Records an import attempt for rate-limiting, then opportunistically purges old rows.
 // Never throws - usage tracking must not break a successful response.
 async function recordUsage(
   supabaseAdmin: ReturnType<typeof createClient>,
@@ -377,6 +377,8 @@ serve(async (req: Request) => {
     }
 
     // === 8. Parse with AI ===
+    // Counted before the call: rejected and failed files cost money too
+    await recordUsage(supabaseAdmin, userId, clientIp);
     let aiResult;
     try {
       aiResult = await parseResumeWithAI(rawText);
@@ -497,8 +499,6 @@ serve(async (req: Request) => {
     } else {
       console.log('Result cached successfully');
     }
-
-    await recordUsage(supabaseAdmin, userId, clientIp);
 
     // === 13. Hallucination Check ===
     // Add warning about AI-generated content that should be reviewed

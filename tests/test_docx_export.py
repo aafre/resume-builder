@@ -66,6 +66,9 @@ def test_word_file_holds_every_field(template):
         "Summary", "Experience", "Education", "Skills", "Certs", "Tools"]
     targets = {doc.part.rels[h.get(qn("r:id"))].target_ref for h in doc.element.iter(qn("w:hyperlink"))}
     assert targets == {"mailto:a_b_c@x.com", "https://github.com/z_o_e", "https://x.com/a_b_c?p=1&q=2", "https://acme.com"}
+    # Only lines with more of the same entry below them hold on to the next line
+    assert [p.text for p in doc.paragraphs if p.style.name != "Heading 1" and p.paragraph_format.keep_with_next] == [
+        "Acme\t03/2019 - 11/2021", "Lead", "BSc\t2018", "AWS\t2024"]
     runs = {r.text: r for r in doc.paragraphs[3].runs}
     assert runs["bold "].bold and not runs["bold "].italic
     assert runs["both"].bold and runs["both"].italic
