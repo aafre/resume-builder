@@ -3,7 +3,7 @@ import { createRoot, hydrateRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { HelmetProvider } from 'react-helmet-async';
 import { onCLS, onINP, onLCP, type Metric } from 'web-vitals/attribution';
-import App from "./App.tsx";
+import App, { preloadRoute } from "./App.tsx";
 import { capturePrerenderPayloads } from "./utils/prerenderPayload";
 import { trackWebVital } from "./lib/analytics";
 
@@ -48,13 +48,16 @@ if (rootEl.dataset.prerendered === "true") {
   // hydrateRoot ADOPTS that DOM in place (no innerHTML wipe), so the H1 keeps
   // LCP credit. No flushSync here: hydration preserves the existing DOM, so
   // there is no shell-header→React-header swap and thus no 64px CLS shift.
-  hydrateRoot(rootEl, app, {
-    onRecoverableError: (error) => {
-      // Surface hydration mismatches loudly during the spike so we can prove
-      // the first client render matches the prerendered snapshot.
-      console.error("[hydration]", error);
-    },
-  });
+  // A failed preload still hydrates; the route then loads through Suspense.
+  // Production builds drop console output: scripts/prerender.ts is what proves
+  // the first client render matches the prerendered snapshot.
+  preloadRoute(landingPath)
+    .catch(() => {})
+    .then(() =>
+      hydrateRoot(rootEl, app, {
+        onRecoverableError: (error) => console.error("[hydration]", error),
+      })
+    );
 } else {
   // Shell path (non-prerendered routes): flushSync forces a synchronous initial
   // render, eliminating the intermediate DOM state (shell-header gone, H1 still

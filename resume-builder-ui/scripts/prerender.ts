@@ -20,7 +20,7 @@
  *   5. Shuts down the server
  */
 
-import { chromium } from '@playwright/test';
+import { chromium, type BrowserContext } from '@playwright/test';
 import * as http from 'http';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -224,6 +224,27 @@ function cleanPrerenderedHtml(html: string, localPort: number): string {
   return cleaned;
 }
 
+/**
+ * Load a saved page and fail if React rebuilt it instead of hydrating it. The
+ * production bundle drops console errors, so a broken hydration is silent: the
+ * page still works, but its LCP waits for JavaScript.
+ */
+async function assertHydratesInPlace(context: BrowserContext, port: number, route: string) {
+  const file = path.join(PRERENDER_DIR, route, 'index.html');
+  // Classic inline script: runs before the deferred app bundle.
+  const html = fs
+    .readFileSync(file, 'utf-8')
+    .replace('</body>', '<script>window.__h1 = document.querySelector("h1")</script></body>');
+  const page = await context.newPage();
+  const url = `http://localhost:${port}${route}`;
+  await page.route(url, (request) => request.fulfill({ contentType: 'text/html', body: html }));
+  await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
+  await page.waitForTimeout(500);
+  const kept = await page.evaluate(() => (window as unknown as { __h1: Element | null }).__h1?.isConnected);
+  await page.close();
+  if (!kept) throw new Error(`${route} was re-rendered on load: prerendered HTML does not match the first client render`);
+}
+
 async function prerender() {
   const port = 4173;
 
@@ -275,10 +296,47 @@ async function prerender() {
 
       // The inline loader still adds its (blocked) script tag, and AdContainer
       // renders an <ins> only after mount, so neither belongs in the snapshot.
+      // Nor does a toast that happened to be open.
       await page.evaluate(() => {
         document
-          .querySelectorAll('script[src*="googlesyndication"], ins.adsbygoogle')
+          .querySelectorAll('script[src*="googlesyndication"], ins.adsbygoogle, .app-toaster > *')
           .forEach((el) => el.remove());
+      });
+
+      // React's server renderer marks Suspense boundaries and splits adjacent
+      // text nodes with comments; a DOM snapshot has neither. Without them
+      // hydrateRoot throws the page away and renders it again.
+      // Fiber tags (React 18): 5 host element, 6 host text, 13 Suspense.
+      // No named functions in here: tsx would wrap them in an undefined helper.
+      await page.evaluate(() => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- React internals
+        const root = document.getElementById('root') as any;
+        const key = Object.keys(root).find((k) => k.startsWith('__reactContainer$'))!;
+        const fibers = [root[key].stateNode.current];
+        while (fibers.length) {
+          const fiber = fibers.pop();
+          if (fiber.sibling) fibers.push(fiber.sibling);
+          if (fiber.child) fibers.push(fiber.child);
+          if (fiber.tag !== 13) continue;
+          const nodes: ChildNode[] = [];
+          const inner = [fiber.child];
+          while (inner.length) {
+            const f = inner.pop();
+            if (f.sibling) inner.push(f.sibling);
+            if (f.tag === 5 || f.tag === 6) nodes.push(f.stateNode);
+            else if (f.child) inner.push(f.child);
+          }
+          if (!nodes.length) throw new Error('Suspense boundary rendered nothing: cannot mark it for hydration');
+          nodes[0].before(document.createComment('$'));
+          nodes[nodes.length - 1].after(document.createComment('/$'));
+        }
+
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        const texts: Node[] = [];
+        while (walker.nextNode()) texts.push(walker.currentNode);
+        for (const t of texts) {
+          if (t.nextSibling?.nodeType === Node.TEXT_NODE) (t as Text).after(document.createComment(' '));
+        }
       });
 
       // Get the full rendered HTML
@@ -331,6 +389,11 @@ async function prerender() {
     } finally {
       await page.close();
     }
+  }
+
+  // One eager route and one lazy (Suspense) route cover both hydration paths.
+  for (const route of ['/', '/templates']) {
+    if (ROUTES_TO_PRERENDER.includes(route)) await assertHydratesInPlace(context, port, route);
   }
 
   await browser.close();

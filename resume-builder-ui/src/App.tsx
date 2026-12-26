@@ -21,6 +21,7 @@ import { SideRailLayout } from "./components/ads";
 import { affiliateConfig } from "./config/affiliate";
 import { ConversionProvider } from "./contexts/ConversionContext";
 import usePreferencePersistence from "./hooks/usePreferencePersistence";
+import { lazyRoute } from "./utils/lazyRoute";
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 // Landing page — inlined (6.5 KB brotli) to avoid Suspense fallback → page
@@ -47,23 +48,23 @@ const SELF_MOBILE_TOP_ROUTES = new Set(["/", "/resume-keyword-scanner"]);
 const LOW_AD_ROUTES = new Set(["/free-resume-builder-for-students"]);
 
 // Lazy-loaded route components
-const TemplatesPage = lazy(() => import("./components/seo/TemplatesPage"));
+const TemplatesPage = lazyRoute(() => import("./components/seo/TemplatesPage"));
 const Editor = lazy(() => import("./components/Editor"));
 const MyResumes = lazy(() => import("./pages/MyResumes"));
 const AuthCallback = lazy(() => import("./components/AuthCallback"));
 
 // SEO landing pages - lazy loaded
-const FreeResumeBuilderNoSignUp = lazy(() => import("./components/seo/FreeResumeBuilderNoSignUp"));
-const TemplatesHub = lazy(() => import("./components/seo/TemplatesHub"));
+const FreeResumeBuilderNoSignUp = lazyRoute(() => import("./components/seo/FreeResumeBuilderNoSignUp"));
+const TemplatesHub = lazyRoute(() => import("./components/seo/TemplatesHub"));
 const AtsFriendlyTemplate = lazy(() => import("./components/seo/AtsFriendlyTemplate"));
-const ResumeKeywordsHub = lazy(() => import("./components/seo/ResumeKeywordsHub"));
+const ResumeKeywordsHub = lazyRoute(() => import("./components/seo/ResumeKeywordsHub"));
 const CustomerServiceKeywords = lazy(() => import("./components/seo/CustomerServiceKeywords"));
 const JobKeywordsPage = lazy(() => import("./components/seo/JobKeywordsPage"));
 const FreeResumeBuilderNoPayment = lazy(() => import("./components/seo/FreeResumeBuilderNoPayment"));
 const BestFreeResumeBuilderReddit = lazy(() => import("./components/seo/BestFreeResumeBuilderReddit"));
 const ResumeKeywordScanner = lazy(() => import("./components/tools/ResumeKeywordScanner"));
 const ResumeBuilderForStudents = lazy(() => import("./components/seo/ResumeBuilderForStudents"));
-const FreeCVBuilder = lazy(() => import("./components/seo/FreeCVBuilder"));
+const FreeCVBuilder = lazyRoute(() => import("./components/seo/FreeCVBuilder"));
 const CVTemplatesHub = lazy(() => import("./components/seo/CVTemplatesHub"));
 const CVTemplatesPage = lazy(() => import("./components/seo/CVTemplatesPage"));
 const ModernTemplatesPage = lazy(() => import("./components/seo/ModernTemplatesPage"));
@@ -124,6 +125,17 @@ const IndeedVsEasyFreeResume = lazy(() => import("./components/blog/IndeedVsEasy
 // Error pages - lazy loaded
 const NotFound = lazy(() => import("./components/NotFound"));
 const ErrorPage = lazy(() => import("./components/ErrorPage"));
+
+// Lazy routes that app.py serves prerendered to every visitor: main.tsx loads the
+// chunk before hydrating. Keep in sync with PRERENDER_TO_ALL_ROUTES in app.py.
+const PRERENDERED_ROUTES: Record<string, { preload: () => Promise<void> }> = {
+  "/templates": TemplatesPage,
+  "/ats-resume-templates": TemplatesHub,
+  "/resume-keywords": ResumeKeywordsHub,
+  "/free-resume-builder-no-sign-up": FreeResumeBuilderNoSignUp,
+  "/free-cv-builder-no-sign-up": FreeCVBuilder,
+};
+export const preloadRoute = async (path: string) => PRERENDERED_ROUTES[path]?.preload();
 
 // Create TanStack Query client
 const queryClient = new QueryClient({
@@ -896,9 +908,11 @@ function AppWithProviders() {
           <AppContent />
           <AppToaster />
         </EditorProvider>
-        <Suspense fallback={null}>
-          <ReactQueryDevtools initialIsOpen={false} />
-        </Suspense>
+        {import.meta.env.DEV && (
+          <Suspense fallback={null}>
+            <ReactQueryDevtools initialIsOpen={false} />
+          </Suspense>
+        )}
       </QueryClientProvider>
     </ConversionProvider>
   );
