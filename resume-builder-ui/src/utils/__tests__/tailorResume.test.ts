@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { applyEdits, collectItems, newKeywords } from '../tailorResume';
-import type { Section } from '../../types';
+import type { ExperienceSection, Section } from '../../types';
 
 const sections: Section[] = [
   { name: 'Summary', type: 'text', content: 'Support agent who likes hard tickets.' },
@@ -32,8 +32,8 @@ describe('collectItems', () => {
   });
 
   it('never includes employers or schools, even from legacy untyped sections', () => {
-    const legacy = sections.map(({ type: _type, ...rest }) =>
-      rest.name === 'Experience' || rest.name === 'Education' ? rest : sections.find((s) => s.name === rest.name)!
+    const legacy = sections.map((s) =>
+      s.name === 'Experience' || s.name === 'Education' ? { name: s.name, content: s.content } : s
     ) as Section[];
     for (const input of [sections, legacy]) {
       const sent = JSON.stringify(collectItems(input));
@@ -69,7 +69,7 @@ describe('applyEdits', () => {
   it('changes only the addressed strings and leaves the input alone', () => {
     const before = structuredClone(sections);
     const expected = structuredClone(sections);
-    (expected[1].content as any)[0].description[0] = 'Resolved tickets';
+    (expected[1] as ExperienceSection).content[0].description[0] = 'Resolved tickets';
     expected[7].content = 'Organised the weekend food bank rota';
 
     const result = applyEdits(sections, [
