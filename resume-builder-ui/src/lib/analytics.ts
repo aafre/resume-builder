@@ -234,11 +234,6 @@ export function trackWordDownloaded(props: { template_id: string }): void {
   run((ph) => ph.capture('word_downloaded', props));
 }
 
-/** Counts only: neither the job text nor the keywords leave the browser. */
-export function trackKeywordMatch(props: { keywords: number; matched: number }): void {
-  run((ph) => ph.capture('keyword_match_viewed', props));
-}
-
 // ─── Resume review and job match ─────────────────────────────────────
 // Counts and codes only: never resume or job text.
 
@@ -257,9 +252,8 @@ export function trackTailorCompleted(props: {
 }
 
 export function trackTailorApplied(props: {
-  accepted: number;
-  offered: number;
-  target: 'copy' | 'current';
+  kind: 'rewrite' | 'fix' | 'lead' | 'gap';
+  count: number;
 }): void {
   run((ph) => ph.capture('tailor_applied', props));
 }

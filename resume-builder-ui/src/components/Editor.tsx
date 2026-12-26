@@ -4,6 +4,7 @@ import { toast } from "react-hot-toast";
 import { useIconRegistry } from "../hooks/useIconRegistry";
 import { usePreview } from "../hooks/usePreview";
 import { useAuth } from "../contexts/AuthContext";
+import { ResumeCoachProvider } from "../hooks/useResumeCoach";
 import { useConversion } from "../contexts/ConversionContext";
 import { processSectionsForExport } from "../services/yamlService";
 import usePreferencePersistence from "../hooks/usePreferencePersistence";
@@ -28,7 +29,6 @@ import { extractReferencedIconFilenames } from "../utils/iconExtractor";
 // Lazy-loaded error components
 const NotFound = lazy(() => import("./NotFound"));
 const ErrorPage = lazy(() => import("./ErrorPage"));
-const KeywordMatchModal = lazy(() => import("./KeywordMatchModal"));
 
 // Suspense fallback for the lazy error/404 chunks. No glass: this is a static
 // in-flow panel, not something overlaying content (DESIGN.md, Glass Restraint).
@@ -124,8 +124,7 @@ const Editor: React.FC = () => {
   } = editorState;
 
   const [showTemplatePicker, setShowTemplatePicker] = useState(false);
-  const [showKeywordMatch, setShowKeywordMatch] = useState(false);
-  const [jobText, setJobText] = useState("");
+  const [jobOpen, setJobOpen] = useState(false);
 
   // Central icon registry for all uploaded icons
   const iconRegistry = useIconRegistry();
@@ -385,6 +384,7 @@ const Editor: React.FC = () => {
 
   // ===== Main Render =====
   return (
+    <ResumeCoachProvider sections={sections} setSections={setSections}>
     <div className="min-h-screen bg-chalk">
       {/* Editor Content - Main content area */}
       <EditorContent
@@ -396,7 +396,12 @@ const Editor: React.FC = () => {
         templateId={templateId}
         iconRegistry={iconRegistry}
         onChangeTemplate={() => setShowTemplatePicker(true)}
-        onMatchJob={() => setShowKeywordMatch(true)}
+        onMatchJob={() => {
+          setJobOpen(true);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+        jobOpen={jobOpen}
+        onJobOpenChange={setJobOpen}
         isAnonymous={isAnonymous}
         isAuthenticated={isAuthenticated}
         contactForm={{
@@ -540,18 +545,6 @@ const Editor: React.FC = () => {
         />
       )}
 
-      {showKeywordMatch && (
-        <Suspense fallback={null}>
-          <KeywordMatchModal
-            onClose={() => setShowKeywordMatch(false)}
-            contactInfo={contactInfo}
-            sections={sections}
-            jobText={jobText}
-            onJobTextChange={setJobText}
-          />
-        </Suspense>
-      )}
-
       {/* Editor Header - Status indicators and idle tooltip */}
       <EditorHeader
         showIdleTooltip={tourFlow.showIdleTooltip}
@@ -563,6 +556,7 @@ const Editor: React.FC = () => {
         sections={sections}
       />
     </div>
+    </ResumeCoachProvider>
   );
 };
 

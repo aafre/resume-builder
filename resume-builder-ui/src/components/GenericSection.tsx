@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useId } from "react";
 import { SectionHeader } from "./SectionHeader";
+import { useResumeCoach } from "../hooks/useResumeCoach";
 import { MarkdownHint } from "./MarkdownLinkPreview";
 import { RichTextInput } from "./RichTextInput";
 import { RichTextArea } from "./RichTextArea";
+import CoachLine from "./editor/CoachLine";
 import ItemDndContext from "./ItemDndContext";
 import SortableItem from "./SortableItem";
 import { GhostButton } from "./shared/GhostButton";
@@ -96,6 +98,12 @@ const GenericSection: React.FC<GenericSectionProps> = ({
     return () => window.removeEventListener('resize', handleResize);
   }, [isCollapsed]);
 
+  // A review opens the section, so what it found can be seen
+  const reviewRun = useResumeCoach()?.run ?? 0;
+  useEffect(() => {
+    if (reviewRun) setIsCollapsed(false);
+  }, [reviewRun]);
+
   const handleToggleCollapse = () => {
     setIsCollapsed(!isCollapsed);
   };
@@ -166,13 +174,15 @@ const GenericSection: React.FC<GenericSectionProps> = ({
           {section.type === "text" && (
             <>
             <MarkdownHint className="mb-edit-field" />
-            <RichTextArea
-              value={section.content || ""}
-              onChange={(value) => handleContentChange(value)}
-              placeholder="Two or three sentences: what you do, how long you have done it, and what you are looking for next."
-              className="w-full border border-gray-300 rounded-lg p-2 focus-within:ring-2 focus-within:ring-accent-text focus-within:border-accent transition-all duration-200"
-              rows={4}
-            />
+            <CoachLine text={typeof section.content === "string" ? section.content : ""}>
+              <RichTextArea
+                value={section.content || ""}
+                onChange={(value) => handleContentChange(value)}
+                placeholder="Two or three sentences: what you do, how long you have done it, and what you are looking for next."
+                className="w-full border border-gray-300 rounded-lg p-2 focus-within:ring-2 focus-within:ring-accent-text focus-within:border-accent transition-all duration-200"
+                rows={4}
+              />
+            </CoachLine>
           </>
         )}
         {/* Bulleted List - Keep original full-width layout */}
@@ -200,12 +210,14 @@ const GenericSection: React.FC<GenericSectionProps> = ({
                         <div className="mb-edit-group">
                           <div className="flex items-center gap-2">
                             <div className="flex-1">
-                              <RichTextInput
-                                value={item}
-                                onChange={(value) => handleContentChange(value, index)}
-                                placeholder="Add item..."
-                                className="w-full border border-gray-300 rounded-lg p-2 focus-within:ring-2 focus-within:ring-accent-text focus-within:border-accent transition-all duration-200"
-                              />
+                              <CoachLine text={item}>
+                                <RichTextInput
+                                  value={item}
+                                  onChange={(value) => handleContentChange(value, index)}
+                                  placeholder="Add item..."
+                                  className="w-full border border-gray-300 rounded-lg p-2 focus-within:ring-2 focus-within:ring-accent-text focus-within:border-accent transition-all duration-200"
+                                />
+                              </CoachLine>
                             </div>
                             <button
                               type="button"

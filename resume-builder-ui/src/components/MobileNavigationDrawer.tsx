@@ -340,7 +340,7 @@ const MobileNavigationDrawer: React.FC<MobileNavigationDrawerProps> = ({
                     <TextSearch size={16} className="text-ink/60 shrink-0" aria-hidden="true" />
                     <span className="flex flex-col items-start">
                       <span className="text-[13px]">Match to a Job</span>
-                      <span className="text-[11px] leading-tight text-ink/60">Find missing keywords</span>
+                      <span className="text-[11px] leading-tight text-ink/60">See what it asks for</span>
                     </span>
                   </button>
                 )}

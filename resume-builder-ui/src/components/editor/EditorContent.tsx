@@ -28,6 +28,7 @@ import { DragLevel } from '../../hooks/editor/useUnifiedDragDrop';
 import ContactInfoSection from '../ContactInfoSection';
 import FormattingHelp from '../FormattingHelp';
 import ReviewAsk from '../ReviewAsk';
+import ReviewBar from './ReviewBar';
 import SectionRenderer from './SectionRenderer';
 import MobileActionBar from '../MobileActionBar';
 import MobileNavigationDrawer from '../MobileNavigationDrawer';
@@ -186,6 +187,8 @@ export interface EditorContentProps {
   iconRegistry: EditorContentIconRegistry;
   onChangeTemplate?: () => void;
   onMatchJob?: () => void;
+  jobOpen: boolean;
+  onJobOpenChange: (open: boolean) => void;
 
   // Auth state
   isAnonymous: boolean;
@@ -248,6 +251,8 @@ export const EditorContent: React.FC<EditorContentProps> = ({
   iconRegistry,
   onChangeTemplate,
   onMatchJob,
+  jobOpen,
+  onJobOpenChange,
   isAnonymous,
   isAuthenticated,
   contactForm,
@@ -371,6 +376,8 @@ export const EditorContent: React.FC<EditorContentProps> = ({
       )}
 
       <ReviewAsk page="editor" />
+
+      <ReviewBar sections={sections} jobOpen={jobOpen} onJobOpenChange={onJobOpenChange} />
 
       {/* Contact Information Section — the one .section-card with no drag grip
           beneath it, so it carries the section step itself rather than

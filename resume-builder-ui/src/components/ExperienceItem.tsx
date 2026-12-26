@@ -3,6 +3,7 @@ import { MdAdd, MdDelete } from 'react-icons/md';
 import { X } from 'lucide-react';
 import { RichTextInput } from './RichTextInput';
 import { MarkdownHint } from './MarkdownLinkPreview';
+import CoachLine from './editor/CoachLine';
 import IconManager from './IconManager';
 import ItemDndContext from './ItemDndContext';
 import SortableItem from './SortableItem';
@@ -193,12 +194,14 @@ const ExperienceItem: React.FC<ExperienceItemProps> = React.memo(({
                       <SortableItem key={descItemIds[descIndex]} id={descItemIds[descIndex]}>
                         <div className="flex items-start gap-3">
                           <div className="flex-1">
-                            <RichTextInput
-                              value={desc}
-                              onChange={(value) => handleDescUpdate(descIndex, value)}
-                              placeholder="Describe your responsibilities, achievements, or key projects..."
-                              className="w-full border border-gray-300 rounded-lg p-3 focus-within:ring-2 focus-within:ring-accent-text focus-within:border-accent transition-all duration-200"
-                            />
+                            <CoachLine text={desc}>
+                              <RichTextInput
+                                value={desc}
+                                onChange={(value) => handleDescUpdate(descIndex, value)}
+                                placeholder="Describe your responsibilities, achievements, or key projects..."
+                                className="w-full border border-gray-300 rounded-lg p-3 focus-within:ring-2 focus-within:ring-accent-text focus-within:border-accent transition-all duration-200"
+                              />
+                            </CoachLine>
                           </div>
                           {/* The most-pressed destructive control in the editor,
                               one per bullet. Was a bare ✕ glyph at 29x40, red at

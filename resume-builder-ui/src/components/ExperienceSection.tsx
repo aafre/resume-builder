@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { SectionHeader } from "./SectionHeader";
+import { useResumeCoach } from "../hooks/useResumeCoach";
 import ItemDndContext from "./ItemDndContext";
 import SortableItem from "./SortableItem";
 import { GhostButton } from "./shared/GhostButton";
@@ -65,6 +66,12 @@ const ExperienceSection: React.FC<ExperienceSectionProps> = ({
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, [isCollapsed]);
+
+  // A review opens the section, so what it found can be seen
+  const reviewRun = useResumeCoach()?.run ?? 0;
+  useEffect(() => {
+    if (reviewRun) setIsCollapsed(false);
+  }, [reviewRun]);
 
   const handleToggleCollapse = () => {
     setIsCollapsed(!isCollapsed);
