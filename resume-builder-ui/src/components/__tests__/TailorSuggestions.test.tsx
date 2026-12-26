@@ -91,7 +91,8 @@ describe('tailor suggestions', () => {
     await suggest();
 
     expect(boxes().map((box) => box.checked)).toEqual([true, false]);
-    expect(screen.getByText(/This adds terraform, which your resume did not mention/)).toBeInTheDocument();
+    // Read out with the box itself, not only shown near it
+    expect(boxes()[1]).toHaveAccessibleDescription(/This adds terraform, which your resume did not mention/);
     expect(screen.getByText('Looked after servers')).toBeInTheDocument();
     expect(screen.getByText('Maintained servers')).toBeInTheDocument();
   });

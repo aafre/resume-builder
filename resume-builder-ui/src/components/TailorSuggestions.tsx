@@ -221,7 +221,7 @@ export default function TailorSuggestions({
                   {plain(s.text)}
                 </p>
                 {s.added.length > 0 && (
-                  <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                  <p id={`${hintId}-${s.id}-why`} className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
                     This adds {s.added.join(', ')}, which your resume did not mention. Tick it only if it is true.
                   </p>
                 )}
@@ -230,7 +230,7 @@ export default function TailorSuggestions({
                     type="checkbox"
                     checked={s.accepted}
                     onChange={() => toggle(s.id)}
-                    aria-describedby={`${hintId}-${s.id}`}
+                    aria-describedby={`${hintId}-${s.id} ${hintId}-${s.id}-why`}
                     className="h-5 w-5 accent-accent-text focus-visible:ring-2 focus-visible:ring-accent-text"
                   />
                   Use this wording
