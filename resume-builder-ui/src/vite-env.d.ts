@@ -19,8 +19,6 @@ interface ImportMeta {
 }
 
 interface Window {
-  /** Trustpilot widget global, injected on-demand by utils/trustpilot.ts */
-  Trustpilot?: { loadFromElement: (node: HTMLElement) => void };
   /** Cloudflare Turnstile global, injected on-demand by utils/turnstile.ts */
   turnstile?: {
     render: (container: HTMLElement, options: Record<string, unknown>) => string;

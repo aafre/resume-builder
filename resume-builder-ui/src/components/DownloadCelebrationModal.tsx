@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, useCallback, useId } from "react";
+import { useEffect, useRef, useState, useId } from "react";
 import ModalShell from "./shared/ModalShell";
 import FeedbackQuestion from "./FeedbackQuestion";
+import ReviewAsk from "./ReviewAsk";
 import { ChevronDown, ClipboardCheck, ExternalLink, ShieldAlert } from "lucide-react";
 import { affiliateConfig } from "../config/affiliate";
 import { useJobsAvailable } from "../hooks/useJobsAvailable";
@@ -9,7 +10,6 @@ import { extractJobSearchParams, JobSearchParams } from "../utils/resumeDataExtr
 import { searchJobs, AdzunaJob } from "../services/jobs";
 import JobCard, { StaleLabel, reportJobStatus, useJobImpression } from "./jobs/JobCard";
 import { getSalaryFloor } from "../utils/salaryFloor";
-import { ensureTrustpilotLoaded } from "../utils/trustpilot";
 
 interface DownloadCelebrationModalProps {
   isOpen: boolean;
@@ -80,16 +80,6 @@ const DownloadCelebrationModal: React.FC<DownloadCelebrationModalProps> = ({
       .finally(() => setJobsLoading(false));
   }, [isOpen, jobsAvailable]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Ref callback to initialize the TrustBox widget when mounted.
-  // The Trustpilot bootstrap script is loaded on-demand here (not globally in
-  // index.html) so it never burdens the landing page or other routes.
-  const trustboxRef = useCallback((node: HTMLDivElement | null) => {
-    if (!node) return;
-    ensureTrustpilotLoaded().then(() => {
-      if (window.Trustpilot) window.Trustpilot.loadFromElement(node);
-    });
-  }, []);
-
   if (!isOpen) return null;
 
   const hasResumeReview = affiliateConfig.resumeReview.enabled && !!affiliateConfig.resumeReview.url;
@@ -158,36 +148,9 @@ const DownloadCelebrationModal: React.FC<DownloadCelebrationModalProps> = ({
           </div>
 
           {/* Trustpilot Review Prompt — directly under the headline, at the
-              "we didn't paywall you" moment, so it never scrolls out of view */}
+              download moment, so it never scrolls out of view */}
           <div className="animate-dcm-content-fade-up" style={{ animationDelay: '150ms' }}>
-            <div className="animate-dcm-review-ring bg-accent/[0.04] border border-accent/10 rounded-xl p-4 mb-6 text-center">
-              <p className="text-sm font-semibold text-ink mb-1">
-                Did we save you from a paywall?
-              </p>
-              <p className="text-xs text-ink/60 mb-3">
-                Most &ldquo;free&rdquo; resume builders charge you at the last step. We didn&apos;t.
-                Help other job seekers find us — leave a quick review on Trustpilot.
-              </p>
-              {/* TrustBox Review Collector widget */}
-              <div
-                ref={trustboxRef}
-                className="trustpilot-widget"
-                data-locale="en-US"
-                data-template-id="56278e9abfbbba0bdcd568bc"
-                data-businessunit-id="6991965ec479215d80d8e4b7"
-                data-style-height="52px"
-                data-style-width="100%"
-                data-token="71af434a-ffb1-44a9-b616-8f3320d34897"
-              >
-                <a
-                  href="https://www.trustpilot.com/review/easyfreeresume.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Trustpilot
-                </a>
-              </div>
-            </div>
+            <ReviewAsk page="download_modal" />
           </div>
 
           {/* Anonymous-only: Warning + Sign-up CTA */}

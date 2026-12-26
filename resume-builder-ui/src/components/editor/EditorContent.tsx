@@ -27,6 +27,7 @@ import { UnifiedDndContext, UnifiedDndContextValue, DraggedItemInfo } from '../.
 import { DragLevel } from '../../hooks/editor/useUnifiedDragDrop';
 import ContactInfoSection from '../ContactInfoSection';
 import FormattingHelp from '../FormattingHelp';
+import ReviewAsk from '../ReviewAsk';
 import SectionRenderer from './SectionRenderer';
 import MobileActionBar from '../MobileActionBar';
 import MobileNavigationDrawer from '../MobileNavigationDrawer';
@@ -351,6 +352,8 @@ export const EditorContent: React.FC<EditorContentProps> = ({
           </button>
         </section>
       )}
+
+      <ReviewAsk page="editor" />
 
       {/* Contact Information Section — the one .section-card with no drag grip
           beneath it, so it carries the section step itself rather than

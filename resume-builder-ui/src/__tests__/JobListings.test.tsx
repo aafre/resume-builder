@@ -35,7 +35,6 @@ vi.mock('../config/affiliate', () => ({
 let jobsAvailable: boolean | null = true;
 vi.mock('../hooks/useJobsAvailable', () => ({ useJobsAvailable: () => jobsAvailable }));
 
-vi.mock('../utils/trustpilot', () => ({ ensureTrustpilotLoaded: () => new Promise(() => {}) }));
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ session: null }) }));
 vi.mock('../hooks/useResumeParser', () => ({
   useResumeParser: () => ({ parseResume: vi.fn(), parsing: false, progress: 0, progressMessage: '' }),
@@ -225,7 +224,7 @@ it('post-download review ask sits above the job list', async () => {
   renderModal();
 
   const firstJob = await screen.findByText('Staff Nurse 1');
-  const review = screen.getByText('Did we save you from a paywall?');
+  const review = screen.getByText('How was EasyFreeResume?');
   expect(review.compareDocumentPosition(firstJob) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
