@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.36.1] - 2026-12-26
+
+### 🐛 Bug Fixes
+
+- **ads:** Show the ad frame only when an ad fills
+- **privacy:** Disclose AdSense cookies and ad choices
+
 ## [3.36.0] - 2026-12-26
 
 ### 🚀 Features
