@@ -11,6 +11,7 @@ const reply = (status: number, body: unknown) =>
 const sentBody = () => JSON.parse(fetchMock.mock.calls[0][1].body);
 
 const items = [{ id: '0', text: 'Answered tickets', context: 'Duties' }];
+const none = { items: [], fixes: [], leads: [] };
 const review = () => requestReview({ items, accessToken: 'session-token' });
 const match = () => requestJobMatch({ job: 'Support agent wanted.', items, accessToken: 'session-token' });
 
@@ -22,12 +23,12 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('requestReview', () => {
   it('posts the items with the session and bot-check tokens, answers and terms capped', async () => {
-    reply(200, { success: true, items: [] });
+    reply(200, { success: true, ...none });
     const answered = { id: '1', text: '', answer: 'a'.repeat(400), term: 't'.repeat(80) };
 
     await expect(
       requestReview({ items: [...items, answered], accessToken: 'session-token' })
-    ).resolves.toEqual([]);
+    ).resolves.toEqual(none);
 
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toContain('/functions/v1/tailor-resume');
@@ -39,15 +40,57 @@ describe('requestReview', () => {
     });
   });
 
+  it('sends the job, samples, roles and whether a job is current, capped', async () => {
+    reply(200, { success: true, ...none });
+    const line = { ...items[0], current: true, role: 'r'.repeat(200) };
+
+    await requestReview({
+      items: [line],
+      job: `  ${'j'.repeat(9000)}  `,
+      samples: ['s'.repeat(700), 'b', 'c', 'd'],
+      accessToken: 'session-token',
+    });
+
+    expect(sentBody()).toEqual({
+      task: 'review',
+      job: 'j'.repeat(8000),
+      samples: ['s'.repeat(600), 'b', 'c'],
+      items: [{ ...line, role: 'r'.repeat(120) }],
+      turnstile_token: 'bot-token',
+    });
+  });
+
+  it('leaves a blank job out', async () => {
+    reply(200, { success: true, ...none });
+
+    await requestReview({ items, job: '   ', accessToken: 'session-token' });
+
+    expect(sentBody()).not.toHaveProperty('job');
+  });
+
+  it('returns only well-formed fixes and leads for items that were sent', async () => {
+    const fix = { id: '0', kind: 'typo', text: 'Answered tickets daily' };
+    const lead = { line: '0', why: 'Shows volume' };
+    reply(200, {
+      success: true,
+      items: [],
+      fixes: [fix, { ...fix, id: '5' }, { ...fix, kind: 'style' }, { ...fix, text: '' }, null],
+      leads: [lead, { ...lead, line: '5' }, { line: '0' }, null],
+    });
+
+    await expect(review()).resolves.toEqual({ items: [], fixes: [fix], leads: [lead] });
+  });
+
   it('returns only well-formed suggestions for items that were sent', async () => {
     const rewrite = { id: '0', verdict: 'rewrite', why: '', question: null, text: 'Resolved tickets' };
     const ask = { id: '0', verdict: 'ask', why: '', question: 'How many?', text: null };
     reply(200, {
       success: true,
+      ...none,
       items: [rewrite, { ...rewrite, id: '5' }, { ...rewrite, text: ' ' }, { ...ask, question: null }, ask, null],
     });
 
-    await expect(review()).resolves.toEqual([rewrite, ask]);
+    await expect(review()).resolves.toEqual({ ...none, items: [rewrite, ask] });
     expect(analytics.trackTailorCompleted).toHaveBeenCalledWith(
       expect.objectContaining({ task: 'review', results: 2, success: true })
     );

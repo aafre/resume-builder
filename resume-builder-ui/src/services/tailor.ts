@@ -15,8 +15,11 @@ export class TailorError extends Error {
   }
 }
 
-/** `answer` is what the person said when asked; `term` is the job's wording for it. */
-export type ReviewItem = TailorItem & { answer?: string; term?: string };
+/**
+ * `role` groups the lines of one job and `current` says they still do it. `answer` is what the
+ * person said when asked about a line; `term` is the job's wording for it.
+ */
+export type ReviewItem = TailorItem & { current?: boolean; role?: string; answer?: string; term?: string };
 
 /** A line with no suggestion is a strong one. */
 export interface Suggestion {
@@ -26,6 +29,27 @@ export interface Suggestion {
   question: string | null;
   /** Always set for a rewrite; for an ask, a tighter line or null. */
   text: string | null;
+}
+
+const FIX_KINDS = ['typo', 'tense', 'person', 'spelling', 'name'] as const;
+
+/** A corrected slip, holding the whole line. */
+export interface Fix {
+  id: string;
+  kind: (typeof FIX_KINDS)[number];
+  text: string;
+}
+
+export interface Lead {
+  /** Id of the line to move to the top of its job. */
+  line: string;
+  why: string;
+}
+
+export interface Review {
+  items: Suggestion[];
+  fixes: Fix[];
+  leads: Lead[];
 }
 
 export interface Requirement {
@@ -45,13 +69,12 @@ interface Session {
 
 const filled = (value: unknown) => typeof value === 'string' && !!value.trim();
 
-/** Resolves with the usable entries of the reply's `field`. Rejects with a `TailorError`. */
+/** Resolves with the usable entries of each list named in `usable`. Rejects with a `TailorError`. */
 async function post<T>(
-  body: { task: 'review' | 'job'; job?: string; items: ReviewItem[] },
-  field: 'items' | 'requirements',
-  usable: (entry: T) => boolean,
+  body: { task: 'review' | 'job'; job?: string; samples?: string[]; items: ReviewItem[] },
+  usable: { [K in keyof T]: T[K] extends (infer E)[] ? (entry: E) => boolean : never },
   { accessToken, onChallenge }: Session
-): Promise<T[]> {
+): Promise<T> {
   const { task, items } = body;
   const turnstileToken = await getTurnstileToken(onChallenge);
   trackTailorRequested({ task, items: items.length });
@@ -71,11 +94,12 @@ async function post<T>(
     // Offline, or a gateway page instead of JSON: handled as a failure below.
   }
 
-  const list = data?.[field];
-  if (data?.success === true && Array.isArray(list)) {
-    const results = (list as T[]).filter(usable);
-    trackTailorCompleted({ task, results: results.length, success: true, duration_ms: Date.now() - started });
-    return results;
+  const fields = Object.entries(usable) as [string, (entry: unknown) => boolean][];
+  if (data?.success === true && fields.every(([name]) => Array.isArray(data?.[name]))) {
+    const lists = fields.map(([name, keep]) => [name, (data?.[name] as unknown[]).filter(keep)] as const);
+    const results = lists.reduce((total, [, list]) => total + list.length, 0);
+    trackTailorCompleted({ task, results, success: true, duration_ms: Date.now() - started });
+    return Object.fromEntries(lists) as T;
   }
 
   const code = CODES.find((c) => c === data?.code) ?? (status === 401 ? 'auth' : 'failed');
@@ -86,32 +110,50 @@ async function post<T>(
   );
 }
 
-/** Rewrites and questions for the weak lines among `items` (may be none). */
-export function requestReview({ items, ...session }: Session & { items: ReviewItem[] }): Promise<Suggestion[]> {
+/**
+ * Rewrites and questions for the weak lines, small fixes and the best first line of each job
+ * (each may be none). With an answer on any item, only the rewrites come back.
+ */
+export function requestReview({
+  items,
+  job,
+  samples,
+  ...session
+}: Session & { items: ReviewItem[]; job?: string; samples?: string[] }): Promise<Review> {
   const sent = new Set(items.map((item) => item.id));
-  return post<Suggestion>(
+  return post<Review>(
     {
       task: 'review',
-      items: items.map((item) => ({ ...item, answer: item.answer?.slice(0, 300), term: item.term?.slice(0, 60) })),
+      job: job?.trim().slice(0, 8000) || undefined,
+      samples: samples?.slice(0, 3).map((sample) => sample.slice(0, 600)),
+      items: items.map((item) => ({
+        ...item,
+        role: item.role?.slice(0, 120),
+        answer: item.answer?.slice(0, 300),
+        term: item.term?.slice(0, 60),
+      })),
     },
-    'items',
-    (s) =>
-      sent.has(s?.id) &&
-      ((s.verdict === 'rewrite' && filled(s.text)) || (s.verdict === 'ask' && filled(s.question))),
+    {
+      items: (s) =>
+        sent.has(s?.id) &&
+        ((s.verdict === 'rewrite' && filled(s.text)) || (s.verdict === 'ask' && filled(s.question))),
+      fixes: (f) => sent.has(f?.id) && FIX_KINDS.includes(f.kind) && filled(f.text),
+      leads: (l) => sent.has(l?.line) && typeof l.why === 'string',
+    },
     session
   );
 }
 
 /** What the job asks for, and whether `items` show it. */
-export function requestJobMatch({
+export async function requestJobMatch({
   job,
   items,
   ...session
 }: Session & { job: string; items: TailorItem[] }): Promise<Requirement[]> {
-  return post<Requirement>(
+  const { requirements } = await post<{ requirements: Requirement[] }>(
     { task: 'job', job: job.trim().slice(0, 8000), items },
-    'requirements',
-    (r) => filled(r?.term) && ['shown', 'partly', 'missing'].includes(r.status),
+    { requirements: (r) => filled(r?.term) && ['shown', 'partly', 'missing'].includes(r.status) },
     session
   );
+  return requirements;
 }
