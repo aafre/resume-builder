@@ -220,8 +220,9 @@ export function cleanReview(raw: unknown[], items: TailorItem[]): Suggestion[] {
       kept.push({ ...base, verdict, question: null, text: rewrite });
     } else if (verdict === 'ask' && !item.answer) {
       const ask = trimmed(question);
-      // A digit in a question suggests a figure to the person.
-      if (ask && !/\p{Nd}/u.test(ask)) kept.push({ ...base, verdict, question: ask, text: rewrite });
+      // A figure the line does not have would put words in the person's mouth.
+      const own = numbers(item.text);
+      if (ask && numbers(ask).every((n) => own.includes(n))) kept.push({ ...base, verdict, question: ask, text: rewrite });
     }
   }
   return kept;
@@ -287,14 +288,27 @@ function sameWord(a: string, b: string): boolean {
   return edits <= 1 || (edits === 2 && short.length > 2);
 }
 
-/** Whether every word `after` brings in is a corrected form of one it took out. Words may go. */
+// The only words a fix may add or take out whole.
+const SMALL = new Set(
+  'a an the of to in on at for from by with and is are was were has have had i my me we our us'.split(' ')
+);
+const NEGATION = /\b(?:not?|never|nor|without|cannot|\w+n['’]?t)\b/gi;
+
+/** Whether `after` only corrects words: each new one is a form of an old one, or a small word. */
 function onlySlips(before: string, after: string): boolean {
   // Apostrophes go first, so "teams" to "team's" is not two new words.
   const list = (text: string) => words(text.replace(/(?<=\p{L})['’](?=\p{L})/gu, '')).map((w) => w.word);
   const spare = list(before);
   const take = (at: number) => at >= 0 && spare.splice(at, 1).length > 0;
+  const small = (word: string) => SMALL.has(word.toLowerCase());
+  const kept = new Set(list(after).map((word) => word.toLowerCase()));
   const added = list(after).filter((word) => !take(spare.indexOf(word)));
-  return added.every((word) => take(spare.findIndex((old) => sameWord(old, word))));
+  return (
+    (before.match(NEGATION)?.length ?? 0) === (after.match(NEGATION)?.length ?? 0) &&
+    added.every((word) => take(spare.findIndex((old) => sameWord(old, word))) || small(word)) &&
+    // What is left was taken out: small words and doubled ones only
+    spare.every((word) => small(word) || kept.has(word.toLowerCase()))
+  );
 }
 
 /** "I manage" becomes "Manage": a new first word keeps the old line's capital. */
@@ -306,9 +320,9 @@ function keepCapital(before: string, after: string): string {
 /**
  * The model's proofreading, keeping only corrections. A rewritten line needs none.
  *
- * ponytail: spelling distance, not grammar. It over-drops an added small word ("the"),
- * "is" for "are", "taught" for "teach" and two words joined into one. It lets through a
- * short word swapped for another one letter away, dropped words and a new word order.
+ * ponytail: spelling distance, not grammar. It over-drops "taught" for "teach" and two
+ * words joined into one. It lets through a short word swapped for another one letter away
+ * and a new word order. Small words and negations are English only.
  */
 export function cleanFixes(raw: unknown[], items: TailorItem[], suggestions: Suggestion[]): Fix[] {
   const unseen = new Map(items.map((i) => [i.id, i]));

@@ -230,6 +230,11 @@ describe('cleanReview', () => {
     expect(cleanReview([entry], [item(WORDY)])).toEqual([]);
   });
 
+  it('keeps a question that quotes the figure already in the line', () => {
+    const lines = [item('Looked after 45 customers')];
+    expect(cleanReview([ask('What did the 45 customers rely on you for?')], lines)).toHaveLength(1);
+  });
+
   it('does not ask again about an answered line', () => {
     expect(cleanReview([ask('What changed?')], [item(WORDY, { answer: 'fewer late releases' })])).toEqual([]);
   });
@@ -304,6 +309,9 @@ describe('cleanFixes', () => {
     ['an apostrophe', 'Keep the teams rota', "Keep the team's rota"],
     ['the case of a tool', 'Built trackers in excel', 'Built trackers in Excel'],
     ['a lowercase opening word', 'javascript apps built', 'JavaScript apps built'],
+    ['missing small words', 'Wrote report for board', 'Wrote the report for the board'],
+    ['agreement', 'Results is shared weekly', 'Results are shared weekly'],
+    ['a swapped small word beside a typo', 'My team recieved an award', 'The team received an award'],
     ['a tool that opens the line', 'Ios apps shipped', 'iOS apps shipped'],
   ])('keeps %s', (_, original, text) => {
     expect(fixed(original, text)).toBe(text);
@@ -315,7 +323,10 @@ describe('cleanFixes', () => {
 
   it.each([
     ['another word', 'Ran the depot', 'Managed the depot'],
-    ['added words', 'Wrote report for board', 'Wrote the report for the board'],
+    ['a lost "not"', 'Did not miss a deadline', 'Did miss a deadline'],
+    ['"with" for "without"', 'Ran shifts without cover', 'Ran shifts with cover'],
+    ['a lost fact', 'Planned routes for 22 electric vans', 'Planned routes for 22 vans'],
+    ['an added fact', 'Wrote reports', 'Wrote weekly reports'],
     ['a changed number', 'Led 5 people', 'Led 6 people'],
     ['numbers in another order', 'Cut errors from 9 to 3', 'Cut errors from 3 to 9'],
     ['another currency', 'Saved £300 a year', 'Saved $300 a year'],
