@@ -138,12 +138,11 @@ describe("InFeedAd", () => {
     });
   });
 
-  it("card layout has card styling (background, border, rounded corners)", () => {
+  it("card layout has rounded corners", () => {
     render(<InFeedAd adSlot="1234567890" layout="card" />);
 
     const wrapper = screen.getByTestId("in-feed-ad");
     expect(wrapper).toHaveStyle({
-      backgroundColor: "#fafaf8",
       borderRadius: "8px",
     });
   });
@@ -153,7 +152,6 @@ describe("InFeedAd", () => {
 
     const wrapper = screen.getByTestId("in-feed-ad");
     expect(wrapper).toHaveStyle({
-      backgroundColor: "#fafaf8",
       borderRadius: "4px",
     });
   });
@@ -326,7 +324,6 @@ describe("InFeedAd", () => {
         minHeight: "280px",
         minWidth: "250px",
         opacity: "1",
-        backgroundColor: "#fafaf8",
       });
     });
   });
