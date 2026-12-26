@@ -1,7 +1,7 @@
 /**
  * Translate Job Title Edge Function
  * Converts niche/unusual job titles into standard, commonly-advertised equivalents
- * using OpenAI gpt-4o-mini.
+ * using OpenAI gpt-6-luna.
  *
  * Called by the Python backend (server-to-server) as Tier 3 fallback
  * when keyword-based job search returns too few results.
@@ -62,7 +62,7 @@ serve(async (req: Request) => {
     const openai = new OpenAI({ apiKey });
 
     const completion = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
+      model: 'gpt-6-luna',
       messages: [
         {
           role: 'system',
@@ -76,9 +76,10 @@ serve(async (req: Request) => {
           content: `Convert this job title into 3 standard, commonly advertised job titles: "${title.trim()}"`,
         },
       ],
-      max_tokens: 60,
+      max_completion_tokens: 60,
+      reasoning_effort: 'none', // default is medium, which would use up the token limit
       temperature: 0,
-    });
+    } as any); // the pinned SDK's types predate these two fields
 
     const raw = completion.choices[0]?.message?.content?.trim() || '';
     const terms = raw
