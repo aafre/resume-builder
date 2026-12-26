@@ -119,4 +119,5 @@ def test_modern_keeps_urls_with_entity_like_params(render_modern):
 @pytest.mark.parametrize("module", [app, resume_generator_latex])
 def test_classic_keeps_urls_with_entity_like_params(module):
     prepared = module._prepare_latex_data(resume_data(URL))
-    assert prepared["sections"][0]["content"] == r"https://example.com/?a=1\&notified=true\&copy=2"
+    printed = prepared["sections"][0]["content"].replace(r"\allowbreak{}", "")
+    assert printed == r"https://example.com/?a=1\&notified=true\&copy=2"

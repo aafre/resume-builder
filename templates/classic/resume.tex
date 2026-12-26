@@ -7,11 +7,19 @@
     top=0.75in,
     bottom=0.75in,
     headheight=0pt,
-    footskip=0pt
+    footskip=\BLOCK{if contact_info.show_page_numbers is sameas true}0.4in\BLOCK{else}0pt\BLOCK{endif}
+
 ]{geometry}
+% Page numbers are opt-in: contact_info.show_page_numbers
+\BLOCK{if contact_info.show_page_numbers is not sameas true}
+\pagestyle{empty}
+\BLOCK{endif}
 
 \usepackage{fontspec}
 \defaultfontfeatures{Ligatures=TeX}
+
+% Let tight lines stretch rather than run into the margin (long tokens, URLs)
+\setlength{\emergencystretch}{3em}
 
 \usepackage{ragged2e}
 \usepackage{titlesec}
@@ -37,6 +45,10 @@
 \usepackage[normalem]{ulem}  % For strikethrough support (normalem prevents underlining emphasis)
 
 \usepackage{fontawesome5}
+\usepackage{accsupp}
+% Icons draw glyphs but extract as nothing, so ATS text parsing sees only the contact text
+\newcommand{\ricon}[1]{\leavevmode\BeginAccSupp{ActualText={}}#1\EndAccSupp{}}
+\newcommand{\rsep}{\enspace $\cdot$ \enspace}
 
 % --- Custom Commands for Resume Elements ---
 \newcommand{\rjobtitle}[1]{%
@@ -49,23 +61,23 @@
 }
 
 \newcommand{\rbullet}[1]{%
-    \item \small{#1}
+    \item {\small #1\par}
 }
 
 \newcommand{\rinlinelists}[1]{%
-    \small{#1}\par\vspace{0.5em}
+    {\small #1\par}\vspace{0.5em}
 }
 
 \newcommand{\rhorizontalbullets}[1]{%
-    \small{#1}\par\vspace{0.5em}
+    {\small #1\par}\vspace{0.5em}
 }
 
 \newcommand{\rdynamiccolumns}[2]{%
-    \small
+    {\small
     \begin{tabular}{#1}
         #2
     \end{tabular}
-    \par\vspace{0.5em}
+    \par}\vspace{0.5em}
 }
 
 \newcommand{\reducationentry}[3]{%
@@ -76,33 +88,48 @@
 
 % --- Header ---
 \begin{center}
+    \BLOCK{if contact_info.name and contact_info.name|trim}
     \textbf{\Huge{\VAR{contact_info.name}}} \\
     \vspace{0.3em}
+    \BLOCK{endif}
+    \BLOCK{set ns = namespace(sep=false)}
     \normalsize{%
-        \faMapMarker* \enspace \VAR{contact_info.location} \enspace $\cdot$ \enspace
-        \faPhone* \enspace \VAR{contact_info.phone} \enspace $\cdot$ \enspace
-        \faEnvelope \enspace \href{mailto:\VAR{contact_info.email}}{\VAR{contact_info.email}}%
+        \BLOCK{if contact_info.location and contact_info.location|trim}%
+            \ricon{\faMapMarker*} \enspace \VAR{contact_info.location}%
+            \BLOCK{set ns.sep = true}%
+        \BLOCK{endif}%
+        \BLOCK{if contact_info.phone and contact_info.phone|trim}%
+            \BLOCK{if ns.sep}\rsep\BLOCK{endif}%
+            \ricon{\faPhone*} \enspace \VAR{contact_info.phone}%
+            \BLOCK{set ns.sep = true}%
+        \BLOCK{endif}%
+        \BLOCK{if contact_info.email and contact_info.email|trim}%
+            \BLOCK{if ns.sep}\rsep\BLOCK{endif}%
+            \ricon{\faEnvelope} \enspace \href{mailto:\VAR{contact_info.email}}{\VAR{contact_info.email}}%
+            \BLOCK{set ns.sep = true}%
+        \BLOCK{endif}%
         \BLOCK{if contact_info.social_links}%
             \BLOCK{for social_link in contact_info.social_links}%
                 \BLOCK{if social_link.url and social_link.url.strip() and social_link.platform}%
-                    \enspace $\cdot$ \enspace
-                    \BLOCK{if social_link.platform == 'linkedin'}\faLinkedin%
-                    \BLOCK{elif social_link.platform == 'github'}\faGithub%
-                    \BLOCK{elif social_link.platform == 'twitter'}\faTwitter%
-                    \BLOCK{elif social_link.platform == 'website'}\faGlobe%
-                    \BLOCK{elif social_link.platform == 'stackoverflow'}\faStackOverflow%
-                    \BLOCK{elif social_link.platform == 'medium'}\faMedium%
-                    \BLOCK{elif social_link.platform == 'youtube'}\faYoutube%
-                    \BLOCK{elif social_link.platform == 'behance'}\faBehance%
-                    \BLOCK{elif social_link.platform == 'dribbble'}\faDribbble%
-                    \BLOCK{elif social_link.platform == 'pinterest'}\faPinterest%
-                    \BLOCK{else}\faLink%
+                    \BLOCK{if ns.sep}\rsep\BLOCK{endif}%
+                    \BLOCK{set ns.sep = true}%
+                    \BLOCK{if social_link.platform == 'linkedin'}\ricon{\faLinkedin}%
+                    \BLOCK{elif social_link.platform == 'github'}\ricon{\faGithub}%
+                    \BLOCK{elif social_link.platform == 'twitter'}\ricon{\faTwitter}%
+                    \BLOCK{elif social_link.platform == 'website'}\ricon{\faGlobe}%
+                    \BLOCK{elif social_link.platform == 'stackoverflow'}\ricon{\faStackOverflow}%
+                    \BLOCK{elif social_link.platform == 'medium'}\ricon{\faMedium}%
+                    \BLOCK{elif social_link.platform == 'youtube'}\ricon{\faYoutube}%
+                    \BLOCK{elif social_link.platform == 'behance'}\ricon{\faBehance}%
+                    \BLOCK{elif social_link.platform == 'dribbble'}\ricon{\faDribbble}%
+                    \BLOCK{elif social_link.platform == 'pinterest'}\ricon{\faPinterest}%
+                    \BLOCK{else}\ricon{\faLink}%
                     \BLOCK{endif}%
                     \enspace \href{\VAR{social_link.url}}{\VAR{social_link.display_text or social_link.handle or social_link.platform}}%
                 \BLOCK{endif}%
             \BLOCK{endfor}%
         \BLOCK{elif contact_info.linkedin and contact_info.linkedin.strip()}%
-            \enspace $\cdot$ \enspace \faLinkedin \enspace \href{\VAR{contact_info.linkedin}}{\VAR{contact_info.linkedin_display or contact_info.linkedin_handle}}%
+            \BLOCK{if ns.sep}\rsep\BLOCK{endif}\ricon{\faLinkedin} \enspace \href{\VAR{contact_info.linkedin}}{\VAR{contact_info.linkedin_display or contact_info.linkedin_handle}}%
         \BLOCK{endif}%
     }
 \end{center}
@@ -118,10 +145,11 @@
             \BLOCK{set section_type = "education"}
         \BLOCK{endif}
     \BLOCK{endif}
+    \needspace{4\baselineskip}
     \section*{\VAR{section.name}}
 
     \BLOCK{if section_type == "text"}
-        \small{\VAR{section.content | markdown_links | markdown_formatting}}\vspace{0.5em}
+        {\small \VAR{section.content | markdown_links | markdown_formatting}\par}\vspace{0.5em}
 
     \BLOCK{elif section_type == "bulleted-list"}
         \BLOCK{if section.content and section.content|length > 0}
@@ -143,8 +171,8 @@
         \BLOCK{set items = section.content}
         \BLOCK{set num_cols = 4}
         \BLOCK{set items_per_row = (items|length / num_cols)|round(0, 'ceil')|int}
-        \small
         \begin{center}
+        \small
         \begin{tabular*}{\linewidth}[t]{@{\extracolsep{\fill}}*{4}{p{0.22\linewidth}}@{}}
             \BLOCK{for row in range(items_per_row)}
                 \BLOCK{set row_items = []}

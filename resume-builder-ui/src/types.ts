@@ -16,6 +16,7 @@ export interface ContactInfo {
   linkedin?: string; // Deprecated: kept for backward compatibility
   linkedin_display?: string; // Deprecated: kept for backward compatibility
   social_links?: SocialLink[]; // New: array of social media links
+  show_page_numbers?: boolean; // PDF footer page numbers; lives here so it round-trips with no schema change
 }
 
 // The overall resume template object.

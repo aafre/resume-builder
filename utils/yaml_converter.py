@@ -8,6 +8,7 @@ This allows us to store data as JSONB in the database (queryable, type-safe)
 while still supporting YAML for the PDF generation pipeline.
 """
 
+import re
 from typing import Any, Dict
 
 import yaml
@@ -114,3 +115,67 @@ def yaml_to_json_structure(yaml_string: str) -> Dict[str, Any]:
     }
 
     return json_structure
+
+
+def _is_blank(value):
+    """True for None, whitespace-only strings, and lists/dicts of only blanks.
+
+    Dict keys `icon` and `id` don't count: an entry with just an icon is empty.
+    """
+    if value is None:
+        return True
+    if isinstance(value, str):
+        return not value.strip()
+    if isinstance(value, list):
+        return all(_is_blank(v) for v in value)
+    if isinstance(value, dict):
+        return all(_is_blank(v) for k, v in value.items() if k not in ("icon", "id"))
+    return False
+
+
+def _drop_blank_items(value):
+    """Copy of value with blank items removed from every list."""
+    if isinstance(value, list):
+        return [_drop_blank_items(v) for v in value if not _is_blank(v)]
+    if isinstance(value, dict):
+        return {k: _drop_blank_items(v) for k, v in value.items()}
+    return value
+
+
+def drop_empty_sections(sections):
+    """Sections to print: blank entries removed, sections left with no content dropped.
+
+    Render-time only; returns new objects and leaves the input unchanged.
+    """
+    kept = []
+    for section in sections or []:
+        content = _drop_blank_items(section.get("content"))
+        if not _is_blank(content):
+            kept.append({**section, "content": content})
+    return kept
+
+
+# A unit is one escape _escape_latex emits (\textbackslash{}, \&, {-}) or a doubled markdown
+# marker (**, __, ~~, ++), so a break never lands inside either. Atomic so the regex can't
+# backtrack into a command and split it.
+_LATEX_UNIT = r"(?>\\[a-zA-Z]+\{\}|\\.|\{-\}|\*\*|__|~~|\+\+|\S)"
+_EVERY_20_UNITS = re.compile(_LATEX_UNIT + r"{20}(?=\S)")
+
+
+def break_long_tokens(value):
+    r"""Let LaTeX wrap unbroken runs (long URLs, "AAAA..."): add \allowbreak{} every 20 units
+    in runs of 25+ characters of already-escaped text. Markdown link targets "](url)" stay
+    intact so \href gets the real URL. Walks dicts and lists.
+    """
+    if isinstance(value, dict):
+        return {k: break_long_tokens(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [break_long_tokens(v) for v in value]
+    if not isinstance(value, str):
+        return value
+    parts = re.split(r"(\]\([^)]*\))", value)
+    parts[::2] = [
+        re.sub(r"\S{25,}", lambda m: _EVERY_20_UNITS.sub(r"\g<0>\\allowbreak{}", m.group()), p)
+        for p in parts[::2]
+    ]
+    return "".join(parts)
