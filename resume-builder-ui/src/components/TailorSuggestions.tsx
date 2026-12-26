@@ -27,7 +27,7 @@ type State =
   | { step: 'idle' }
   | { step: 'loading'; challenge: boolean }
   | { step: 'error'; message: string }
-  | { step: 'review'; suggestions: Suggestion[] };
+  | { step: 'review'; job: string; suggestions: Suggestion[] };
 
 const plain = (markdown: string) =>
   new DOMParser().parseFromString(markdownToHtml(markdown), 'text/html').body.textContent ?? '';
@@ -96,6 +96,7 @@ export default function TailorSuggestions({
       const sent = new Map(items.map((item) => [item.id, item]));
       setState({
         step: 'review',
+        job,
         suggestions: edits.map((edit) => {
           const { text: original, context } = sent.get(edit.id)!;
           const added = newKeywords(edit, original, theirs, job);
@@ -108,13 +109,16 @@ export default function TailorSuggestions({
     }
   };
 
-  const suggestions = state.step === 'review' ? state.suggestions : [];
+  // Suggestions belong to the posting they were written for
+  const stale = state.step === 'review' && state.job !== job;
+  const suggestions = state.step === 'review' && !stale ? state.suggestions : [];
   const acceptedCount = suggestions.filter((s) => s.accepted).length;
 
   const toggle = (id: string) => {
     setNotice('');
     setState({
       step: 'review',
+      job,
       suggestions: suggestions.map((s) => (s.id === id ? { ...s, accepted: !s.accepted } : s)),
     });
   };
@@ -166,6 +170,8 @@ export default function TailorSuggestions({
     status = state.challenge
       ? 'Quick check: if a box is showing below, tick it.'
       : 'Getting suggestions. This can take a few seconds.';
+  } else if (stale) {
+    status = 'The job text changed. Press Suggest edits again.';
   } else if (state.step === 'review') {
     status = suggestions.length
       ? `Suggestions: ${suggestions.length}. Nothing changes until you save or apply.`

@@ -121,6 +121,20 @@ describe('tailor suggestions', () => {
     expect(analytics.trackTailorApplied).toHaveBeenCalledWith({ accepted: 1, offered: 2, target: 'current' });
   });
 
+  it('puts suggestions away when the job text is replaced, and brings them back if it returns', async () => {
+    renderWithProviders(<Harness />);
+    await suggest();
+    const box = screen.getByLabelText('Job description');
+
+    fireEvent.change(box, { target: { value: 'A pastry chef to bake bread and croissants every single morning.' } });
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Apply to this resume' })).not.toBeInTheDocument();
+    expect(screen.getByText(/The job text changed/)).toBeInTheDocument();
+
+    fireEvent.change(box, { target: { value: `${JOB}\n` } });
+    expect(boxes()).toHaveLength(2);
+  });
+
   it('does not overwrite a line that changed since it was sent, and says so', async () => {
     renderWithProviders(<Harness />);
     await suggest();
