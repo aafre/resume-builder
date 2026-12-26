@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.35.0] - 2026-12-26
+
+### 🚀 Features
+
+- **pdf:** Add drop_empty_sections render-time helper
+- **pdf:** Opt-in page numbers via contact_info.show_page_numbers
+- **editor:** Add page-number toggle to More Options menus
+
+### 🐛 Bug Fixes
+
+- **pdf:** Skip empty sections and blank entries in both PDF paths
+- **pdf:** Hide empty contact fields in modern header
+- **pdf:** Classic header, heading orphans, \small leaks, icon text
+- **pdf:** Wrap long unbroken tokens in modern template
+- **pdf:** Add break points to long tokens in classic template
+- **resumes:** Use generic section set for blank start
+- **pdf:** Offer page numbers on classic only, where they print
+
+### 🧪 Testing
+
+- **pdf:** Cover contact header and classic layout fixes
+- **yaml:** Page-number setting survives Save/Load My Work
+- **pdf:** Match tests to section dropping, break points and tex path
+
 ## [3.34.0] - 2026-12-26
 
 ### 🚀 Features
