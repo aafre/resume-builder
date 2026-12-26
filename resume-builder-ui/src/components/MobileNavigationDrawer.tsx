@@ -14,6 +14,7 @@ import {
   ListOrdered,
   LayoutTemplate,
   FileText,
+  TextSearch,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import useFocusTrap from "../hooks/useFocusTrap";
@@ -40,6 +41,7 @@ interface MobileNavigationDrawerProps {
   showPageNumbers?: boolean;
   onTogglePageNumbers?: () => void;
   onDownloadWord?: () => void;
+  onMatchJob?: () => void;
   isGenerating?: boolean;
   onChangeTemplate?: () => void;
 }
@@ -74,6 +76,7 @@ const MobileNavigationDrawer: React.FC<MobileNavigationDrawerProps> = ({
   showPageNumbers = false,
   onTogglePageNumbers,
   onDownloadWord,
+  onMatchJob,
   isGenerating,
   onChangeTemplate,
 }) => {
@@ -322,6 +325,20 @@ const MobileNavigationDrawer: React.FC<MobileNavigationDrawerProps> = ({
                     </span>
                   </span>
                 </button>
+
+                {onMatchJob && (
+                  <button
+                    role="menuitem"
+                    onClick={() => handleAction(onMatchJob)}
+                    className={`${optionRow} text-ink hover:bg-black/5`}
+                  >
+                    <TextSearch size={16} className="text-ink/60 shrink-0" aria-hidden="true" />
+                    <span className="flex flex-col items-start">
+                      <span className="text-[13px]">Match to a Job</span>
+                      <span className="text-[11px] leading-tight text-ink/60">Find missing keywords</span>
+                    </span>
+                  </button>
+                )}
 
                 {onChangeTemplate && (
                   <button

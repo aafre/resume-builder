@@ -182,6 +182,7 @@ export interface EditorContentProps {
   templateId: string | null;
   iconRegistry: EditorContentIconRegistry;
   onChangeTemplate?: () => void;
+  onMatchJob?: () => void;
 
   // Auth state
   isAnonymous: boolean;
@@ -242,6 +243,7 @@ export const EditorContent: React.FC<EditorContentProps> = ({
   templateId,
   iconRegistry,
   onChangeTemplate,
+  onMatchJob,
   isAnonymous,
   isAuthenticated,
   contactForm,
@@ -552,6 +554,7 @@ export const EditorContent: React.FC<EditorContentProps> = ({
         onDownloadWord={editorActions.handleDownloadWord}
         isGenerating={editorActions.isDownloading}
         onChangeTemplate={onChangeTemplate}
+        onMatchJob={onMatchJob}
       />
 
       {/* Desktop Section Navigator Sidebar */}
@@ -581,6 +584,7 @@ export const EditorContent: React.FC<EditorContentProps> = ({
         onTogglePageNumbers={togglePageNumbers}
         onDownloadWord={editorActions.handleDownloadWord}
         onChangeTemplate={onChangeTemplate}
+        onMatchJob={onMatchJob}
       />
 
       {/* Hidden file input */}

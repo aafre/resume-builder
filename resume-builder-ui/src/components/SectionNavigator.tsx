@@ -25,6 +25,7 @@ import {
   MdSupport,
   MdFormatListNumbered,
   MdStyle,
+  MdManageSearch,
 } from "react-icons/md";
 import { PanelRightClose, PanelRightOpen, ShieldCheck, ChevronRight, ExternalLink } from "lucide-react";
 import { JobSparkleIcon } from "./icons/JobSparkleIcon";
@@ -69,6 +70,7 @@ interface SectionNavigatorProps {
   resumeSections?: ResumeSection[];
   onTogglePageNumbers?: () => void;
   onDownloadWord?: () => void;
+  onMatchJob?: () => void;
   onChangeTemplate?: () => void;
 }
 
@@ -108,6 +110,7 @@ const SectionNavigator: React.FC<SectionNavigatorProps> = ({
   resumeSections,
   onTogglePageNumbers,
   onDownloadWord,
+  onMatchJob,
   onChangeTemplate,
 }) => {
   // Show loading on button when either opening (save/validate) or generating
@@ -627,6 +630,20 @@ const SectionNavigator: React.FC<SectionNavigatorProps> = ({
                     <span className="text-[11px] leading-tight text-ink/60">Upload YAML file</span>
                   </span>
                 </button>
+
+                {onMatchJob && (
+                  <button
+                    role="menuitem"
+                    onClick={() => runOption(onMatchJob)}
+                    className={`${optionRowBase} text-ink hover:bg-black/5`}
+                  >
+                    <MdManageSearch className="text-base text-ink/60 shrink-0" aria-hidden="true" />
+                    <span className="flex flex-col items-start">
+                      <span className="text-[13px]">Match to a Job</span>
+                      <span className="text-[11px] leading-tight text-ink/60">Find missing keywords</span>
+                    </span>
+                  </button>
+                )}
 
                 {onChangeTemplate && (
                   <button
