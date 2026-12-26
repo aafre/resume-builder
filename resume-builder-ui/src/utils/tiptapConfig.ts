@@ -2,7 +2,7 @@
  * TipTap editor configuration and markdown conversion utilities
  */
 
-import { Extension } from '@tiptap/core';
+import { Extension, InputRule, PasteRule } from '@tiptap/core';
 import { Link } from '@tiptap/extension-link';
 import { Placeholder } from '@tiptap/extension-placeholder';
 import { Text } from '@tiptap/extension-text';
@@ -13,6 +13,38 @@ import { Bold } from '@tiptap/extension-bold';
 import { Italic } from '@tiptap/extension-italic';
 import { Underline } from '@tiptap/extension-underline';
 import { Strike } from '@tiptap/extension-strike';
+
+/**
+ * Same rule as the backend's markdown_links (resume_generator.py): http(s)/mailto pass,
+ * scheme-less gets https://, any other scheme (javascript:, data:, file:) is refused.
+ */
+export const safeLinkHref = (url: string): string | null => {
+  const trimmed = url.trim();
+  if (/^(https?|mailto):/i.test(trimmed)) return trimmed;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) return null;
+  return `https://${trimmed}`;
+};
+
+/** Replace a typed/pasted `[text](url)` with `text` carrying a link mark. */
+const applyMarkdownLink = ({ state, range, match }: Parameters<InputRule['handler']>[0]) => {
+  const href = safeLinkHref(match[2]);
+  if (!href) return; // leave the text literal (null would cancel the other links in a paste)
+  const marks = state.doc.resolve(range.from).marks().filter((m) => m.type.name !== 'link');
+  const link = state.schema.marks.link.create({ href });
+  state.tr.replaceWith(range.from, range.to, state.schema.text(match[1], [...marks, link]));
+  state.tr.removeStoredMark(state.schema.marks.link); // what's typed next is not part of the link
+};
+
+// Live markdown links: `[text](url)` becomes a link as soon as `)` is typed, or on paste.
+const markdownLinks = Extension.create({
+  name: 'markdownLinks',
+  addInputRules() {
+    return [new InputRule({ find: /\[([^\]]+)\]\(([^)\s]+)\)$/, handler: applyMarkdownLink })];
+  },
+  addPasteRules() {
+    return [new PasteRule({ find: /\[([^\]]+)\]\(([^)\s]+)\)/g, handler: applyMarkdownLink })];
+  },
+});
 
 /**
  * Get TipTap extensions for single-line input (no line breaks)
@@ -32,6 +64,7 @@ export const getSingleLineExtensions = (placeholder: string = '') => {
         class: 'text-accent-text hover:text-ink underline underline-offset-2 cursor-pointer',
       },
     }),
+    markdownLinks,
     Placeholder.configure({
       placeholder,
     }),
@@ -66,6 +99,7 @@ export const getMultiLineExtensions = (placeholder: string = '') => {
         class: 'text-accent-text hover:text-ink underline underline-offset-2 cursor-pointer',
       },
     }),
+    markdownLinks,
     Placeholder.configure({
       placeholder,
     }),

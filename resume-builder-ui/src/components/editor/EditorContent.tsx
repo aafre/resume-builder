@@ -180,6 +180,7 @@ export interface EditorContentProps {
   supportsIcons: boolean;
   templateId: string | null;
   iconRegistry: EditorContentIconRegistry;
+  onChangeTemplate?: () => void;
 
   // Auth state
   isAnonymous: boolean;
@@ -239,6 +240,7 @@ export const EditorContent: React.FC<EditorContentProps> = ({
   supportsIcons,
   templateId,
   iconRegistry,
+  onChangeTemplate,
   isAnonymous,
   isAuthenticated,
   contactForm,
@@ -546,6 +548,7 @@ export const EditorContent: React.FC<EditorContentProps> = ({
         loadingLoad={fileOperations.loadingLoad}
         showPageNumbers={Boolean(contactInfo?.show_page_numbers)}
         onTogglePageNumbers={togglePageNumbers}
+        onChangeTemplate={onChangeTemplate}
       />
 
       {/* Desktop Section Navigator Sidebar */}
@@ -573,6 +576,7 @@ export const EditorContent: React.FC<EditorContentProps> = ({
         contactInfo={contactInfo}
         resumeSections={sections}
         onTogglePageNumbers={togglePageNumbers}
+        onChangeTemplate={onChangeTemplate}
       />
 
       {/* Hidden file input */}

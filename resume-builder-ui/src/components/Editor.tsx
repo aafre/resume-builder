@@ -7,7 +7,6 @@ import { useAuth } from "../contexts/AuthContext";
 import { useConversion } from "../contexts/ConversionContext";
 import { processSectionsForExport } from "../services/yamlService";
 import usePreferencePersistence from "../hooks/usePreferencePersistence";
-import { ensureTurnstilePreClearance } from "../utils/turnstile";
 
 // Import extracted hooks
 import { useModalManager } from "../hooks/editor/useModalManager";
@@ -23,6 +22,8 @@ import { useEditorActions } from "../hooks/editor/useEditorActions";
 import { useSaveIntegration } from "../hooks/editor/useSaveIntegration";
 import { useEditorEffects } from "../hooks/editor/useEditorEffects";
 import { EditorHeader, EditorModals, EditorContent } from "./editor/index";
+import TemplateSelectionModal from "./TemplateSelectionModal";
+import { extractReferencedIconFilenames } from "../utils/iconExtractor";
 
 // Lazy-loaded error components
 const NotFound = lazy(() => import("./NotFound"));
@@ -118,7 +119,10 @@ const Editor: React.FC = () => {
     setLoading,
     loadingError,
     setLoadingError,
+    switchTemplate,
   } = editorState;
+
+  const [showTemplatePicker, setShowTemplatePicker] = useState(false);
 
   // Central icon registry for all uploaded icons
   const iconRegistry = useIconRegistry();
@@ -302,13 +306,6 @@ const Editor: React.FC = () => {
     openDownloadCelebration: modalManager.openDownloadCelebration,
   });
 
-  // Mount the invisible Turnstile widget so this browser earns Cloudflare
-  // pre-clearance for the jobs API WAF rule (jobs search can be triggered
-  // from the editor). No-op when VITE_TURNSTILE_SITE_KEY is unset.
-  useEffect(() => {
-    ensureTurnstilePreClearance();
-  }, []);
-
   // ===== DEPRECATED URL Pattern Block =====
   useEffect(() => {
     const templateParam = searchParams.get('template');
@@ -394,6 +391,7 @@ const Editor: React.FC = () => {
         supportsIcons={supportsIcons}
         templateId={templateId}
         iconRegistry={iconRegistry}
+        onChangeTemplate={() => setShowTemplatePicker(true)}
         isAnonymous={isAnonymous}
         isAuthenticated={isAuthenticated}
         contactForm={{
@@ -513,6 +511,28 @@ const Editor: React.FC = () => {
           toast.success('Signed in. Your resume now saves to your account.', { id: 'account-saved' });
         }}
       />
+
+      {/* Change Template picker (More Options menu). Mounted only while open so
+          it fetches the template list on demand, not on every editor load. */}
+      {showTemplatePicker && (
+        <TemplateSelectionModal
+          isOpen
+          onClose={() => setShowTemplatePicker(false)}
+          initialTemplateId={templateId ?? undefined}
+          onSelect={(id) => {
+            switchTemplate(id);
+            setShowTemplatePicker(false);
+          }}
+          warning={(id) => {
+            const iconCount = supportsIcons && id !== 'modern-with-icons'
+              ? extractReferencedIconFilenames(sections).length
+              : 0;
+            return iconCount > 0
+              ? `This template doesn't show icons, so your ${iconCount === 1 ? 'icon' : `${iconCount} icons`} will be left out of the PDF. They stay saved and come back if you switch back to Modern.`
+              : null;
+          }}
+        />
+      )}
 
       {/* Editor Header - Status indicators and idle tooltip */}
       <EditorHeader

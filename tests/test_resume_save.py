@@ -153,7 +153,7 @@ class TestSmartDiffing:
 
         # Configure mock to return same hash
         mock_sb.table.return_value.execute.side_effect = [
-            create_mock_response([{'id': TEST_RESUME_ID, 'json_hash': expected_hash}]),  # verify ownership
+            create_mock_response([{'id': TEST_RESUME_ID, 'json_hash': expected_hash, 'template_id': 'modern-with-icons'}]),  # verify ownership
             create_mock_response([]),  # upsert prefs (even when skipped)
         ]
 
@@ -212,6 +212,35 @@ class TestSmartDiffing:
         assert data['success'] is True
         assert data.get('skipped') is not True
 
+    def test_save_resume_proceeds_when_only_template_changed(self, flask_test_client, auth_headers):
+        """Same content, new template_id (editor template switch) must still save."""
+        client, mock_sb, _ = flask_test_client
+        mock_user = MagicMock()
+        mock_user.id = TEST_USER_ID
+        mock_sb.auth.get_user.return_value = MagicMock(user=mock_user)
+
+        json_repr = json.dumps({'contact_info': {'name': 'John Doe'}, 'sections': [], 'icon_metadata': []}, sort_keys=True)
+        same_hash = hashlib.sha256(json_repr.encode('utf-8')).hexdigest()
+        mock_sb.table.return_value.execute.side_effect = [
+            create_mock_response([{'id': TEST_RESUME_ID, 'json_hash': same_hash, 'template_id': 'modern-with-icons'}]),
+            create_mock_response([]),  # get existing icons
+            create_mock_response([]),  # upsert resume
+            create_mock_response([]),  # delete icons
+            create_mock_response([]),  # upsert prefs
+        ]
+
+        response = client.post(
+            '/api/resumes',
+            json={'id': TEST_RESUME_ID, 'title': 'R', 'template_id': 'classic-alex-rivera',
+                  'contact_info': {'name': 'John Doe'}, 'sections': [], 'icons': []},
+            headers=auth_headers
+        )
+
+        assert response.status_code == 200
+        assert response.get_json().get('skipped') is not True
+        upserted = [c.args[0] for c in mock_sb.table.return_value.upsert.call_args_list if 'template_id' in c.args[0]]
+        assert upserted and upserted[0]['template_id'] == 'classic-alex-rivera'
+
     def test_save_resume_computes_correct_hash(self, flask_test_client, auth_headers):
         """Verify hash is computed correctly including icon metadata."""
         client, mock_sb, _ = flask_test_client
@@ -239,7 +268,7 @@ class TestSmartDiffing:
 
         # Configure mock to return this exact hash (should skip)
         mock_sb.table.return_value.execute.side_effect = [
-            create_mock_response([{'id': TEST_RESUME_ID, 'json_hash': expected_hash}]),
+            create_mock_response([{'id': TEST_RESUME_ID, 'json_hash': expected_hash, 'template_id': 'modern-with-icons'}]),
             create_mock_response([]),  # upsert prefs
         ]
 

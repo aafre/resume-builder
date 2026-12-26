@@ -102,6 +102,8 @@ function extractCandidates(text: string): Map<string, number> {
   const focused = extractRequirementsSection(text);
   const lower = focused.toLowerCase();
   const candidates = new Map<string, number>();
+  // Two-letter tokens are noise unless written as an acronym ("QA", "UX", "AI").
+  const acronyms = new Set((focused.match(/\b[A-Z]{2}\b/g) ?? []).map((a) => a.toLowerCase()));
 
   // 1) Special tech terms (C++, C#, .NET, etc.) — extract before normalizing
   const techPattern = /(?<=^|\W)(c\+\+|c#|\.net|f#|node\.js|next\.js|vue\.js|react\.js|asp\.net|vb\.net|three\.js)(?=\W|$)/gi;
@@ -121,7 +123,9 @@ function extractCandidates(text: string): Map<string, number> {
   // Phase 2: comma/parens now count as clause boundaries too, so
   // "administer medications, monitor vital signs" no longer yields the
   // cross-clause bigram "medications monitor".
-  const sentences = lower.split(/[.!?;:,()\n]+/).filter(s => s.trim().length > 5);
+  // Keep short clauses: a comma-separated skill list ("Python, SQL, AWS")
+  // makes each skill its own clause, and a length floor here dropped them.
+  const sentences = lower.split(/[.!?;:,()\n]+/).filter(s => s.trim());
   // Phase 2: reuse keywordMatcher's larger, battle-tested stop/filler lists
   // instead of maintaining a second, smaller copy here.
 
@@ -134,7 +138,7 @@ function extractCandidates(text: string): Map<string, number> {
     // Unigrams
     for (const word of words) {
       const clean = word.replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, '');
-      if (clean.length <= 2 || STOP_WORDS.has(clean) || JOB_FILLER.has(clean)) continue;
+      if ((clean.length <= 2 && !acronyms.has(clean)) || STOP_WORDS.has(clean) || JOB_FILLER.has(clean)) continue;
       candidates.set(clean, (candidates.get(clean) || 0) + 1);
     }
 
@@ -352,7 +356,8 @@ async function runMatch(resumeText: string, jobDescription: string): Promise<Enh
   const multiWord = keywords.filter(k => k.label.includes(' '));
   keywords = keywords.filter(k => {
     if (k.label.includes(' ')) return true;
-    return !multiWord.some(mw => mw.freq >= k.freq && mw.label.includes(k.label));
+    // Word-level, not substring: "sql" must survive "mysql databases".
+    return !multiWord.some(mw => mw.freq >= k.freq && mw.label.split(' ').includes(k.label));
   });
 
   // Phase 2: lexical substring dedup for overlapping multi-word n-grams

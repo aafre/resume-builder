@@ -4,7 +4,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { Editor } from '@tiptap/react';
-import { getSingleLineExtensions, htmlToMarkdown, markdownToHtml } from '../tiptapConfig';
+import { getSingleLineExtensions, htmlToMarkdown, markdownToHtml, safeLinkHref } from '../tiptapConfig';
 
 describe('htmlToMarkdown', () => {
   describe('single formatting', () => {
@@ -356,5 +356,70 @@ describe('HTML entities', () => {
     const editor = new Editor({ extensions: getSingleLineExtensions(), content: markdownToHtml('O&amp;Brien &lt;b&gt;') });
     expect(htmlToMarkdown(editor.getHTML())).toBe('O&Brien <b>');
     editor.destroy();
+  });
+});
+
+describe('markdown link input/paste rule', () => {
+  // jsdom has no ClipboardEvent; TipTap's paste-rule plugin constructs one
+  globalThis.ClipboardEvent ??= class extends Event {} as typeof ClipboardEvent;
+
+  const run = (text: string, opts: { typed?: boolean; pasted?: boolean }, after = '') => {
+    const editor = new Editor({ extensions: getSingleLineExtensions() });
+    if (opts.typed) {
+      // Type the last character the way the browser does, so input rules fire
+      editor.commands.insertContent(text.slice(0, -1));
+      const { view } = editor;
+      const pos = view.state.selection.from;
+      const handled = view.someProp('handleTextInput', (f) => f(view, pos, pos, text.slice(-1), () => view.state.tr));
+      if (!handled) editor.commands.insertContent(text.slice(-1));
+    } else {
+      editor.view.pasteText(text);
+    }
+    // One character at a time through the view, as typing does: keeps the active marks
+    for (const ch of after) editor.view.dispatch(editor.view.state.tr.insertText(ch));
+    const html = editor.getHTML();
+    editor.destroy();
+    return html;
+  };
+
+  it.each([
+    ['typed', { typed: true }],
+    ['pasted', { pasted: true }],
+  ])('%s [a](https://x.com) becomes a link and round-trips', (_, opts) => {
+    const html = run('[a](https://x.com)', opts);
+    expect(html).toContain('href="https://x.com"');
+    expect(html).not.toContain('](');
+    expect(htmlToMarkdown(html)).toBe('[a](https://x.com)');
+  });
+
+  it('adds https:// to a scheme-less URL, like the backend', () => {
+    expect(run('[site](example.com)', { pasted: true })).toContain('href="https://example.com"');
+  });
+
+  it.each([
+    ['typed', { typed: true }],
+    ['pasted', { pasted: true }],
+  ])('%s javascript: URL stays literal text', (_, opts) => {
+    const html = run('[a](javascript:alert(1))', opts);
+    expect(html).not.toContain('<a');
+    expect(htmlToMarkdown(html)).toBe('[a](javascript:alert(1))');
+  });
+
+  it('a refused link in a paste does not block the allowed one', () => {
+    const html = run('[a](https://x.com) [b](javascript:x)', { pasted: true });
+    expect(htmlToMarkdown(html)).toBe('[a](https://x.com) [b](javascript:x)');
+    expect(html.match(/<a /g)).toHaveLength(1);
+  });
+
+  it.each([[{ typed: true }], [{ pasted: true }]])('text typed after the link is not part of it (%o)', (opts) => {
+    expect(htmlToMarkdown(run('[a](https://x.com)', opts, ' and more'))).toBe('[a](https://x.com) and more');
+  });
+
+  it('safeLinkHref matches the backend allow-list', () => {
+    expect(safeLinkHref('mailto:a@b.c')).toBe('mailto:a@b.c');
+    expect(safeLinkHref('HTTP://x.com')).toBe('HTTP://x.com');
+    expect(safeLinkHref('x.com')).toBe('https://x.com');
+    expect(safeLinkHref('data:text/html,hi')).toBeNull();
+    expect(safeLinkHref('file:///etc/passwd')).toBeNull();
   });
 });

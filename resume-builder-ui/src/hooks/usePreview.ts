@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { generatePreviewPdf } from '../services/templates';
 import { getSessionId } from '../utils/session';
+import { warnUnsupportedChars } from '../utils/unsupportedScripts';
 import { extractReferencedIconFilenames } from '../utils/iconExtractor';
 import { apiClient } from '../lib/api-client';
 import yaml from 'js-yaml';
@@ -124,7 +125,7 @@ export function usePreview({
   // Generate simple hash of content for staleness detection
   const generateContentHash = useCallback(() => {
     if (!contactInfo) return '';
-    const contentString = JSON.stringify({ contactInfo, sections });
+    const contentString = JSON.stringify({ contactInfo, sections, templateId });
     // Simple hash: sum of char codes (fast, not cryptographic)
     let hash = 0;
     for (let i = 0; i < contentString.length; i++) {
@@ -132,7 +133,7 @@ export function usePreview({
       hash = hash & hash; // Convert to 32-bit integer
     }
     return hash.toString(36);
-  }, [contactInfo, sections]);
+  }, [contactInfo, sections, templateId]);
 
   // Compute current hash directly (not as state to avoid async issues)
   const currentContentHash = generateContentHash();
@@ -279,6 +280,7 @@ export function usePreview({
             contact_info: contactInfo,
             sections: processedSections,
           });
+          warnUnsupportedChars(yamlData, templateId!);
 
           // Build FormData
           const formData = new FormData();

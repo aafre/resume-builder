@@ -125,7 +125,7 @@ export function ensureTurnstilePreClearance(): Promise<void> {
         if (!window.turnstile) return resolve();
         const container = mountWidgetContainer();
         let timer = setTimeout(resolve, TOKEN_TIMEOUT_MS);
-        window.turnstile.render(container, {
+        const widgetId = window.turnstile.render(container, {
           sitekey: SITE_KEY,
           appearance: 'interaction-only',
           callback: () => {
@@ -138,6 +138,15 @@ export function ensureTurnstilePreClearance(): Promise<void> {
           },
           'before-interactive-callback': () => {
             clearTimeout(timer);
+            // In the editor jobs are a side feature: never put a challenge over
+            // someone's resume. Drop it; the next jobs request tries again.
+            if (window.location.pathname.startsWith('/editor')) {
+              window.turnstile?.remove(widgetId);
+              container.remove();
+              preClearancePromise = null;
+              resolve();
+              return;
+            }
             timer = setTimeout(resolve, INTERACTIVE_TIMEOUT_MS);
           },
         });
