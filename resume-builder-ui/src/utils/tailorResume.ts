@@ -1,0 +1,72 @@
+/** Which resume strings go to the AI for job tailoring, and how its rewordings go back. */
+import type { ExperienceItem, Section } from '../types';
+import { isEducationSection, isExperienceSection } from './sectionTypeChecker';
+
+export interface TailorItem {
+  id: string;
+  text: string;
+  /** Job title or section name. */
+  context?: string;
+}
+
+export interface TailorEdit {
+  id: string;
+  text: string;
+}
+
+// Email, link or phone number. An item holding one is never sent.
+// ponytail: phone means 9+ digits; shorter national numbers slip through.
+const CONTACT = /\S@\S+\.\w|https?:\/\/|www\.|\]\(|\.(com|org|net|io|dev|me|in|co|uk|app)\/|\+?\d(?:[\s().-]{0,2}\d){8,}/i;
+
+/**
+ * The one walk over rewordable strings, so ids cannot differ between collecting
+ * and applying. Never visits contact details, employers, schools or skill lists.
+ */
+function mapProse(sections: Section[], visit: (id: string, text: string, context: string) => string): Section[] {
+  return sections.map((section, i) => {
+    const { type, name, content } = section;
+    if (isEducationSection(section) || type === 'inline-list' || type === 'dynamic-column-list') return section;
+
+    if (isExperienceSection(section)) {
+      if (!Array.isArray(content)) return section;
+      return {
+        ...section,
+        content: (content as ExperienceItem[]).map((job, j) =>
+          Array.isArray(job.description)
+            ? { ...job, description: job.description.map((text, k) => visit(`${i}.${j}.${k}`, text, job.title)) }
+            : job
+        ),
+      } as Section;
+    }
+
+    // Untyped (legacy) sections can hold skill lists, so only sentences count there.
+    const typed = type === 'text' || type === 'bulleted-list';
+    const one = (id: string, text: unknown) =>
+      typeof text === 'string' && (typed || text.trim().split(/\s+/).length >= 4) ? visit(id, text, name) : text;
+    return {
+      ...section,
+      content: Array.isArray(content) ? content.map((text, k) => one(`${i}.${k}`, text)) : one(`${i}`, content),
+    } as Section;
+  });
+}
+
+/** The strings to send, within the request caps: 80 items, 600 chars each, 15000 in total. */
+export function collectItems(sections: Section[]): TailorItem[] {
+  const items: TailorItem[] = [];
+  let total = 0;
+  mapProse(sections, (id, text, context) => {
+    const fits = items.length < 80 && text.length <= 600 && total + text.length <= 15000;
+    if (fits && text.trim() && !CONTACT.test(text)) {
+      total += text.length;
+      items.push({ id, text, ...(context && { context: context.slice(0, 120) }) });
+    }
+    return text;
+  });
+  return items;
+}
+
+/** New sections with the edited strings swapped in. Unknown ids are ignored. */
+export function applyEdits(sections: Section[], edits: TailorEdit[]): Section[] {
+  const next = new Map(edits.map((edit) => [edit.id, edit.text]));
+  return mapProse(sections, (id, text) => next.get(id) ?? text);
+}

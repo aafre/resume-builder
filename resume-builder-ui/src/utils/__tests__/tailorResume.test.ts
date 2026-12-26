@@ -1,0 +1,88 @@
+import { describe, it, expect } from 'vitest';
+import { applyEdits, collectItems } from '../tailorResume';
+import type { Section } from '../../types';
+
+const sections: Section[] = [
+  { name: 'Summary', type: 'text', content: 'Support agent who likes hard tickets.' },
+  {
+    name: 'Experience',
+    type: 'experience',
+    content: [
+      { company: 'Acme Corp', title: 'Support Agent', dates: '2019 - 2023', description: ['Answered tickets', '  '] },
+    ],
+  },
+  { name: 'Education', type: 'education', content: [{ degree: 'BSc', school: 'Hill University', year: '2019' }] },
+  { name: 'Duties', type: 'bulleted-list', content: ['Trained new starters'] },
+  { name: 'Skills', type: 'inline-list', content: ['Zendesk'] },
+  { name: 'Awards', type: 'icon-list', content: [{ certification: 'Star', issuer: 'Acme Corp', date: '2020', icon: '' }] },
+  { name: 'Languages', content: ['French', 'Spanish'] },
+  { name: 'Volunteering', content: 'Ran the weekend food bank rota' },
+];
+
+const bullets = (content: string[]): Section[] => [{ name: 'Duties', type: 'bulleted-list', content }];
+
+describe('collectItems', () => {
+  it('returns prose only, with the job title or section name as context', () => {
+    expect(collectItems(sections)).toEqual([
+      { id: '0', text: 'Support agent who likes hard tickets.', context: 'Summary' },
+      { id: '1.0.0', text: 'Answered tickets', context: 'Support Agent' },
+      { id: '3.0', text: 'Trained new starters', context: 'Duties' },
+      { id: '7', text: 'Ran the weekend food bank rota', context: 'Volunteering' },
+    ]);
+  });
+
+  it('never includes employers or schools, even from legacy untyped sections', () => {
+    const legacy = sections.map(({ type: _type, ...rest }) =>
+      rest.name === 'Experience' || rest.name === 'Education' ? rest : sections.find((s) => s.name === rest.name)!
+    ) as Section[];
+    for (const input of [sections, legacy]) {
+      const sent = JSON.stringify(collectItems(input));
+      expect(sent).toContain('Answered tickets');
+      expect(sent).not.toMatch(/Acme|Hill University/);
+    }
+  });
+
+  it('skips items holding an email, link or phone number', () => {
+    const content = [
+      'Email me at sam@example.com',
+      'Portfolio at https://sam.example',
+      'See linkedin.com/in/sam',
+      'Built [the site](sam.example)',
+      'Call +44 7700 900123',
+      'Call (555) 123-4567',
+      'Grew revenue to 1,200,000 in 2019 - 2023 with Node.js and ASP.NET',
+    ];
+    expect(collectItems(bullets(content)).map((i) => i.id)).toEqual(['0.6']);
+  });
+
+  it('keeps to 600 chars an item, 80 items and 15000 chars in total', () => {
+    expect(collectItems(bullets(['x'.repeat(601), 'y'.repeat(600)])).map((i) => i.id)).toEqual(['0.1']);
+    expect(collectItems(bullets(Array(90).fill('Did a thing')))).toHaveLength(80);
+    const long = collectItems(bullets([...Array(30).fill('z'.repeat(599)), 'short']));
+    expect(long.reduce((n, i) => n + i.text.length, 0)).toBeLessThanOrEqual(15000);
+    expect(long.map((i) => i.id)).toContain('0.30');
+    expect(long).toHaveLength(26);
+  });
+});
+
+describe('applyEdits', () => {
+  it('changes only the addressed strings and leaves the input alone', () => {
+    const before = structuredClone(sections);
+    const expected = structuredClone(sections);
+    (expected[1].content as any)[0].description[0] = 'Resolved tickets';
+    expected[7].content = 'Organised the weekend food bank rota';
+
+    const result = applyEdits(sections, [
+      { id: '1.0.0', text: 'Resolved tickets' },
+      { id: '7', text: 'Organised the weekend food bank rota' },
+    ]);
+
+    expect(result).toEqual(expected);
+    expect(sections).toEqual(before);
+  });
+
+  it('ignores ids that address nothing rewordable', () => {
+    const ids = ['99', '1.0.9', '1.0', '2.0', '4.0', '6.0', 'name'];
+    expect(applyEdits(sections, ids.map((id) => ({ id, text: 'injected' })))).toEqual(sections);
+  });
+});
