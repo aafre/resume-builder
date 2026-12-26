@@ -18,6 +18,8 @@ export interface TailorEdit {
 // Email, link or phone number. An item holding one is never sent.
 // ponytail: phone means 9+ digits; shorter national numbers slip through.
 const CONTACT = /\S@\S+\.\w|https?:\/\/|www\.|\]\(|\.(com|org|net|io|dev|me|in|co|uk|app)\/|\+?\d(?:[\s().-]{0,2}\d){8,}/i;
+// A domain with no path, such as "sam.design". Lowercase endings only, so ".NET" names pass.
+const BARE_DOMAIN = /[\p{L}\p{N}]{2,}\.(com|org|net|io|dev|me|co|uk|in|app|design|ai|xyz|tech|site|info)\b/u;
 
 /**
  * The one walk over rewordable strings, so ids cannot differ between collecting
@@ -60,7 +62,7 @@ export function collectItems(sections: Section[]): TailorItem[] {
   let total = 0;
   mapProse(sections, (id, text, context) => {
     const fits = items.length < 80 && text.length <= 600 && total + text.length <= 15000;
-    if (fits && text.trim() && !CONTACT.test(text)) {
+    if (fits && text.trim() && !CONTACT.test(text) && !BARE_DOMAIN.test(text)) {
       total += text.length;
       items.push({ id, text, ...(context && { context: context.slice(0, 120) }) });
     }

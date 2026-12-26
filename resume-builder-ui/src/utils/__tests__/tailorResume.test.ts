@@ -42,6 +42,22 @@ describe('collectItems', () => {
     }
   });
 
+  it('leaves skill lists and short legacy entries alone, however long the skill', () => {
+    const skill = 'Ticket routing and triage';
+    const input = [
+      { name: 'Skills', type: 'inline-list', content: [skill] },
+      { name: 'Tools', type: 'dynamic-column-list', content: [skill] },
+      { name: 'Education', content: skill },
+      { name: 'Strengths', content: ['Calm under pressure', skill] },
+    ] as Section[];
+    expect(collectItems(input).map((i) => i.id)).toEqual(['3.1']);
+  });
+
+  it('cuts a long section name to the context limit', () => {
+    const input = [{ name: 'n'.repeat(200), type: 'text', content: 'Did a thing' }] as Section[];
+    expect(collectItems(input)[0].context).toHaveLength(120);
+  });
+
   it('passes over bullets that are not text', () => {
     const imported = [
       { name: 'Experience', type: 'experience', content: [{ company: '', title: 'Clerk', dates: '', description: [null, 7, 'Filed records'] }] },
@@ -58,9 +74,15 @@ describe('collectItems', () => {
       'Built [the site](sam.example)',
       'Call +44 7700 900123',
       'Call (555) 123-4567',
+      'Portfolio at www.sam.example',
+      'Portfolio available at sam.com',
+      'See my work on sam.design today',
+      'My site is samsmith.co.uk.',
+      'LINKEDIN.COM/IN/SAM',
       'Grew revenue to 1,200,000 in 2019 - 2023 with Node.js and ASP.NET',
     ];
-    expect(collectItems(bullets(content)).map((i) => i.id)).toEqual(['0.6']);
+    expect(collectItems(bullets(content)).map((i) => i.id)).toEqual(['0.11']);
+    expect(collectItems(bullets(['SAM@EXAMPLE.COM', 'SEE HTTPS://SAM.EXAMPLE']))).toEqual([]);
   });
 
   it('keeps to 600 chars an item, 80 items and 15000 chars in total', () => {
@@ -103,6 +125,11 @@ describe('newKeywords', () => {
   it('names a skill the edit adds', () => {
     const edit = { id: '0', text: 'Resolved Zendesk tickets and logged them in Salesforce' };
     expect(newKeywords(edit, original, resume, job)).toEqual(['salesforce']);
+  });
+
+  it('counts the original line as part of the resume', () => {
+    const edit = { id: '0', text: 'Logged tickets in Salesforce' };
+    expect(newKeywords(edit, 'Kept Salesforce current', 'Python scripting', job)).toEqual([]);
   });
 
   it('is empty when the edit only uses what the resume already has', () => {
