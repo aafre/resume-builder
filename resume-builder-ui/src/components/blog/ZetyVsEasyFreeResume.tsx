@@ -370,7 +370,7 @@ export default function ZetyVsEasyFreeResume() {
                   </Link>{" "}
                   or{" "}
                   <Link
-                    to="/blog/ai-resume-review"
+                    to="/blog/ai-resume-writing-guide"
                     className="text-accent-text underline"
                   >
                     AI Resume Review Guide
@@ -400,11 +400,11 @@ export default function ZetyVsEasyFreeResume() {
             <ul className="space-y-3 text-accent-text">
               <li className="flex items-start space-x-2">
                 <span className="tone-do font-bold">✓</span>
-                <span>Your resume data never leaves your computer</span>
+                <span>We never sell your resume data</span>
               </li>
               <li className="flex items-start space-x-2">
                 <span className="tone-do font-bold">✓</span>
-                <span>Saved in your browser's local storage</span>
+                <span>Saved under an anonymous ID, no email needed</span>
               </li>
               <li className="flex items-start space-x-2">
                 <span className="tone-do font-bold">✓</span>
@@ -832,11 +832,11 @@ export default function ZetyVsEasyFreeResume() {
 
         <p className="text-lg leading-relaxed text-ink/60">
           These are pricing and UX decisions, not safety issues. Your data is as safe with Zety as
-          with any major SaaS platform. That said, if you prefer maximum privacy,{' '}
+          with any major SaaS platform. If you would rather not give an email,{' '}
           <Link to="/free-resume-builder-no-sign-up" className="text-accent-text underline">
-            EasyFreeResume stores nothing on servers
-          </Link>{' '}
-          — your resume data stays entirely in your browser.
+            EasyFreeResume works without an account
+          </Link>
+          . It saves guest resumes under an anonymous ID linked to your browser.
         </p>
 
         <h2 className="text-3xl font-bold text-ink mt-12 mb-6">
@@ -850,7 +850,7 @@ export default function ZetyVsEasyFreeResume() {
             { q: 'Can I cancel my Zety subscription?', a: 'Yes, but you must cancel before the trial period ends to avoid charges. Contact Zety support directly. Some users report the cancellation process is not straightforward.' },
             { q: 'Is EasyFreeResume really completely free?', a: 'Yes. EasyFreeResume is 100% free — no sign-up, no payment, no watermarks. We sustain the service through non-intrusive advertising.' },
             { q: 'Does EasyFreeResume have the same templates as Zety?', a: 'Not identical templates, but our templates are professionally designed and ATS-optimized. Zety has more variety, but our core templates cover the most popular styles used across industries.' },
-            { q: 'Is Zety or EasyFreeResume better for ATS?', a: 'Both produce ATS-compatible resumes. The format and structure both platforms use passes major ATS systems. The content (your keywords and achievements) matters far more than the builder you use.' },
+            { q: 'Is Zety or EasyFreeResume better for ATS?', a: 'Both use standard headings and text that an ATS can read. The content (your keywords and achievements) matters far more than the builder you use.' },
             { q: 'Can I switch from Zety to EasyFreeResume?', a: 'Yes. Choose a similar template on EasyFreeResume and paste your content from Zety. The process takes about 3 minutes. You can then download your resume for free.' },
             { q: 'Why should I use EasyFreeResume instead of Zety?', a: 'The main reason is cost. EasyFreeResume provides free downloads, no sign-up, no subscription, and strong privacy. You save $71-$287/year and avoid the risk of unexpected charges.' },
           ].map(({ q, a }) => (
@@ -899,9 +899,7 @@ export default function ZetyVsEasyFreeResume() {
 
         <p className="text-lg leading-relaxed text-ink/60 mt-8">
           Ready to see the difference? Try our free builder and see for yourself
-          why thousands of job seekers choose EasyFreeResume over paid
-          alternatives. You have nothing to lose - except maybe a monthly
-          subscription fee.
+          whether it covers what you need. It costs nothing.
         </p>
 
         <CompareBuildersCrossLinks excludePath="/easyfreeresume-vs-zety" />

@@ -42,7 +42,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
         icon: '✅',
         title: 'ATS-Optimized',
         description:
-          'Every template passes major Applicant Tracking Systems including Workday, Taleo, and iCIMS.',
+          'Single column, standard headings and text that an ATS can read.',
       },
       {
         icon: '🎨',
@@ -60,7 +60,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
         icon: '🔒',
         title: 'Privacy First',
         description:
-          'Your data stays in your browser. We never store your personal information on our servers.',
+          'No account or email needed. Your resume is saved under an anonymous ID linked to your browser, and we never sell it.',
       },
       {
         icon: '✏️',
@@ -84,7 +84,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'Will these templates pass ATS systems?',
         answer:
-          'Yes. Every template is designed specifically for Applicant Tracking System compatibility. We use standard fonts (Arial, Calibri, Times New Roman), clean single-column layouts, proper heading hierarchy, and standard bullet points. Our templates have been tested with major ATS platforms including Workday, Taleo, iCIMS, and Greenhouse.',
+          'They are built for it. They use standard headings, standard bullet points and text that software can read. Resumes made with EasyFreeResume have been used in real job applications through Workday, Taleo, iCIMS and Greenhouse, and got replies. No template can promise a result with every system or employer.',
       },
       {
         question: 'Do I need to create an account?',
@@ -282,7 +282,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
         number: 3,
         title: 'Download instantly',
         description:
-          'Export your resume as PDF or DOCX. No email verification, no watermarks, no sign up needed.',
+          'Export your resume as a PDF. No email verification, no watermarks, no sign up needed.',
       },
     ],
     features: [
@@ -295,7 +295,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
         icon: '🔒',
         title: 'Privacy First',
         description:
-          'No account means no tracking. Your data never leaves your browser unless you save it.',
+          'No name, email or password needed to start. Your resume is saved under an anonymous ID linked to your browser.',
       },
       {
         icon: '📥',
@@ -329,7 +329,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'Is anything limited for guests?',
         answer:
-          'Guest users have full access to all templates, PDF/DOCX downloads, and editing features. Creating a free account adds Cloud Auto-Save, My Resumes Dashboard (manage up to 5 resumes), and automatic resume recovery across devices.',
+          'Guest users have full access to all templates, PDF downloads, and editing features. Creating a free account adds Cloud Auto-Save, My Resumes Dashboard (manage up to 5 resumes), and automatic resume recovery across devices.',
       },
       {
         question: 'Will you email me?',
@@ -357,12 +357,12 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'What file formats can I download?',
         answer:
-          'You can download your resume as PDF (recommended for job applications) or DOCX (if the employer specifically requests a Word document). Both formats are free and unlimited.',
+          'You can download your resume as a PDF, free and with no limit. We do not offer a Word (DOCX) download.',
       },
       {
         question: 'How does this compare to paid resume builders?',
         answer:
-          'Most paid builders like Zety, Resume.io, and Resume Genius charge $5-$25/month for PDF downloads. EasyFreeResume offers the same ATS-friendly templates, PDF/DOCX exports, and customization options at zero cost. We are funded by non-intrusive ads instead of subscriptions.',
+          'Most paid builders like Zety, Resume.io, and Resume Genius charge $5-$25/month for PDF downloads. EasyFreeResume offers the same ATS-friendly templates, PDF downloads, and customization options at zero cost. We are funded by non-intrusive ads instead of subscriptions.',
       },
       {
         question: 'Can I create multiple resumes without an account?',
@@ -372,7 +372,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'Is my resume data safe without an account?',
         answer:
-          'Your resume data is processed entirely in your browser and on our servers only during PDF generation. We do not store your resume content, personal information, or any identifying data. Once your PDF is generated, the data is discarded.',
+          'Your resume is saved on our servers under an anonymous ID linked to your browser, so you can close the tab and carry on later. We do not ask for your name or email to do this, and we do not sell your resume data. The privacy policy has the details.',
       },
     ],
   },
@@ -430,7 +430,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
         number: 3,
         title: 'Download instantly',
         description:
-          'Export your CV as PDF or DOCX. No email verification, no watermarks, no sign up needed.',
+          'Export your CV as a PDF. No email verification, no watermarks, no sign up needed.',
       },
     ],
     features: [
@@ -447,12 +447,12 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         icon: '🔒',
         title: 'Privacy First',
-        description: 'Your CV stays in your browser. We do not store your personal information.',
+        description: 'No account or email needed. Your CV is saved under an anonymous ID linked to your browser.',
       },
       {
         icon: '📥',
         title: 'Free Downloads',
-        description: 'Export to PDF or DOCX for free. No credit card, no premium tier required.',
+        description: 'Export to PDF for free. No credit card, no premium tier required.',
       },
       {
         icon: '✅',
@@ -479,7 +479,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'Can I download my CV without signing up?',
         answer:
-          'Yes. You can create, customize, and download your complete CV in PDF or DOCX format without ever creating an account.',
+          'Yes. You can create, customize, and download your complete CV as a PDF without ever creating an account.',
       },
       {
         question: 'How long should a UK CV be?',
@@ -504,7 +504,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
     seo: {
       title: 'Free ATS-Friendly CV Templates - UK & International',
       description:
-        'Download professional, ATS-optimised CV templates. Free PDF and DOCX formats. Clean layouts designed for UK, European, and Commonwealth job applications.',
+        'Download professional, ATS-optimised CV templates. Free PDF download. Clean layouts designed for UK, European, and Commonwealth job applications.',
       keywords: [
         'ats friendly cv templates',
         'free cv templates uk',
@@ -546,8 +546,8 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       },
       {
         icon: '📄',
-        title: 'PDF & DOCX',
-        description: 'Download in your preferred format. Edit in Word or use as-is.',
+        title: 'PDF Download',
+        description: 'Download a text-based PDF, ready to send.',
       },
       {
         icon: '💰',
@@ -559,7 +559,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'What makes a CV template ATS-friendly?',
         answer:
-          'ATS-friendly CV templates use standard fonts, clear section headings (Experience, Education, Skills), simple formatting without complex tables or graphics, and standard bullet points. Our templates are designed to pass all major ATS systems.',
+          'ATS-friendly CV templates use standard fonts, clear section headings (Experience, Education, Skills), simple formatting without complex tables or graphics, and standard bullet points. Our templates follow these rules.',
       },
       {
         question: 'Are these CV templates suitable for UK applications?',
@@ -574,7 +574,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'What file formats are available?',
         answer:
-          'You can download your CV as PDF (recommended for applications) or DOCX (for further editing in Microsoft Word).',
+          'You can download your CV as a PDF. We do not offer a Word (DOCX) download.',
       },
       {
         question: 'Do I need to create an account?',
@@ -587,9 +587,9 @@ export const SEO_PAGES: Record<string, PageConfig> = {
   // /ats-resume-templates (hub)
   templatesHub: {
     seo: {
-      title: 'Free ATS Resume Templates (2026) — Tested on Workday, Taleo & More',
+      title: 'EasyFreeResume: Free ATS Resume Templates (2026), No Sign-Up',
       description:
-        'Download free ATS-friendly resume templates tested on Workday, Taleo, iCIMS, and Greenhouse. Clean layouts that pass every ATS. No sign-up required.',
+        'Free ATS-friendly resume templates with standard headings and selectable text. Fill one in online and download the PDF. No sign-up or payment.',
       keywords: [
         'ats friendly resume templates',
         'free resume templates',
@@ -619,8 +619,8 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       },
       {
         icon: '📄',
-        title: 'Multiple Formats',
-        description: 'Available in DOCX, PDF, and Google Docs. Choose the format that works best for your application.',
+        title: 'Text-Based PDF',
+        description: 'Download a PDF with real, selectable text that parsers can read.',
       },
       {
         icon: '🎨',
@@ -662,7 +662,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'PDF or DOCX for ATS?',
         answer:
-          'Use DOCX if unsure. Some older ATS systems parse PDFs poorly. Modern systems handle both, but DOCX is safer.',
+          'Send what the job posting asks for. If it does not say, a text-based PDF is widely accepted and keeps your layout. Our builder downloads PDF only.',
       },
       {
         question: 'Can I add icons and graphics to ATS templates?',
@@ -687,7 +687,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'What ATS systems do employers use most in 2026?',
         answer:
-          'The most common ATS platforms are Workday, iCIMS, Greenhouse, Lever, Taleo (Oracle), BambooHR, and JazzHR. Our templates are tested against all of these. If a job application uses any of these systems, our templates will parse correctly.',
+          'The most common ATS platforms are Workday, iCIMS, Greenhouse, Lever, Taleo (Oracle), BambooHR, and JazzHR. Resumes made with EasyFreeResume have been used in real job applications through Workday, Taleo, iCIMS and Greenhouse, and got replies. We have not tested every system on this list.',
       },
       {
         question: 'Should I use the same template for every application?',
@@ -702,7 +702,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
     seo: {
       title: `Free ATS-Friendly Resume Template (${CURRENT_YEAR}) - Edit & Download PDF`,
       description:
-        'ATS-friendly resume template you can edit online for free. No sign-up needed. Passes Workday, Taleo & Greenhouse systems. Instant PDF download.',
+        'ATS-friendly resume template you can edit online for free. Standard headings and selectable text. No sign-up needed. Instant PDF download.',
       keywords: [
         'ats friendly resume template',
         'free ats template download',
@@ -725,9 +725,9 @@ export const SEO_PAGES: Record<string, PageConfig> = {
     ],
     hero: {
       h1: 'Free ATS-Friendly Resume Template',
-      subtitle: 'Our most popular template, designed to pass any Applicant Tracking System',
+      subtitle: 'A plain layout that Applicant Tracking Systems can read',
       description:
-        'This template has been tested with major ATS platforms including Workday, Taleo, iCIMS, and Greenhouse. Features clean formatting, standard fonts, and proper section headers.',
+        'This template has standard section headings and text that software can read. Resumes made with EasyFreeResume have been used in real job applications through Workday, Taleo, iCIMS and Greenhouse, and got replies.',
       primaryCTA: {
         text: 'Use This Template',
         href: '/templates',
@@ -771,7 +771,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'Can I edit this template in Google Docs?',
         answer:
-          'Yes. We provide both DOCX and Google Docs versions. Both maintain ATS-friendly formatting.',
+          'No. You edit it in our free online editor and download a PDF. There is no Google Docs or Word version.',
       },
       {
         question: 'Is there a student version?',
@@ -881,7 +881,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       h1: 'Resume Keywords By Industry',
       subtitle: 'Find the right keywords to pass Applicant Tracking Systems and impress hiring managers',
       description:
-        'Over 98% of Fortune 500 companies use ATS to filter resumes. Using the right industry-specific keywords is critical to getting your resume seen by human recruiters.',
+        'Many employers use an Applicant Tracking System (ATS) to search and sort resumes. Using the words from the job posting makes yours easier to find.',
       primaryCTA: {
         text: 'Build Optimized Resume',
         href: '/templates',
@@ -976,6 +976,8 @@ export const SEO_PAGES: Record<string, PageConfig> = {
         'customer service skills for resume',
       ],
       canonicalUrl: '/resume-keywords/customer-service',
+      // Recovery prune 2026-12: live but out of the index (hub stays indexed).
+      robots: 'noindex, follow',
     },
     breadcrumbs: [
       { label: 'Home', href: '/' },
@@ -1035,114 +1037,54 @@ export const SEO_PAGES: Record<string, PageConfig> = {
   // /best-free-resume-builder-reddit
   redditRecommended: {
     seo: {
-      title: `EasyFreeResume: The Free Resume Builder Reddit Actually Recommends (${CURRENT_YEAR})`,
+      title: `EasyFreeResume: Free Resume Builders Reddit Recommends (${CURRENT_YEAR})`,
       description:
-        `Looking for a free resume builder Reddit actually trusts? Most "free" builders charge $20+ at download. EasyFreeResume downloads free with no watermark, no sign-up, and ATS-friendly output.`,
+        'We read every comment in 16 Reddit threads asking for a free resume builder. The top answer: a Google Docs or Word template. Every tool named, counted and linked.',
       keywords: [
         'free resume builder reddit',
         'reddit free resume builder',
         'best free resume builder reddit',
         'reddit resume builder',
-        'free resume builder no paywall',
         'actually free resume builder',
-        `best free resume builder ${CURRENT_YEAR}`,
       ],
       canonicalUrl: '/best-free-resume-builder-reddit',
     },
     hero: {
-      h1: `The Free Resume Builder Reddit Recommends (${CURRENT_YEAR})`,
-      subtitle: `The free resume builder Reddit keeps pointing people to — because it downloads free, with no watermark and no forced sign-up.`,
+      h1: `Free Resume Builders Reddit Recommends (${CURRENT_YEAR})`,
+      subtitle: 'What people on Reddit actually say when someone asks for a free resume builder, with links to every thread.',
       description:
-        `We read the recurring threads in r/resumes, r/jobs, and r/cscareerquestions. The pattern is consistent: job seekers want a truly free download, ATS compatibility, no watermarks, and no forced account. Here is how EasyFreeResume meets every one.`,
+        'We pulled the threads from r/resumes, r/jobs, r/jobsearchhacks and others where someone asks which builder to use, read every comment, and counted which tools got named and upvoted.',
       primaryCTA: {
         text: 'Try It Free',
         href: '/templates',
         variant: 'primary',
       },
     },
-    features: [
-      {
-        icon: '✅',
-        title: 'Truly Free Exports',
-        description:
-          'Reddit #1 complaint: "free" builders that lock downloads. We offer unlimited free PDF and DOCX downloads with zero restrictions.',
-      },
-      {
-        icon: '🤖',
-        title: 'ATS-Friendly Templates',
-        description:
-          'Redditors emphasize ATS compatibility. Our templates use clean formatting, standard fonts, and proper sections that pass automated screening.',
-      },
-      {
-        icon: '🚫',
-        title: 'No Watermarks',
-        description:
-          'Users hate "Created with..." branding on their resumes. Your downloaded resume is 100% yours with no attribution required.',
-      },
-      {
-        icon: '🔒',
-        title: 'Privacy First',
-        description:
-          'Reddit values privacy. No account required, no data storage, no tracking. Your information stays on your device.',
-      },
-      {
-        icon: '⚡',
-        title: 'Fast & Simple',
-        description:
-          'No bloat, no upsell popups. Clean editor that works immediately. Reddit appreciates straightforward tools that respect users.',
-      },
-      {
-        icon: '📱',
-        title: 'Open Source Spirit',
-        description:
-          'While not fully open source, we share our approach transparently and listen to community feedback.',
-      },
-    ],
     faqs: [
       {
-        question: 'What do Reddit users value most in resume builders?',
+        question: 'What free resume builder does Reddit recommend?',
         answer:
-          'Truly free exports, ATS compatibility, no watermarks, privacy/no signup, and no aggressive upselling. Users want straightforward tools without dark patterns.',
+          'Mostly none. In the threads we read, the most upvoted replies say to use a Google Docs or Word template, or LaTeX in Overleaf for tech jobs. Of the dedicated builders, Novoresume got the most upvotes.',
       },
       {
-        question: 'Are free resume builders safe to use?',
+        question: 'Is Canva good for a resume, according to Reddit?',
         answer:
-          'Use tools with clear privacy policies and local export options. Avoid builders that require accounts with excessive personal data. Read reviews on Reddit for unbiased opinions.',
+          'Opinions are split. Some comments say a Canva template is enough. Others, including a commenter who says they are a recruiter, tell people not to use Canva for resumes.',
+      },
+      {
+        question: 'Does Reddit recommend EasyFreeResume?',
+        answer:
+          'No. In the threads we read, the only mention of EasyFreeResume is a comment our founder posted, and it was voted down. We show it on this page and link to it.',
+      },
+      {
+        question: 'How did you count the mentions?',
+        answer:
+          'We pulled the threads from the Arctic Shift Reddit archive, kept the ones where the poster asks which builder to use, and matched tool names in every comment. Upvotes are summed per tool, and copied comments count once. The scripts are in our public repository.',
       },
       {
         question: 'Do recruiters care which resume builder I used?',
         answer:
-          'No. Recruiters care about content quality, formatting, and ATS compatibility. The tool used is irrelevant as long as the final resume is professional.',
-      },
-      {
-        question: 'How do I identify fake "free" resume builders?',
-        answer:
-          'Red flags: requiring credit card for "free trial," adding watermarks on free plans, locking templates behind paywall, charging to remove branding. Actually free means no catches. We offer both guest mode (no signup) and free cloud accounts with auto-save and multi-resume management - all at $0.',
-      },
-      {
-        question: 'Is DOCX or PDF better for ATS?',
-        answer:
-          'DOCX is safest for ATS. Use PDF only when job posting specifically requests it. Modern ATS handle both, but DOCX parsing is more reliable.',
-      },
-      {
-        question: 'Can I save multiple resume versions for different jobs?',
-        answer:
-          'Yes. Create a free account to unlock the My Resumes dashboard where you can save up to 5 different resume versions. Perfect for tailoring your resume to different industries or job types.',
-      },
-      {
-        question: 'Can I import my existing resume?',
-        answer:
-          'Yes. You can export a data file for a resume you have created or worked on before. Upload it to continue editing without starting from scratch.',
-      },
-      {
-        question: 'What subreddits discuss resume builders?',
-        answer:
-          'The most active subreddits for resume advice are r/resumes (resume reviews and feedback), r/jobs (general job search), r/cscareerquestions (tech careers), and r/careerguidance (career transitions). Each community has strong opinions on which tools are genuinely free.',
-      },
-      {
-        question: 'Do I need a different resume for each job application?',
-        answer:
-          'Yes, tailoring your resume for each application significantly improves your chances. Focus on matching keywords from the job description. Use our free ATS keyword scanner to check your match rate before submitting.',
+          'No. In these threads the advice is about the result: a single-column PDF or Word file with strong bullet points. Which tool made it does not matter.',
       },
     ],
   },
@@ -1385,7 +1327,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
         icon: '✅',
         title: 'ATS-Optimised',
         description:
-          'Every template passes Applicant Tracking Systems used by UK and international employers including CIPHR, PageUp, and Workday.',
+          'Standard headings and text that an ATS can read.',
       },
       {
         icon: '📄',
@@ -1397,7 +1339,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
         icon: '🔒',
         title: 'Privacy First',
         description:
-          'Your CV stays in your browser. No data storage, no tracking. Download directly without creating an account.',
+          'No account or email needed. Your CV is saved under an anonymous ID linked to your browser.',
       },
       {
         icon: '📥',
@@ -1539,9 +1481,9 @@ export const SEO_PAGES: Record<string, PageConfig> = {
     features: [
       { icon: '💳', title: 'No Credit Card Needed', description: 'We never ask for payment information. No credit card fields, no checkout pages, no billing forms.' },
       { icon: '🔓', title: 'All Features Unlocked', description: 'Every template, every format, every feature is available to everyone. There is no premium tier.' },
-      { icon: '📥', title: 'Free Downloads Forever', description: 'Download unlimited resumes in PDF and DOCX. The download button works — no paywall surprise.' },
+      { icon: '📥', title: 'Free Downloads Forever', description: 'Download unlimited resumes as PDFs. The download button works — no paywall surprise.' },
       { icon: '🚫', title: 'No "Freemium" Trap', description: 'Unlike Zety, Resume.io, and others, we will never let you build a resume then charge to download it.' },
-      { icon: '🔒', title: 'No Data Monetization', description: 'We do not sell your personal data. Your resume content stays in your browser and is never stored on our servers.' },
+      { icon: '🔒', title: 'No Data Monetization', description: 'We do not sell your personal data or your resume content.' },
       { icon: '📢', title: 'Ad-Supported Model', description: 'We keep the service free through non-intrusive advertising. You get a professional resume, we keep the lights on.' },
     ],
     comparison: [
@@ -1663,7 +1605,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
     features: [
       { icon: '💰', title: 'Actually Free Downloads', description: 'Zety charges $2.70-$24.70 to download. We charge nothing. Your download button actually works without a paywall.' },
       { icon: '📧', title: 'No Account Required', description: 'Zety requires an account and email. We do not. Start building immediately with zero friction.' },
-      { icon: '✅', title: 'Same ATS Compatibility', description: 'Our templates pass the same ATS systems as Zety. Professional formatting, proper heading hierarchy, standard fonts.' },
+      { icon: '✅', title: 'Same ATS Compatibility', description: 'Standard headings, standard fonts and text that an ATS can read.' },
       { icon: '🎨', title: 'Professional Templates', description: 'Clean, modern designs comparable to Zety. Multiple styles for different industries and career levels.' },
       { icon: '🔒', title: 'No Subscription Trap', description: 'Zety auto-enrolls you in a subscription. We have no subscriptions, no auto-renewals, no billing surprises.' },
       { icon: '⚡', title: 'Switch in 3 Minutes', description: 'Already built a resume on Zety? Pick a similar template here and paste your content. Done.' },
@@ -1702,7 +1644,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       { question: 'Is EasyFreeResume as good as Zety?', answer: 'For most users, yes. Our templates are ATS-optimized, professionally designed, and comparable in quality. The main difference is the price: Zety charges for downloads, we do not. Zety does have more template variety, but our core templates cover the most popular styles.' },
       { question: 'Can I transfer my Zety resume to EasyFreeResume?', answer: 'Yes. Choose a similar template on EasyFreeResume, then copy and paste your content from Zety. The whole process takes about 3 minutes. You will have a professionally formatted resume you can download for free.' },
       { question: 'Does Zety automatically charge my credit card?', answer: 'Zety offers a $2.70 7-day trial that auto-renews at $24.70/month if not cancelled. Many users report unexpected charges. EasyFreeResume never collects payment information, so there is nothing to cancel or worry about.' },
-      { question: 'Are EasyFreeResume templates ATS-friendly like Zety?', answer: 'Yes. Our templates use proper heading hierarchy, standard fonts, and clean HTML formatting that ATS systems can parse correctly. They pass the same Applicant Tracking Systems (Workday, Taleo, iCIMS) as Zety templates.' },
+      { question: 'Are EasyFreeResume templates ATS-friendly like Zety?', answer: 'Yes. Our templates use proper heading hierarchy, standard fonts, and clean HTML formatting that ATS systems can parse correctly. Resumes made with EasyFreeResume have been used in real job applications through Workday, Taleo, iCIMS and Greenhouse, and got replies.' },
       { question: 'What do I lose by switching from Zety to EasyFreeResume?', answer: 'Honestly, Zety has a larger template library and a more polished AI writing assistant. What you gain is genuinely free downloads, no account requirement, no subscription, and no payment surprises. For most job seekers, that trade-off is worth it.' },
     ],
   },
@@ -1851,20 +1793,19 @@ export const SEO_PAGES: Record<string, PageConfig> = {
   // ── ATS Keyword Scanner Tool ──────────────────────────────────────────
   keywordScanner: {
     seo: {
-      title: `Free ATS Resume Keyword Scanner (${CURRENT_YEAR}) | Check Your Match Score`,
-      description: 'Free ATS resume keyword scanner. Paste your resume and job description to see your keyword match score, missing keywords, and placement suggestions. No sign-up required.',
-      keywords: ['resume keyword scanner', 'ATS keyword checker', 'resume keyword match', 'ATS score checker', 'resume scanner free', 'keyword match tool', 'ATS resume checker'],
+      title: 'EasyFreeResume: Free ATS Resume Checker (No Sign-Up)',
+      description: 'Free ATS resume checker. Paste your resume and a job description to get your ATS keyword match score, the missing keywords, and where to add them. No sign-up, runs in your browser.',
+      keywords: ['free ATS resume checker', 'ATS resume checker no sign up', 'ATS resume checker', 'ATS score checker', 'resume keyword scanner', 'ATS keyword checker', 'resume keyword match'],
       canonicalUrl: '/resume-keyword-scanner',
     },
     hero: {
-      h1: 'Free ATS Resume Keyword Scanner',
-      subtitle: 'Paste your resume and a job description to instantly see which keywords you are missing — and where to add them.',
-      secondaryCTA: { text: 'Browse Keywords', href: '/resume-keywords' },
+      h1: 'Free ATS Resume Checker',
+      subtitle: 'Paste your resume and a job description to see your ATS keyword match score, what is missing, and where to add it. No sign-up.',
     },
     breadcrumbs: [
       { label: 'Home', href: '/' },
       { label: 'Resume Keywords', href: '/resume-keywords' },
-      { label: 'Keyword Scanner', href: '/resume-keyword-scanner' },
+      { label: 'ATS Resume Checker', href: '/resume-keyword-scanner' },
     ],
     faqs: [
       { question: 'How does the ATS keyword scanner work?', answer: 'Our scanner uses an AI language model (MiniLM) that runs entirely in your browser. It extracts important keywords from the job description, then uses semantic similarity to check how well your resume covers each term — catching synonyms, related concepts, and phrasing variations that simple text matching would miss. Results are categorized as matched, partial match, or missing, with context showing where each keyword was (or was not) found in your resume.' },

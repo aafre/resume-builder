@@ -418,16 +418,6 @@ export default function AIResumeWritingGuide() {
               Gemini Prompts for Resume Writing
             </Link>
           </li>
-          <li>
-            <Link to="/blog/ai-resume-builder" className="text-accent-text hover:underline">
-              AI Resume Builders: Are They Worth It?
-            </Link>
-          </li>
-          <li>
-            <Link to="/blog/humanize-ai-resume" className="text-accent-text hover:underline">
-              How to Humanize an AI-Written Resume
-            </Link>
-          </li>
         </ul>
       </div>
     </BlogLayout>

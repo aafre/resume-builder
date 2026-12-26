@@ -477,7 +477,7 @@ export default function ChatGPTResumePrompts() {
             </Link>
           </li>
           <li>
-            <Link to="/blog/how-to-use-resume-keywords" className="text-accent-text hover:underline">
+            <Link to="/resume-keywords" className="text-accent-text hover:underline">
               How to Use Resume Keywords to Beat the ATS
             </Link>
           </li>
@@ -487,7 +487,7 @@ export default function ChatGPTResumePrompts() {
             </Link>
           </li>
           <li>
-            <Link to="/blog/quantify-resume-accomplishments" className="text-accent-text hover:underline">
+            <Link to="/blog/resume-action-verbs" className="text-accent-text hover:underline">
               How to Quantify Your Resume Accomplishments
             </Link>
           </li>

@@ -46,8 +46,7 @@ export default function ResumeEmploymentGaps() {
         </h2>
 
         <p className="text-lg leading-relaxed text-ink/60">
-          Less than you think. A 2024 LinkedIn survey found that 62% of hiring managers said gaps
-          are less of a concern than they were five years ago. The pandemic normalized career
+          Less than you think. The pandemic normalized career
           interruptions, and the rise of contract work, sabbaticals, and career pivots has made
           non-linear careers the norm rather than the exception.
         </p>
@@ -172,7 +171,7 @@ export default function ResumeEmploymentGaps() {
             </div>
             <p className="text-ink/60 text-sm mt-3">
               For a full guide on transitioning, see our{' '}
-              <Link to="/blog/career-change-resume-guide" className="text-accent-text hover:underline">
+              <Link to="/blog/how-to-write-a-resume-guide" className="text-accent-text hover:underline">
                 career change resume guide
               </Link>.
             </p>
@@ -430,13 +429,7 @@ export default function ResumeEmploymentGaps() {
               &mdash; paid returnships at top companies for career returners
             </li>
             <li>
-              <Link to="/blog/resume-after-career-break" className="text-accent-text hover:underline">
-                How to Write a Resume After a Career Break
-              </Link>{' '}
-              &mdash; format strategy and returnship-specific advice for multi-year gaps
-            </li>
-            <li>
-              <Link to="/blog/career-change-resume-guide" className="text-accent-text hover:underline">
+              <Link to="/blog/how-to-write-a-resume-guide" className="text-accent-text hover:underline">
                 Career Change Resume Guide
               </Link>{' '}
               &mdash; how to rewrite your resume for a new industry

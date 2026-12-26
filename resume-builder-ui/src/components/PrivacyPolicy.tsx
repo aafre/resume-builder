@@ -8,9 +8,9 @@ const SECTIONS: LegalSection[] = [
       <>
         <p>
           <strong>Guest Mode (No Account):</strong> When you use our service without creating an account,
-          all resume data is processed locally in your browser. We do not store, access, or have any
-          record of your resume content, personal information, or uploaded files. Your data stays entirely
-          on your device.
+          we give your browser an anonymous ID and save your resume to our database (Supabase) under that
+          ID as you type, so you can come back to it in the same browser. We do not ask for your name or email.
+          We do not delete guest resumes automatically. Email us if you want yours deleted (see Your Rights).
         </p>
         <p>
           <strong>Cloud Account (Optional):</strong> If you choose to create a free account, we store
@@ -71,10 +71,9 @@ const SECTIONS: LegalSection[] = [
     title: 'PDF Generation Processing',
     body: (
       <p>
-        When you generate a PDF resume, your data is sent to our server temporarily to create the document.
-        For guest users, this data is processed in memory and immediately discarded after the PDF is returned
-        to you (typically within seconds). No copies are retained. For account users, the PDF generation
-        uses your saved resume data but does not create additional permanent storage.
+        When you preview or download a PDF, our server builds it in a temporary folder and deletes the folder
+        once the PDF is sent to you. We do not keep the PDF. For a saved resume, we also store a small image of
+        its first page, used as the thumbnail in your resume list.
       </p>
     ),
   },
@@ -84,13 +83,14 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          <strong>Guest Users:</strong> Zero server-side storage. Your resume data exists only in your browser's
-          local storage until you clear it or close the tab.
+          <strong>Guest Users:</strong> Your resume, any icons you upload and its thumbnail are stored in our database under your
+          anonymous ID. Clearing your browser data removes the ID from your browser. It does not delete the resume
+          from our database.
         </p>
         <p>
           <strong>Account Users:</strong> Your data is encrypted at rest and in transit. We use Supabase's
-          secure infrastructure with industry-standard security practices. You can delete your account and all
-          associated data at any time from your account settings.
+          secure infrastructure with industry-standard security practices. Deleting a resume from My Resumes hides it from your account. To delete your account and all its data,
+          email us (see Your Rights).
         </p>
       </>
     ),
@@ -101,7 +101,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          We use Supabase for authentication and database services (account users only). We use PostHog for
+          We use Supabase for authentication and database services, for guests and account users. We use PostHog for
           product analytics to understand how the site is used — page views, which features are used, and
           click and scroll patterns. If you are signed in, this activity is linked to your account identifier,
           so it is pseudonymous rather than anonymous; if you are not signed in, it is tied only to a random
@@ -143,8 +143,7 @@ const SECTIONS: LegalSection[] = [
           To import the same file again without a second AI call, we store the import result in our database,
           linked to your account or guest session: a fingerprint (hash) of the file, its name and size, the
           extracted text and the parsed resume. A stored result is reused for 30 days. There is currently no
-          automatic deletion after those 30 days; the record stays until your account is deleted, which you
-          can do at any time from your account settings. Job-title and related-role suggestions are not stored
+          automatic deletion after those 30 days; the record stays until your account or guest data is deleted (see Your Rights). Job-title and related-role suggestions are not stored
           in our database. Per{' '}
           <a
             href="https://developers.openai.com/api/docs/guides/your-data"
@@ -175,8 +174,9 @@ const SECTIONS: LegalSection[] = [
     body: (
       <p>
         You have the right to: access your data, request data deletion, export your data (YAML format),
-        opt out of analytics cookies, and close your account at any time. For guest users, simply clearing
-        your browser data removes all traces of your resume.
+        opt out of analytics cookies, and close your account at any time. To have your guest or account data
+        deleted, email{' '}
+        <a href="mailto:support@easyfreeresume.com">support@easyfreeresume.com</a>.
       </p>
     ),
   },
@@ -210,7 +210,7 @@ const SECTIONS: LegalSection[] = [
 const PrivacyPolicy = () => (
   <LegalDocument
     title="Privacy Policy"
-    lastUpdated="25 September 2026"
+    lastUpdated="25 December 2026"
     intro={
       <p>
         At <strong>EasyFreeResume.com</strong>, your privacy is important to us. This Privacy Policy

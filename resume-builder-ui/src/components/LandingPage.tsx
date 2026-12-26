@@ -116,9 +116,9 @@ const LandingPage: React.FC = () => {
         "Clean, modern designs that recruiters love and that help you stand out from the crowd.",
     },
     {
-      title: "No Sign-Up, No Data Collection",
+      title: "No Sign-Up Needed",
       description:
-        "Start building immediately without registration. We don't store your personal information - complete privacy guaranteed.",
+        "Start building without an account or an email address. We never sell your resume data.",
     },
     {
       title: "100% Free & Unlimited",
@@ -152,7 +152,7 @@ const LandingPage: React.FC = () => {
     {
       question: "How accurate is the AI resume import feature?",
       answer:
-        "Our AI typically achieves 85-95% accuracy when importing resumes. After uploading, you'll see a confidence score and any warnings about potentially inaccurate information. We strongly recommend reviewing all imported details carefully before finalizing your resume, especially contact information, dates, and job descriptions.",
+        "It depends on the layout of your file. After the import, you see a confidence score and a warning for anything that may be wrong. Check your contact details, dates and job descriptions before you download.",
     },
     {
       question: "What file formats can I import?",
@@ -162,7 +162,7 @@ const LandingPage: React.FC = () => {
     {
       question: "Is my uploaded resume data secure and private?",
       answer:
-        "Absolutely. Uploaded files are processed securely and temporarily to extract your information. We don't permanently store your uploaded resume files on our servers. The extracted data is saved only if you're signed in, and it's stored securely in your private cloud account that only you can access.",
+        "We read the text from your file and send that text to OpenAI to sort it into sections. We do not send OpenAI the file itself. We store the extracted text and the result under your account or guest session. The privacy policy explains what we keep and how to delete it.",
     },
     {
       question: "What format will my resume be downloaded in?",
@@ -172,7 +172,7 @@ const LandingPage: React.FC = () => {
     {
       question: "How do I save my resume to edit it later?",
       answer:
-        "We automatically save your progress as you type. As a guest, data is stored in your browser. For permanent safekeeping, simply sign in to sync your resume to the secure cloud. You can then log in from your phone or laptop anytime to continue editing.",
+        "The editor saves as you type. As a guest, your resume is saved on our servers under an anonymous ID linked to your browser. Create a free account to open it on another phone or laptop.",
     },
     {
       question: "Can I create specific resumes for different jobs?",
@@ -192,7 +192,7 @@ const LandingPage: React.FC = () => {
     {
       question: "Can I use AI to help write my resume?",
       answer:
-        "Yes! Our editor integrates AI features powered by ChatGPT, Claude, and Gemini to help you write stronger bullet points, tailor your resume to specific job descriptions, and improve phrasing. All AI features are free to use.",
+        "The editor does not write text for you. You can draft bullet points in ChatGPT, Claude or Gemini with our free prompts, then paste them in. We use AI to read a resume you import and to suggest related job titles.",
     },
     {
       question: "What are resume keywords and why do they matter?",
@@ -202,7 +202,7 @@ const LandingPage: React.FC = () => {
     {
       question: "How does EasyFreeResume make money if it's free?",
       answer:
-        "We're supported by non-intrusive advertising, which allows us to keep every feature — including PDF downloads, all templates, cloud storage, and AI tools — completely free for all users. We will never introduce paywalls or premium tiers.",
+        "We're supported by non-intrusive advertising, which allows us to keep every feature — including PDF downloads, all templates, cloud storage, and resume import — completely free for all users. We will never introduce paywalls or premium tiers.",
     },
   ];
 
@@ -210,7 +210,7 @@ const LandingPage: React.FC = () => {
     <>
       <SEOHead
         title="EasyFreeResume — 100% Free Resume Builder (No Paywall, No Sign-Up)"
-        description="Build your resume for free online with ATS-friendly templates. Download PDF instantly — no sign up, no payment, no watermarks. Trusted by 100K+ job seekers."
+        description="Build your resume for free online with ATS-friendly templates. Download PDF instantly — no sign up, no payment, no watermarks."
         structuredData={wrapInGraph([
           generateSoftwareApplicationSchema(),
           generateWebSiteSchema(),
@@ -491,7 +491,7 @@ const LandingPage: React.FC = () => {
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
               {[
                 {
-                  href: "/actual-free-resume-builder",
+                  href: "/free-resume-builder-no-payment",
                   title: "Actual Free Resume Builder",
                   desc: "Learn why our builder is truly free - no paywalls, no watermarks, no hidden fees.",
                 },
@@ -511,9 +511,9 @@ const LandingPage: React.FC = () => {
                   desc: "Industry-specific keywords that help your resume pass ATS and impress recruiters.",
                 },
                 {
-                  href: "/free-resume-builder-download",
-                  title: "Free Resume Download",
-                  desc: "Download your resume as PDF or DOCX instantly — no payment, no sign-up, no watermarks.",
+                  href: "/resume-keyword-scanner",
+                  title: "Free ATS Resume Checker",
+                  desc: "Paste your resume and a job description to see your keyword match score. No sign-up.",
                 },
                 {
                   href: "/free-resume-builder-no-payment",
@@ -558,7 +558,7 @@ const LandingPage: React.FC = () => {
                 <h3 className="font-display text-xl font-extrabold text-ink mb-3">Truly Free Downloads — No Surprises</h3>
                 <p className="font-display font-extralight text-ink/60 leading-relaxed">
                   Other resume builders advertise "free" but charge $2–$25 the moment you try to download your PDF. EasyFreeResume is different: every template, every download, and every feature is 100% free. No credit card, no trial, no paywall.{' '}
-                  <Link to="/free-resume-builder-download" className="text-accent-text hover:underline">Download your resume for free</Link> as many times as you need.
+                  <Link to="/free-resume-builder-no-sign-up" className="text-accent-text hover:underline">Download your resume for free</Link> as many times as you need.
                 </p>
               </div>
               <div>
@@ -573,18 +573,17 @@ const LandingPage: React.FC = () => {
                 <h3 className="font-display text-xl font-extrabold text-ink mb-3">ATS-Friendly Templates That Get Results</h3>
                 <p className="font-display font-extralight text-ink/60 leading-relaxed">
                   Every template is engineered to pass{' '}
-                  <Link to="/templates/ats-friendly" className="text-accent-text hover:underline">Applicant Tracking Systems</Link>{' '}
-                  used by 99% of Fortune 500 companies. Clean formatting, proper heading hierarchy, and machine-readable layouts ensure your resume reaches a human recruiter.
+                  <Link to="/templates/ats-friendly" className="text-accent-text hover:underline">Applicant Tracking Systems</Link>. Each one uses a clear layout, standard headings and real text that the software can read.
                 </p>
               </div>
               <div>
-                <h3 className="font-display text-xl font-extrabold text-ink mb-3">AI-Powered Resume Writing</h3>
+                <h3 className="font-display text-xl font-extrabold text-ink mb-3">Free AI Resume Prompts</h3>
                 <p className="font-display font-extralight text-ink/60 leading-relaxed">
-                  Use built-in AI features to write compelling bullet points, tailor your resume to job descriptions, and find the right{' '}
+                  Copy our prompts into the AI chat you already use, then paste the result into a template. Pair them with the right{' '}
                   <Link to="/resume-keywords" className="text-accent-text hover:underline">resume keywords</Link>{' '}
-                  for your industry. Powered by{' '}
+                  for your industry. We have prompts for{' '}
                   <Link to="/blog/claude-resume-prompts" className="text-accent-text hover:underline">Claude</Link>,{' '}
-                  <Link to="/blog/gemini-resume-prompts" className="text-accent-text hover:underline">Gemini</Link>, and ChatGPT — all free.
+                  <Link to="/blog/gemini-resume-prompts" className="text-accent-text hover:underline">Gemini</Link> and ChatGPT.
                 </p>
               </div>
             </div>
@@ -615,7 +614,7 @@ const LandingPage: React.FC = () => {
                 {
                   step: "02",
                   title: "Add Your Details",
-                  desc: "Fill in your experience, skills, and education using our intuitive editor. Use AI suggestions to write stronger bullet points and match job descriptions.",
+                  desc: "Fill in your experience, skills, and education using our intuitive editor. If you already have a resume, import the PDF or Word file.",
                 },
                 {
                   step: "03",
@@ -700,8 +699,7 @@ const LandingPage: React.FC = () => {
                   Ready to Land Your Dream Job?
                 </h2>
                 <p className="font-display text-lg font-extralight text-white/60 mb-10 max-w-xl mx-auto leading-relaxed">
-                  Join thousands of job seekers who've successfully created
-                  professional resumes with our free builder.
+                  Pick a template, fill in your details and download the PDF. It is free.
                 </p>
                 <button
                   className="group inline-flex items-center justify-center bg-accent text-ink py-4 px-10 rounded-xl text-lg font-bold shadow-lg hover:shadow-accent/25 hover:shadow-2xl transform hover:-translate-y-0.5 transition-all duration-300 active:scale-95 font-display"

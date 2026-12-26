@@ -64,11 +64,10 @@ export default function TemplatesPage() {
           <div className="max-w-4xl mx-auto rounded-3xl border border-ink/10 bg-white overflow-clip">
             <div className="px-6 md:px-10 pt-10 pb-8 text-center">
               <h3 className="font-display text-2xl font-extrabold tracking-tight text-ink mb-4">
-                ATS-Tested and Approved
+                Used in real applications
               </h3>
               <p className="font-extralight text-ink/60 leading-relaxed max-w-2xl mx-auto">
-                Our templates have been tested with major Applicant Tracking Systems to ensure
-                your resume gets through automated screening and into human hands.
+                Resumes made with EasyFreeResume have been used in real job applications through Workday, Taleo, iCIMS and Greenhouse, and got replies.
               </p>
             </div>
             {/* gap-px over an ink ground draws the hairlines, so the grid
@@ -82,7 +81,7 @@ export default function TemplatesPage() {
                   <CheckBadgeIcon className="w-5 h-5 text-accent-text" aria-hidden="true" />
                   <p className="font-semibold text-ink">{ats}</p>
                   <p className="font-mono text-xs tracking-[0.15em] uppercase text-ink/60">
-                    Compatible
+                    Used
                   </p>
                 </li>
               ))}

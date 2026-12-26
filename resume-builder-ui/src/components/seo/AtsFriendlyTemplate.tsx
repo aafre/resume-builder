@@ -24,14 +24,14 @@ const SPECS: [string, string][] = [
   ['Margins', '1-inch on all sides'],
   ['Size', 'US Letter (8.5" x 11")'],
   ['Sections', 'Summary, Experience, Education, Skills'],
-  ['Formats', 'DOCX, PDF available'],
+  ['Format', 'PDF with selectable text'],
 ];
 
 const STEPS: [string, string][] = [
   ['Click "Use This Template"', 'to open the editor with this template pre-loaded.'],
   ['Fill in your information', 'in each section. Use the provided examples as guidance.'],
   ['Customize as needed', '- adjust sections, reorder items, but maintain the clean formatting.'],
-  ['Download as DOCX or PDF', 'when complete. DOCX is recommended for ATS compatibility.'],
+  ['Download the PDF', 'when you finish. The text in it can be selected and read by an ATS.'],
 ];
 
 export default function AtsFriendlyTemplate() {

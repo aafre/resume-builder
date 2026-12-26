@@ -199,6 +199,7 @@ describe('TemplateCarousel with /api/templates blocked', () => {
   });
 
   it('still renders the static template grid with working CTAs, not an error page', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     render(
       <MemoryRouter>
         <TemplateCarousel />
@@ -216,13 +217,11 @@ describe('TemplateCarousel with /api/templates blocked', () => {
       screen.getAllByRole('button', { name: /start with this template/i })
     ).toHaveLength(4);
 
-    // The background refresh fails; the page says so inline instead of
-    // swapping to a full error/404 surface.
-    await waitFor(() => {
-      expect(
-        screen.getByText(/couldn't refresh live template previews/i)
-      ).toBeInTheDocument();
-    });
+    // The background refresh fails silently: crawlers can't reach /api, and
+    // would index an error notice as page copy.
+    await waitFor(() => expect(logged).toHaveBeenCalled());
+    expect(screen.queryByText(/couldn't refresh/i)).not.toBeInTheDocument();
+    logged.mockRestore();
 
     // Content is still there after the failed refresh settles.
     expect(screen.getByAltText('Professional')).toBeInTheDocument();

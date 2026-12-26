@@ -18,21 +18,15 @@ export default function ATSOptimization() {
     >
       <div className="space-y-8">
         <p className="text-xl leading-relaxed text-ink/60 font-medium">
-          Updated for 2026: In today's digital hiring landscape, your resume
-          must first impress a robot before it reaches human eyes. Applicant
-          Tracking Systems (ATS) act as digital gatekeepers, filtering out over
-          75% of resumes before recruiters ever see them. Understanding how to
-          optimize for these systems is crucial for job search success.
+          Updated for 2026: Many employers collect applications in an Applicant Tracking System (ATS). Recruiters search and sort resumes in it. If the software misreads your resume, a recruiter may not find you. This guide shows how to format your resume so it reads correctly.
         </p>
 
         <div className="callout callout-dont rounded-xl p-6">
           <h3 className="text-lg font-bold tone-dont mb-2">
-            🚨 Shocking Reality
+            What goes wrong
           </h3>
           <p className="tone-dont">
-            Over 98% of Fortune 500 companies use ATS software. Studies show
-            that over 75% of qualified candidates are rejected by ATS before
-            human review due to formatting and keyword issues.
+            Text inside images, tables or unusual columns can be lost when the software reads your file. Your job titles and dates may then be missing from the recruiter's search.
           </p>
         </div>
 
@@ -477,7 +471,7 @@ export default function ATSOptimization() {
           to instantly check whether your resume includes the right terms for
           your target role.
           {" "}For the complete workflow, follow all four methods in our{" "}
-          <Link to="/blog/free-ats-resume-check" className="text-accent-text hover:underline font-medium">free ATS resume check guide</Link>.
+          <Link to="/resume-keyword-scanner" className="text-accent-text hover:underline font-medium">free ATS resume check guide</Link>.
         </p>
 
         <div className="bg-accent/[0.06] border border-accent/20 rounded-xl p-6 my-6">

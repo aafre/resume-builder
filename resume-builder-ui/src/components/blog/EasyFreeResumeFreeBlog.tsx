@@ -34,12 +34,12 @@ export default function EasyFreeResumeFreeBlog() {
             The answer is simple: <span className="text-accent-text">Yes. 100%. No catch.</span>
           </p>
           <p className="tone-note mt-3">
-            For a second opinion from job seekers, see{" "}
+            For what job seekers on Reddit say, see{" "}
             <Link
               to="/best-free-resume-builder-reddit"
               className="text-accent underline"
             >
-              the free resume builder Reddit recommends
+              our count of the builders they name
             </Link>.
           </p>
         </div>
@@ -70,7 +70,7 @@ export default function EasyFreeResumeFreeBlog() {
             </li>
             <li>
               <strong>Transparency builds trust:</strong> We're upfront about how
-              we operate, what data we collect (spoiler: very little), and how we
+              we operate, what data we collect, and how we
               sustain our service.
             </li>
             <li>
@@ -82,10 +82,7 @@ export default function EasyFreeResumeFreeBlog() {
         </div>
 
         <p className="text-lg leading-relaxed text-ink/60">
-          We are a small team of developers and designers who have been in your
-          shoes. We were tired of seeing essential career tools locked behind
-          paywalls. So, we decided to build the tool we wish we had: one that is
-          powerful, private, and completely free.
+          I'm Amit, and I built EasyFreeResume on my own. I was tired of resume builders that ask for payment at the download step, so I made one that does not.
         </p>
 
         <h2 className="text-3xl font-bold text-ink mt-12 mb-6">
@@ -206,16 +203,13 @@ export default function EasyFreeResumeFreeBlog() {
               </p>
               <ul className="list-disc pl-6 space-y-2 text-sm">
                 <li>
-                  <strong>Client-side processing:</strong> Your resume is built
-                  in your browser, reducing our server costs dramatically
+                  <strong>Work done in your browser:</strong> The editor runs on your device. Our server saves your resume and makes the PDF
                 </li>
                 <li>
-                  <strong>Minimal infrastructure:</strong> We don't need
-                  expensive databases or complex backend systems
+                  <strong>Small setup:</strong> One app, one database and one job feed
                 </li>
                 <li>
-                  <strong>Lean team:</strong> We're a small, focused team that
-                  keeps operational costs low
+                  <strong>One person:</strong> I build and run the site, so there are no salaries to pay
                 </li>
                 <li>
                   <strong>Open-source technologies:</strong> We build on proven,
@@ -227,11 +221,11 @@ export default function EasyFreeResumeFreeBlog() {
 
           <div className="callout callout-note rounded-xl p-6">
             <h3 className="text-xl font-bold tone-note mb-4">
-              2. 📢 Ethical Advertising Revenue
+              2. 📢 Advertising
             </h3>
             <div className="tone-note">
               <p className="mb-3">
-                We place a small number of carefully selected ads on the site:
+                The site shows Google ads:
               </p>
               <ul className="list-disc pl-6 space-y-2 text-sm">
                 <li>
@@ -239,8 +233,7 @@ export default function EasyFreeResumeFreeBlog() {
                   with the resume-building process
                 </li>
                 <li>
-                  <strong>Relevant content:</strong> We only show career-related
-                  ads that might actually be useful to job seekers
+                  <strong>Chosen by Google:</strong> Google picks the ads, and can use cookies to do it
                 </li>
                 <li>
                   <strong>No pop-ups or interruptions:</strong> Your workflow
@@ -306,11 +299,11 @@ export default function EasyFreeResumeFreeBlog() {
             <ul className="space-y-2 text-accent-text">
               <li className="flex items-start space-x-2">
                 <span className="tone-do font-bold">✓</span>
-                <span>Complete privacy and data protection</span>
+                <span>PDF downloads with no watermark</span>
               </li>
               <li className="flex items-start space-x-2">
                 <span className="tone-do font-bold">✓</span>
-                <span>Local storage (your data never leaves your device)</span>
+                <span>Guest resumes saved under an anonymous ID, with no email needed</span>
               </li>
               <li className="flex items-start space-x-2">
                 <span className="tone-do font-bold">✓</span>

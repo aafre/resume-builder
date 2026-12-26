@@ -114,8 +114,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <p>
         We reserve the right to suspend or terminate accounts that violate these Terms of Service, engage
-        in abusive behavior, or misuse our platform. You may delete your account at any time from your
-        account settings.
+        in abusive behavior, or misuse our platform. To delete your account, email support@easyfreeresume.com.
       </p>
     ),
   },

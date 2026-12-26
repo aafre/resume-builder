@@ -35,7 +35,6 @@ const TemplateCarousel: React.FC<TemplateCarouselProps> = ({ showHeader = true }
   // first paint — /api/templates is a background refresh below, never a
   // rendering dependency. See STATIC_TEMPLATES for why.
   const [templates, setTemplates] = useState<Template[]>(STATIC_TEMPLATES);
-  const [apiUnavailable, setApiUnavailable] = useState(false);
   const [showStartModal, setShowStartModal] = useState(false);
   const [selectedTemplateForModal, setSelectedTemplateForModal] = useState<string | null>(null);
   const [checkingExistingResume, setCheckingExistingResume] = useState(false);
@@ -50,8 +49,8 @@ const TemplateCarousel: React.FC<TemplateCarouselProps> = ({ showHeader = true }
 
   // Background refresh of the static list — never a rendering dependency.
   // On failure (e.g. Googlebot's renderer can't reach /api/*, or the API is
-  // briefly down), the page keeps showing STATIC_TEMPLATES and surfaces a
-  // small inline notice instead of an error page.
+  // briefly down), the page keeps showing STATIC_TEMPLATES, with no notice:
+  // the static list is complete, and Google indexed the notice as page copy.
   useEffect(() => {
     let cancelled = false;
 
@@ -60,11 +59,9 @@ const TemplateCarousel: React.FC<TemplateCarouselProps> = ({ showHeader = true }
         const data = await fetchTemplates();
         if (!cancelled && Array.isArray(data) && data.length > 0) {
           setTemplates(data);
-          setApiUnavailable(false);
         }
       } catch (err) {
         console.error("Error refreshing templates (showing static list):", err);
-        if (!cancelled) setApiUnavailable(true);
       }
     };
 
@@ -343,17 +340,6 @@ const TemplateCarousel: React.FC<TemplateCarouselProps> = ({ showHeader = true }
           </h1>
           <p className="text-xl font-extralight text-ink/60 max-w-2xl mx-auto">
             Professional, ATS-friendly designs that get you interviews. Choose a template and start building in minutes.
-          </p>
-        </div>
-      )}
-
-      {/* Live refresh failed — the grid above is still the real static list,
-          this is just an honest note, not a blocking error state. */}
-      {apiUnavailable && (
-        <div className="container mx-auto max-w-6xl px-4 mb-8">
-          <p className="text-sm text-ink/60 bg-chalk-dark border border-ink/10 rounded-xl px-4 py-3 text-center">
-            We couldn't refresh live template previews just now — showing our
-            standard set below.
           </p>
         </div>
       )}

@@ -41,7 +41,7 @@ const ATS_RULES = [
 ];
 
 const ATS_SYSTEMS = [
-  { name: 'Workday', note: 'Fortune 500 standard' },
+  { name: 'Workday', note: 'Common at large employers' },
   { name: 'Taleo (Oracle)', note: 'Enterprise & government' },
   { name: 'iCIMS', note: 'Large employers' },
   { name: 'Greenhouse', note: 'Tech & startups' },
@@ -75,19 +75,19 @@ const RESOURCES = [
     note: 'Beat the bots and land interviews',
   },
   {
-    to: '/blog/how-to-use-resume-keywords',
+    to: '/resume-keywords',
     title: 'How to Use Resume Keywords',
     note: 'The ultimate keyword optimization guide',
   },
   {
     to: '/resume-keyword-scanner',
-    title: 'Free ATS Keyword Scanner',
+    title: 'Free ATS Resume Checker',
     note: 'Check your resume against any job description',
   },
   {
-    to: '/blog/resume-mistakes-to-avoid',
-    title: '10 Resume Mistakes to Avoid',
-    note: 'Critical errors that kill your chances',
+    to: '/blog/how-to-write-a-resume-guide',
+    title: 'How to Write a Resume',
+    note: 'The complete step-by-step guide',
   },
 ];
 
@@ -130,8 +130,7 @@ export default function TemplatesHub() {
         <div className="max-w-3xl mx-auto">
           <p className="text-lg md:text-xl font-extralight text-ink/60 mb-10 leading-relaxed">
             Applicant Tracking Systems (ATS) scan resumes for specific formatting and content.
-            Over 75% of large employers use ATS software like Workday, Taleo, iCIMS, and Greenhouse
-            to filter applications before a human recruiter ever sees them.
+            Many employers use ATS software such as Workday, Taleo, iCIMS or Greenhouse to search and sort applications.
             An ATS-friendly template uses:
           </p>
           {/* Numbered as a filed list rather than a card stack: the numeral is
@@ -188,7 +187,7 @@ export default function TemplatesHub() {
                 Professional ATS Template
               </h3>
               <p className="text-ink/60 text-sm mb-3">
-                Clean, modern design that passes all ATS systems. Perfect for any industry.
+                A plain design with standard headings and text that an ATS can read.
               </p>
               <div className="text-accent-text font-semibold text-sm">
                 View Template <span aria-hidden="true">&rarr;</span>
@@ -208,11 +207,11 @@ export default function TemplatesHub() {
             Coverage
           </p>
           <h2 className="font-display text-3xl md:text-4xl font-extrabold tracking-tight text-ink mb-6 text-center">
-            Tested on the ATS systems employers actually use
+            ATS systems you are likely to meet
           </h2>
           <div className="max-w-4xl mx-auto">
             <p className="text-lg md:text-xl font-extralight text-ink/60 text-center leading-relaxed mb-12 md:mb-16">
-              Different companies use different ATS platforms. Our templates are tested against the most common ones to ensure your resume parses correctly regardless of which system the employer uses.
+              Different companies use different systems. Resumes made with EasyFreeResume have been used in real job applications through Workday, Taleo, iCIMS and Greenhouse, and got replies. The rules on this page help with all of them.
             </p>
             <ul className="grid grid-cols-2 lg:grid-cols-3 gap-px bg-ink/10 border border-ink/10 rounded-2xl overflow-clip">
               {ATS_SYSTEMS.map((sys) => (
@@ -243,7 +242,7 @@ export default function TemplatesHub() {
                 <p className="text-ink/60 font-extralight leading-relaxed">
                   ATS systems rank resumes by keyword match. Read the job posting, identify required
                   skills and qualifications, and mirror that exact language in your resume. Use our{' '}
-                  <Link to="/resume-keyword-scanner" className="text-accent-text font-medium underline underline-offset-4 decoration-accent-text/30 hover:decoration-accent-text">free ATS keyword scanner</Link> to
+                  <Link to="/resume-keyword-scanner" className="text-accent-text font-medium underline underline-offset-4 decoration-accent-text/30 hover:decoration-accent-text">free ATS resume checker</Link> to
                   check your match rate before applying.
                 </p>
               </div>
@@ -256,7 +255,7 @@ export default function TemplatesHub() {
                   Write "Search Engine Optimization (SEO)" or "Amazon Web Services (AWS)" the first time you mention
                   a term. Some ATS systems search for the acronym, others for the full phrase. Including both ensures
                   you're matched. See our{' '}
-                  <Link to="/blog/how-to-use-resume-keywords" className="text-accent-text font-medium underline underline-offset-4 decoration-accent-text/30 hover:decoration-accent-text">keyword optimization guide</Link> for
+                  <Link to="/resume-keywords" className="text-accent-text font-medium underline underline-offset-4 decoration-accent-text/30 hover:decoration-accent-text">keyword optimization guide</Link> for
                   more tips.
                 </p>
               </div>
@@ -277,8 +276,7 @@ export default function TemplatesHub() {
               <div>
                 <h3 className="font-display text-lg font-bold text-ink mb-2">Submit in the right format</h3>
                 <p className="text-ink/60 font-extralight leading-relaxed">
-                  When in doubt, submit as DOCX — it's the safest format for ATS parsing. If the application
-                  specifically asks for PDF, use our PDF export which produces clean, parseable files.
+                  Send the file type the application asks for. If it does not say, a PDF with selectable text is widely accepted. Our builder downloads PDFs only.
                   Never submit as JPG, PNG, or other image formats.
                 </p>
               </div>

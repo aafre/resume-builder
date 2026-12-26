@@ -1,14 +1,15 @@
 import BlogLayout from "../BlogLayout";
 import { Link } from "react-router-dom";
 import CopyablePrompt from "../shared/CopyablePrompt";
+import PromptBuilderCta from "./PromptBuilderCta";
 
 export default function GeminiResumePrompts() {
   return (
     <BlogLayout
       title="Best Gemini Resume Prompts (Copy-Paste Ready) 2026"
-      description="Top Gemini prompts for resume writing: job description analysis, keyword extraction, bullet optimization. Copy-paste ready for Gemini Advanced and free."
+      description="Top Gemini prompts for resume writing: job description analysis, keyword extraction, bullet optimization. Copy, paste and fill in the brackets."
       publishDate="2026-01-21"
-      lastUpdated="2026-03-22"
+      lastUpdated="2026-12-25"
       readTime="8 min"
       keywords={[
         "gemini resume prompts",
@@ -16,7 +17,6 @@ export default function GeminiResumePrompts() {
         "gemini ai resume",
         "google ai resume writing",
         "gemini prompts job application",
-        "bard resume prompts",
         "gemini prompt for cv",
         "cv prompt for gemini",
         "gemini resume prompt",
@@ -42,6 +42,8 @@ export default function GeminiResumePrompts() {
             <li><strong>Structured Output:</strong> Good at organizing information in clear formats</li>
           </ul>
         </div>
+
+        <PromptBuilderCta model="Gemini" page="/blog/gemini-resume-prompts" position="intro" />
 
         <h2 className="text-3xl font-bold text-ink mt-12 mb-6">
           Job Description Analysis Prompts
@@ -136,6 +138,8 @@ export default function GeminiResumePrompts() {
               4. Any skill gaps I should address
           </CopyablePrompt>
         </div>
+
+        <PromptBuilderCta model="Gemini" page="/blog/gemini-resume-prompts" position="bullets" />
 
         <h2 className="text-3xl font-bold text-ink mt-12 mb-6">
           Optimization Prompts

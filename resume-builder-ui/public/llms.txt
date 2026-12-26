@@ -1,12 +1,12 @@
 # EasyFreeResume
 
-> A 100% free resume and CV builder with ATS-friendly, single-column templates. No paywall, no sign-up, open-source — your data stays in your browser and exports instantly to PDF or DOCX. Includes 26 resume examples by job title.
+> A 100% free resume and CV builder with ATS-friendly, single-column templates. No paywall, no sign-up, open source. Download your resume as a PDF. Includes 26 resume examples by job title.
 
 ## Key Facts
 - 100% free: every feature, no paywall, no trial limits
-- No sign-up: no account required; data stays in your browser (private by default)
+- No sign-up: no account required; guest resumes are saved under an anonymous ID linked to the browser
 - ATS-friendly: single-column templates that parse cleanly in Applicant Tracking Systems
-- Instant export: download finished resumes as PDF or DOCX in one click
+- Export: download finished resumes as PDF (no Word or Google Docs export)
 - Open-source: source code is publicly available
 - 26 resume examples by job title
 - URL: https://easyfreeresume.com
@@ -21,31 +21,19 @@
 
 ## Resume Keywords by Job Title
 - [Keywords Hub](https://easyfreeresume.com/resume-keywords): ATS keyword lists for 25+ job titles
-- [Customer Service](https://easyfreeresume.com/resume-keywords/customer-service)
-- [Software Engineer](https://easyfreeresume.com/resume-keywords/software-engineer)
-- [Product Manager](https://easyfreeresume.com/resume-keywords/product-manager)
-- [Data Analyst](https://easyfreeresume.com/resume-keywords/data-analyst)
-- [Registered Nurse](https://easyfreeresume.com/resume-keywords/registered-nurse)
-- [Project Manager](https://easyfreeresume.com/resume-keywords/project-manager)
-- [Marketing Manager](https://easyfreeresume.com/resume-keywords/marketing-manager)
 
 ## Resume Examples by Job Title
 - [Examples Hub](https://easyfreeresume.com/examples): Real resume examples by role
-- [Software Engineer](https://easyfreeresume.com/examples/software-engineer)
-- [Registered Nurse](https://easyfreeresume.com/examples/registered-nurse)
-- [Teacher](https://easyfreeresume.com/examples/teacher)
-- [Project Manager](https://easyfreeresume.com/examples/project-manager)
-- [College Student](https://easyfreeresume.com/examples/college-student)
 
 ## AI Resume Guides
 - [Claude Resume Prompts](https://easyfreeresume.com/blog/claude-resume-prompts)
 - [Gemini Resume Prompts](https://easyfreeresume.com/blog/gemini-resume-prompts)
+- [AI Resume Prompts Hub](https://easyfreeresume.com/blog/ai-resume-prompts-hub)
 - [AI Resume Writing Guide](https://easyfreeresume.com/blog/ai-resume-writing-guide)
 
 ## Resume Writing Guides
 - [How to Write a Resume](https://easyfreeresume.com/blog/how-to-write-a-resume-guide)
 - [ATS Resume Optimization](https://easyfreeresume.com/blog/ats-resume-optimization)
-- [Resume Keywords Guide](https://easyfreeresume.com/blog/resume-keywords-guide)
 - [Professional Summary Examples](https://easyfreeresume.com/blog/professional-summary-examples)
 - [Resume Action Verbs](https://easyfreeresume.com/blog/resume-action-verbs)
 
