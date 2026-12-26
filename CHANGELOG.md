@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.38.0] - 2026-12-26
+
+### 🚀 Features
+
+- **download-modal:** Neutral, trackable Trustpilot ask
+- **reviews:** Ask for a review on a return visit
+
+### 🐛 Bug Fixes
+
+- **reviews:** Hide the ask once Trustpilot is opened
+
 ## [3.37.0] - 2026-12-26
 
 ### 🚀 Features
