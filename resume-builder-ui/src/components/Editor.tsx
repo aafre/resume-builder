@@ -566,4 +566,11 @@ const Editor: React.FC = () => {
   );
 };
 
-export default Editor;
+// A tailored copy moves to another resume id on the same route. Without a fresh
+// editor per id, autosave would keep writing to the original.
+function EditorRoute() {
+  const { resumeId } = useParams<{ resumeId: string }>();
+  return <Editor key={resumeId} />;
+}
+
+export default EditorRoute;

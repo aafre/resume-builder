@@ -1,6 +1,6 @@
 /// <reference types="vitest" />
-import { screen, waitFor } from "@testing-library/react";
-import { Route, Routes } from "react-router-dom";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { Link, Route, Routes } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { toast } from "react-hot-toast";
 import Editor from "../components/Editor";
@@ -179,6 +179,27 @@ describe("Editor – resume not found redirect", () => {
 
     expect(screen.queryByTestId("templates-page")).not.toBeInTheDocument();
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("loads the other resume when the URL moves to another id, as saving a copy does", async () => {
+    const get = vi.spyOn(apiClientModule.apiClient, "get").mockResolvedValue({
+      resume: { id: "a", contact_info: { name: "Test User" }, sections: [], template_id: "modern", icons: [] },
+    });
+
+    renderWithProviders(
+      <>
+        <Link to="/editor/copy">go to copy</Link>
+        <Routes>
+          <Route path="/editor/:resumeId" element={<Editor />} />
+        </Routes>
+      </>,
+      { withEditorProvider: true, initialRoute: "/editor/original" }
+    );
+    await screen.findByTestId("editor-content");
+
+    fireEvent.click(screen.getByText("go to copy"));
+
+    await waitFor(() => expect(get).toHaveBeenCalledWith("/api/resumes/copy"));
   });
 
   it("makes only one API call for a non-existent resume (no infinite loop)", async () => {
