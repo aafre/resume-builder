@@ -4,7 +4,7 @@
  * No-op everywhere when VITE_TURNSTILE_SITE_KEY is unset (e.g. local dev,
  * or before the owner creates the widget): no script is injected, no token
  * requested, callers get `null` and behave exactly as before Turnstile
- * existed. This mirrors utils/trustpilot.ts's lazy-script pattern.
+ * existed.
  */
 
 const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined;
