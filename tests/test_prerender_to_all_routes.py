@@ -27,10 +27,10 @@ def test_prerender_to_all_allowlist_serves_non_bot_users(flask_test_client, monk
         encoding="utf-8",
     )
 
-    templates_dir = prerender_dir / "templates"
-    templates_dir.mkdir(parents=True)
-    (templates_dir / "index.html").write_text(
-        '<html><body><main data-prerendered="true">Templates</main></body></html>',
+    bot_only_dir = prerender_dir / "cv-templates"
+    bot_only_dir.mkdir(parents=True)
+    (bot_only_dir / "index.html").write_text(
+        '<html><body><main data-prerendered="true">CV templates</main></body></html>',
         encoding="utf-8",
     )
 
@@ -51,7 +51,7 @@ def test_prerender_to_all_allowlist_serves_non_bot_users(flask_test_client, monk
     assert trailing_slash_response.status_code == 200
     assert b'data-prerendered="true"' in trailing_slash_response.data
 
-    shell_response = client.get("/templates", headers=non_bot_headers)
+    shell_response = client.get("/cv-templates", headers=non_bot_headers)
     assert shell_response.status_code == 200
     assert b"data-prerendered" not in shell_response.data
 

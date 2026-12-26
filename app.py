@@ -1711,6 +1711,7 @@ PRERENDER_TO_ALL_ROUTES = frozenset({
     "free-cv-builder-no-sign-up",
     "ats-resume-templates",
     "resume-keywords",
+    "templates",
 })
 
 
