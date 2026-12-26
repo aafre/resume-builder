@@ -16,6 +16,7 @@ export interface ParseResult {
   json: any; // Parsed resume JSON
   confidence: number; // AI confidence score (0.0-1.0)
   warnings: string[]; // Parsing warnings
+  usage?: { prompt_tokens: number; completion_tokens: number };
 }
 
 /**
@@ -24,14 +25,14 @@ export interface ParseResult {
  * @returns Parsed resume JSON with confidence and warnings
  * @throws Error if OpenAI API call fails
  */
-export async function parseResumeWithAI(text: string): Promise<ParseResult> {
+export async function parseResumeWithAI(text: string, model = MODEL): Promise<ParseResult> {
   // Limit text length to prevent prompt injection via massive text
   // and to stay within token limits
   const truncatedText = text.slice(0, 50000);
 
   try {
     const completion = await openai.chat.completions.create({
-      model: MODEL,
+      model,
       messages: [
         {
           role: 'system',
@@ -59,12 +60,15 @@ export async function parseResumeWithAI(text: string): Promise<ParseResult> {
     // Extract metadata
     // Missing score: let it through to the user's own review instead of rejecting it
     const confidence = typeof parsed.confidence === 'number' ? parsed.confidence : 0.7;
-    const warnings = parsed.warnings || [];
+    const warnings = Array.isArray(parsed.warnings)
+      ? parsed.warnings.filter((w: unknown) => typeof w === 'string')
+      : [];
 
     return {
       json: parsed,
       confidence,
       warnings,
+      usage: completion.usage,
     };
   } catch (error) {
     // Handle OpenAI API errors

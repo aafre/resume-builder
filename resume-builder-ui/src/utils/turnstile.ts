@@ -58,8 +58,9 @@ function mountWidgetContainer(): HTMLDivElement {
  * Get a single-use Turnstile token for the resume import request.
  * Resolves `null` immediately (no script loaded) when no site key is
  * configured, or if the widget fails/expires/times out before solving.
+ * `onChallenge` runs if Cloudflare asks the person for a click.
  */
-export function getTurnstileToken(): Promise<string | null> {
+export function getTurnstileToken(onChallenge?: () => void): Promise<string | null> {
   if (!SITE_KEY || typeof document === 'undefined') {
     return Promise.resolve(null);
   }
@@ -100,6 +101,7 @@ export function getTurnstileToken(): Promise<string | null> {
           'before-interactive-callback': () => {
             clearTimeout(timer);
             timer = setTimeout(() => finish(null), INTERACTIVE_TIMEOUT_MS);
+            onChallenge?.();
           },
         });
       })
