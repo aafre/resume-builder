@@ -301,7 +301,7 @@ function FAQContent() {
         <h3 className="text-lg font-semibold text-ink mb-2">Is my data private?</h3>
         <p className="text-ink/60">
           Absolutely. Your resume data is encrypted (AES-256) and stored securely on Supabase servers.
-          We never share your personal information with third parties. You can delete your data at any time.
+          We never sell your resume data. The Privacy Policy lists the services we use and how to get your data deleted.
         </p>
       </div>
     </div>
