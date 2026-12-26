@@ -1,28 +1,42 @@
 /**
- * Request parsing and edit checks for tailor-resume.
+ * Request parsing and reply checks for tailor-resume.
  * No Deno or npm imports, so vitest can import it.
  */
 
 export interface TailorItem {
   id: string;
+  /** Empty in a review only when an answer is to become a new line. */
   text: string;
   context?: string;
+  /** What the person said when asked about this line. Review only. */
+  answer?: string;
+  /** The job's wording for what they were asked about. Review only. */
+  term?: string;
 }
 
-export interface TailorRequest {
-  job: string;
-  items: TailorItem[];
-  confirmed: string[];
-  turnstile_token: string | null;
-}
+export type TailorRequest = { items: TailorItem[]; turnstile_token: string | null } & (
+  | { task: 'review' }
+  | { task: 'job'; job: string }
+);
 
-export interface TailorEdit {
+export interface Suggestion {
   id: string;
-  text: string;
+  verdict: 'rewrite' | 'ask';
+  why: string;
+  question: string | null;
+  text: string | null;
+}
+
+export interface Requirement {
+  term: string;
+  must: boolean;
+  status: 'shown' | 'partly' | 'missing';
+  line: string | null;
+  question: string | null;
 }
 
 export const ERRORS = {
-  invalid: [400, "That request couldn't be read. Check that the job description has at least 50 characters."],
+  invalid: [400, "That request couldn't be read. A job description needs at least 50 characters."],
   auth: [401, 'Your session has ended. Refresh the page and try again.'],
   bot_check: [403, "Couldn't verify your browser, please refresh and try again."],
   limit_user: [429, "You've reached today's limit for suggestions. Try again tomorrow."],
@@ -35,6 +49,8 @@ export type TailorErrorCode = keyof typeof ERRORS;
 
 const isText = (value: unknown, max: number): value is string =>
   typeof value === 'string' && value.length <= max;
+const isOptional = (value: unknown, max: number): value is string | undefined =>
+  value === undefined || isText(value, max);
 
 /** The request with only the known fields, or null if anything is out of bounds. */
 export function parseRequest(body: string): TailorRequest | null {
@@ -45,23 +61,30 @@ export function parseRequest(body: string): TailorRequest | null {
     return null;
   }
 
-  const { job, items, confirmed, turnstile_token = null } = data ?? {};
-  if (typeof job !== 'string' || job.trim().length < 50 || job.trim().length > 8000) return null;
+  const { task, job, items, turnstile_token = null } = data ?? {};
+  if (task !== 'review' && task !== 'job') return null;
   if (turnstile_token !== null && typeof turnstile_token !== 'string') return null;
-  if (!Array.isArray(confirmed) || confirmed.length > 20 || !confirmed.every((c) => isText(c, 60))) return null;
   if (!Array.isArray(items) || items.length < 1 || items.length > 80) return null;
 
   const clean: TailorItem[] = [];
   for (const item of items) {
-    const { id, text, context } = item ?? {};
-    if (!isText(id, 100) || !id || !isText(text, 600) || !text.trim()) return null;
-    if (context !== undefined && !isText(context, 120)) return null;
-    clean.push({ id, text, context });
+    const { id, text, context, answer, term } = item ?? {};
+    if (!isText(id, 100) || !id || !isText(text, 600) || !isOptional(context, 120)) return null;
+    const next: TailorItem = { id, text: text.trim() ? text : '', context };
+    if (task === 'review') {
+      if (!isOptional(answer, 300) || !isOptional(term, 60)) return null;
+      if (answer?.trim()) next.answer = answer;
+      if (term?.trim()) next.term = term;
+    }
+    if (!next.text && !next.answer) return null;
+    clean.push(next);
   }
   if (new Set(clean.map((i) => i.id)).size !== clean.length) return null;
   if (clean.reduce((total, i) => total + i.text.length, 0) > 15000) return null;
 
-  return { job: job.trim(), items: clean, confirmed: confirmed.filter((c) => c.trim()), turnstile_token };
+  if (task === 'review') return { task, items: clean, turnstile_token };
+  if (typeof job !== 'string' || job.trim().length < 50 || job.trim().length > 8000) return null;
+  return { task, job: job.trim(), items: clean, turnstile_token };
 }
 
 // "Node.js", ".NET", "C++", "C#" stay whole; "/", "-" and "&" split.
@@ -69,7 +92,8 @@ const WORD = /\.?[\p{L}\p{M}\p{N}]+(?:\.[\p{L}\p{M}\p{N}]+)*[+#]*/gu;
 // Chinese, Japanese and Korean run into "Docker" with no space between them.
 const CJK = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}]+/gu;
 const TOOL_SHAPE = /[\p{N}+#]|.\.|^\.|.\p{Lu}/u;
-const LIST_ITEM = /^\s*[-*•·▪◦]\s+\S+(?:\s+\S+){0,2}\s*$/;
+// One token per word, or per character where words are not spaced apart.
+const TOKEN = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]|[^\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]+/gu;
 
 interface Word {
   word: string;
@@ -83,15 +107,13 @@ function words(text: string): Word[] {
     .normalize('NFKC')
     .replace(CJK, ' $& ')
     .split('\n')
-    .flatMap((line) => {
-      // A short bullet such as "- Kubernetes" is a list entry, not a sentence.
-      const listItem = LIST_ITEM.test(line);
-      return Array.from(line.matchAll(WORD), ({ 0: word, index }) => ({
+    .flatMap((line) =>
+      Array.from(line.matchAll(WORD), ({ 0: word, index }) => ({
         word,
         key: word.toLowerCase().replace(/(?!^)\./g, ''),
-        opens: !listItem && /(?:^|[.!?…]\s)[^\p{L}\p{N}]*$/u.test(line.slice(0, index)),
-      }));
-    });
+        opens: /(?:^|[.!?…]\s)[^\p{L}\p{N}]*$/u.test(line.slice(0, index)),
+      }))
+    );
 }
 
 const has = (set: Set<string>, key: string) =>
@@ -107,66 +129,106 @@ function numbers(text: string): string[] {
   return plain.match(/\p{Nd}+(?:[.,]\p{Nd}+)*(?:%|\+|(?:k|m|bn|x)(?![\p{L}\p{N}]))?/gu) ?? [];
 }
 
+/** At most two words the line did not have, and not at least a fifth shorter. */
+function barelyChanges(before: string, after: string): boolean {
+  const tokens = (text: string) => words(text).flatMap((w) => w.key.match(TOKEN) ?? []);
+  const old = tokens(before);
+  const next = tokens(after);
+  const spare = [...old];
+  let added = 0;
+  for (const key of next) {
+    const at = spare.indexOf(key);
+    if (at < 0) added++;
+    else spare.splice(at, 1);
+  }
+  return added <= 2 && next.length > old.length * 0.8;
+}
+
 /**
- * Drops any edit that could put something in the resume the person did not write.
+ * Whether a rewrite says only what the person said, and says it differently enough to show.
  *
- * ponytail: a word-shape check, not meaning. It misses invented numbers written as
- * words, a number reused for something else, lowercase tool names the job also
- * writes in lowercase, and terms the job never mentions. It over-drops German,
- * which capitalises every noun. The person still accepts each edit by hand.
+ * ponytail: a word-shape check, not meaning. It misses an invented tool that is lowercase or
+ * opens a sentence, a number written as a word, and a number reused for something else. It
+ * over-drops German, which capitalises every noun. The person still accepts each one by hand.
  */
-export function cleanEdits(
-  raw: unknown[],
-  { job, items, confirmed }: Pick<TailorRequest, 'job' | 'items' | 'confirmed'>
-): TailorEdit[] {
-  const originals = new Map(items.map((i) => [i.id, i.text]));
-  const own = new Set(
-    words([...items.flatMap((i) => [i.text, i.context ?? '']), ...confirmed].join('\n')).map((w) => w.key)
-  );
-
-  const inJob = new Set<string>();
-  const lowercased = new Set<string>();
-  const capitalised = new Set<string>();
-  for (const { word, key, opens } of words(job)) {
-    inJob.add(key);
-    if (word === word.toLowerCase()) lowercased.add(key);
-    else if (!opens && /^\p{Lu}.*\p{Ll}/u.test(word)) capitalised.add(key);
-  }
-
-  const addsJobTerm = (text: string) =>
-    words(text).some(
-      ({ word, key, opens }) =>
-        /\p{L}/u.test(word) && // bare numbers are the number check's job
-        !has(own, key) &&
-        has(inJob, key) &&
-        (TOOL_SHAPE.test(word) ||
-          (!opens && /^\p{Lu}/u.test(word)) ||
-          (capitalised.has(key) && !lowercased.has(key)))
-    );
-
-  const addsNumber = (text: string, original: string) => {
-    // "ISO 9001" may be added if the person confirmed it, without licensing 9001 elsewhere.
-    const rest = confirmed.reduce((t, c) => t.split(c.toLowerCase()).join(' '), text.toLowerCase());
-    const known = new Set(numbers(original));
-    return numbers(rest).some((n) => !known.has(n));
-  };
-
+function usable(next: string, item: TailorItem): boolean {
   const squash = (text: string) => text.replace(/\s+/g, ' ').trim();
-  const seen = new Set<string>();
-  const edits: TailorEdit[] = [];
+  // 600 is the item cap: a longer line could not be sent back.
+  if (next.length > 600 || squash(next) === squash(item.text)) return false;
 
-  for (const edit of raw) {
-    const { id, text } = (edit ?? {}) as Partial<TailorEdit>;
-    if (typeof id !== 'string' || typeof text !== 'string') continue;
-    const original = originals.get(id);
-    if (original === undefined || seen.has(id)) continue;
-    seen.add(id);
+  const source = [item.text, item.context, item.answer, item.term].join('\n');
+  const known = new Set(numbers(source));
+  if (numbers(next).some((n) => !known.has(n))) return false;
 
-    const next = text.trim();
-    if (!next || squash(next) === squash(original)) continue;
-    if (next.length > original.length * 1.6 + 40) continue;
-    if (addsNumber(next, original) || addsJobTerm(next)) continue;
-    edits.push({ id, text: next });
+  const own = new Set(words(source).map((w) => w.key));
+  const invented = words(next).some(
+    ({ word, key, opens }) =>
+      /\p{L}/u.test(word) && // bare numbers are the number check's job
+      !has(own, key) &&
+      (TOOL_SHAPE.test(word) || (!opens && /^\p{Lu}/u.test(word)))
+  );
+  return !invented && (!!item.answer || !barelyChanges(item.text, next));
+}
+
+const trimmed = (value: unknown): string | null =>
+  typeof value === 'string' && value.trim() ? value.trim() : null;
+
+/** The model's review, keeping only what can be shown. A line left out counts as strong. */
+export function cleanReview(raw: unknown[], items: TailorItem[]): Suggestion[] {
+  const unseen = new Map(items.map((i) => [i.id, i]));
+  const kept: Suggestion[] = [];
+
+  for (const entry of raw) {
+    const { id, verdict, why, question, text } = (entry ?? {}) as Record<string, unknown>;
+    const item = unseen.get(id as string);
+    if (!item) continue;
+    unseen.delete(item.id);
+
+    const next = trimmed(text);
+    const rewrite = next && usable(next, item) ? next : null;
+    const base = { id: item.id, why: trimmed(why) ?? '' };
+
+    if (verdict === 'rewrite' && rewrite) {
+      kept.push({ ...base, verdict, question: null, text: rewrite });
+    } else if (verdict === 'ask' && !item.answer) {
+      const ask = trimmed(question);
+      // A digit in a question suggests a figure to the person.
+      if (ask && !/\p{Nd}/u.test(ask)) kept.push({ ...base, verdict, question: ask, text: rewrite });
+    }
   }
-  return edits;
+  return kept;
+}
+
+/** The model's requirements, keeping those the job really names. */
+export function cleanRequirements(
+  raw: unknown[],
+  { job, items }: { job: string; items: TailorItem[] }
+): Requirement[] {
+  const flat = (text: string) => text.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
+  const posting = flat(job);
+  const ids = new Set(items.map((i) => i.id));
+  const seen = new Set<string>();
+  const kept: Requirement[] = [];
+
+  for (const entry of raw) {
+    const { term, must, status, line, question } = (entry ?? {}) as Record<string, unknown>;
+    const name = trimmed(term);
+    // 60 is the cap on an item's term, which this comes back as.
+    if (!name || name.length > 60) continue;
+    if (status !== 'shown' && status !== 'partly' && status !== 'missing') continue;
+    const key = flat(name);
+    if (seen.has(key) || !posting.includes(key)) continue;
+    seen.add(key);
+
+    const best = status !== 'missing' && ids.has(line as string) ? (line as string) : null;
+    const proven = status === 'shown' && !best ? 'missing' : status;
+    kept.push({
+      term: name,
+      must: must === true,
+      status: proven,
+      line: best,
+      question: proven === 'shown' ? null : trimmed(question),
+    });
+  }
+  return kept;
 }

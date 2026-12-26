@@ -1,15 +1,16 @@
 /**
- * Resume tailoring: rewords the person's own resume lines towards a job description.
+ * Resume review: rewrites or asks about weak lines (task "review"), and checks a job
+ * description against the resume (task "job").
  *
- * auth > size and shape > Turnstile > reserve_ai_call > OpenAI > cleanEdits
+ * auth > size and shape > Turnstile > reserve_ai_call > OpenAI > cleanReview/cleanRequirements
  *
  * Everything before OpenAI fails closed. Never log resume or job text.
  */
 
 import { createClient } from 'npm:@supabase/supabase-js@2.38.0';
 import { checkTurnstileToken } from '../parse-resume/utils/turnstile.ts';
-import { tailorWithAI } from './openai-client.ts';
-import { cleanEdits, ERRORS, parseRequest, type TailorErrorCode } from './tailor.ts';
+import { askAI } from './openai-client.ts';
+import { cleanRequirements, cleanReview, ERRORS, parseRequest, type TailorErrorCode } from './tailor.ts';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -17,9 +18,11 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-const MAX_BODY_BYTES = 128 * 1024; // every field at its cap is ~98 KB in a 3-byte script
-const MAX_PER_USER_PER_DAY = 10;
-const MAX_PER_IP_PER_DAY = 20;
+// Text, job and contexts at their caps are ~100 KB in a 3-byte script. All 80 answers and
+// terms at theirs too would be over, and is refused.
+const MAX_BODY_BYTES = 128 * 1024;
+const MAX_PER_USER_PER_DAY = 30;
+const MAX_PER_IP_PER_DAY = 60;
 const MAX_SITE_PER_DAY = 2000;
 
 const respond = (status: number, body: unknown) =>
@@ -94,10 +97,10 @@ Deno.serve(async (req: Request) => {
     }
 
     try {
-      const { edits } = await tailorWithAI(request);
-      const kept = cleanEdits(edits, request);
-      console.log(`tailor-resume edits: kept=${kept.length} of=${edits.length}`);
-      return respond(200, { success: true, edits: kept });
+      const { list } = await askAI(request);
+      const kept = request.task === 'job' ? cleanRequirements(list, request) : cleanReview(list, request.items);
+      console.log(`tailor-resume ${request.task}: kept=${kept.length} of=${list.length}`);
+      return respond(200, { success: true, [request.task === 'job' ? 'requirements' : 'items']: kept });
     } catch (error) {
       // Name and status only: messages can quote the reply.
       const status = (error as any)?.status;
