@@ -10,10 +10,13 @@ const openai = new OpenAI({
   apiKey: Deno.env.get('OPENAI_API_KEY')!,
 });
 
+export const MODEL = 'gpt-4o-mini';
+
 export interface ParseResult {
   json: any; // Parsed resume JSON
   confidence: number; // AI confidence score (0.0-1.0)
   warnings: string[]; // Parsing warnings
+  usage?: { prompt_tokens: number; completion_tokens: number };
 }
 
 /**
@@ -22,14 +25,14 @@ export interface ParseResult {
  * @returns Parsed resume JSON with confidence and warnings
  * @throws Error if OpenAI API call fails
  */
-export async function parseResumeWithAI(text: string): Promise<ParseResult> {
+export async function parseResumeWithAI(text: string, model = MODEL): Promise<ParseResult> {
   // Limit text length to prevent prompt injection via massive text
   // and to stay within token limits
   const truncatedText = text.slice(0, 50000);
 
   try {
     const completion = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
+      model,
       messages: [
         {
           role: 'system',
@@ -42,8 +45,9 @@ export async function parseResumeWithAI(text: string): Promise<ParseResult> {
       ],
       response_format: { type: 'json_object' }, // Force JSON output
       temperature: 0.1, // Low temperature for consistent parsing
-      max_tokens: 16000, // long resumes were cut off mid-JSON at 4000
-    });
+      max_completion_tokens: 16000, // long resumes were cut off mid-JSON at 4000
+      ...(model.startsWith('gpt-4') ? {} : { reasoning_effort: 'none' }),
+    } as any);
 
     const responseText = completion.choices[0]?.message?.content;
     if (!responseText) {
@@ -64,6 +68,7 @@ export async function parseResumeWithAI(text: string): Promise<ParseResult> {
       json: parsed,
       confidence,
       warnings,
+      usage: completion.usage,
     };
   } catch (error) {
     // Handle OpenAI API errors

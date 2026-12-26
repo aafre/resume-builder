@@ -1,12 +1,12 @@
 /**
  * Regression set for the AI step. Run before changing the prompt or the model:
  *
- *   OPENAI_API_KEY=... npx deno run -A --no-lock supabase/functions/parse-resume/eval.ts [runs]
+ *   OPENAI_API_KEY=... npx deno run -A --no-lock supabase/functions/parse-resume/eval.ts [runs] [model]
  *
  * All people and companies are made up. Each case runs several times because
  * the model's answer varies. Exits 1 if any run fails.
  */
-import { parseResumeWithAI } from './ai/openai-client.ts';
+import { MODEL, parseResumeWithAI } from './ai/openai-client.ts';
 import { validateResumeSchema } from './ai/validator.ts';
 import { findMissingLines, matchInlineLayout } from './utils/source-check.ts';
 
@@ -31,6 +31,12 @@ interface Case {
   counts?: Record<string, number>;
   /** Text that must survive */
   keep?: string[];
+}
+
+interface Stats {
+  seconds: number[];
+  input: number;
+  output: number;
 }
 
 const CASES: Case[] = [
@@ -91,8 +97,12 @@ const CASES: Case[] = [
   },
 ];
 
-async function check(c: Case): Promise<string[]> {
-  const { json, confidence } = await parseResumeWithAI(c.text);
+async function check(c: Case, model: string, stats: Stats): Promise<string[]> {
+  const started = Date.now();
+  const { json, confidence, usage } = await parseResumeWithAI(c.text, model);
+  stats.seconds.push((Date.now() - started) / 1000);
+  stats.input += usage?.prompt_tokens ?? 0;
+  stats.output += usage?.completion_tokens ?? 0;
   if (c.reject) return confidence < 0.6 ? [] : [`accepted with confidence ${confidence}`];
 
   const errors: string[] = [];
@@ -117,21 +127,38 @@ async function check(c: Case): Promise<string[]> {
   return errors;
 }
 
-const runs = Number(Deno.args[0] ?? 3);
-const results = await Promise.all(
-  CASES.map((c) =>
-    Promise.all(
-      Array.from({ length: runs }, () => check(c).catch((e) => [`error: ${e.message}`]))
+/** Returns the report and the number of failed runs. */
+export async function runEval(runs = 3, model = MODEL): Promise<{ report: string; failed: number }> {
+  const stats: Stats = { seconds: [], input: 0, output: 0 };
+  const results = await Promise.all(
+    CASES.map((c) =>
+      Promise.all(
+        Array.from({ length: runs }, () =>
+          check(c, model, stats).catch((e) => [`error: ${e.message}`])
+        )
+      )
     )
-  )
-);
+  );
 
-let failed = 0;
-CASES.forEach((c, i) => {
-  const bad = results[i].filter((errors) => errors.length);
-  failed += bad.length;
-  console.log(`${bad.length ? 'FAIL' : 'ok  '} ${runs - bad.length}/${runs}  ${c.name}`);
-  for (const error of new Set(bad.flat())) console.log(`          ${error}`);
-});
-console.log(`\n${CASES.length * runs - failed}/${CASES.length * runs} runs passed`);
-Deno.exit(failed ? 1 : 0);
+  let failed = 0;
+  const lines = [model];
+  CASES.forEach((c, i) => {
+    const bad = results[i].filter((errors) => errors.length);
+    failed += bad.length;
+    lines.push(`${bad.length ? 'FAIL' : 'ok  '} ${runs - bad.length}/${runs}  ${c.name}`);
+    for (const error of new Set(bad.flat())) lines.push(`          ${error}`);
+  });
+  const total = CASES.length * runs;
+  const median = stats.seconds.sort((a, b) => a - b)[Math.floor(stats.seconds.length / 2)];
+  lines.push(
+    `${total - failed}/${total} runs passed, median ${median?.toFixed(1)}s, ` +
+      `${stats.input} input and ${stats.output} output tokens`
+  );
+  return { report: lines.join('\n'), failed };
+}
+
+if (import.meta.main) {
+  const { report, failed } = await runEval(Number(Deno.args[0] ?? 3), Deno.args[1]);
+  console.log(report);
+  Deno.exit(failed ? 1 : 0);
+}
