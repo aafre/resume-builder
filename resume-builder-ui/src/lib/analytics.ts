@@ -217,7 +217,7 @@ export function trackWebVital(props: {
 
 export function trackResumeCreated(props: {
   template_id: string;
-  method: 'blank' | 'example' | 'ai_import' | 'job_example';
+  method: 'blank' | 'example' | 'ai_import' | 'job_example' | 'tailored_copy';
 }): void {
   run((ph) => ph.capture('resume_created', props));
 }

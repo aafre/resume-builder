@@ -28,7 +28,7 @@ interface ContactInfo {
   linkedin?: string;
   github?: string;
   linkedin_display?: string;
-  social_links?: Array<{ platform: string; url: string; display: string }>;
+  social_links?: Array<{ platform: string; url: string; display?: string }>;
 }
 
 interface Section {
@@ -61,6 +61,10 @@ export interface CreateResumeOptions {
   aiImportConfidence?: number;
   /** AI import warnings (optional) */
   aiImportWarnings?: string[];
+  /** Analytics method, where the data passed does not imply it */
+  method?: 'tailored_copy';
+  /** Runs at the 5-resume limit instead of leaving for My Resumes */
+  onLimit?: () => void;
 }
 
 export interface UseResumeCreateReturn {
@@ -127,9 +131,9 @@ export function useResumeCreate(): UseResumeCreateReturn {
       ]);
 
       // Mirrors the create/import branch above so the method reflects the real path taken
-      const method = options.contactInfo && options.sections
+      const method = options.method ?? (options.contactInfo && options.sections
         ? (options.aiImportConfidence != null ? 'ai_import' : 'job_example')
-        : (options.loadExample ? 'example' : 'blank');
+        : (options.loadExample ? 'example' : 'blank'));
       trackResumeCreated({ template_id: options.templateId, method });
 
       navigate(`/editor/${response.resume_id}`);
@@ -137,6 +141,10 @@ export function useResumeCreate(): UseResumeCreateReturn {
 
     } catch (error: any) {
       if (error.data?.error_code === "RESUME_LIMIT_REACHED") {
+        if (options.onLimit) {
+          options.onLimit();
+          return null;
+        }
         toast.error("You're at the 5-resume limit. Delete one to create a new resume.");
         navigate("/my-resumes");
         return null;
