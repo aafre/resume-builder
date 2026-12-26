@@ -102,6 +102,10 @@ OPENAI_API_KEY: sk-****...
 ```bash
 # Deploy parse-resume function
 supabase functions deploy parse-resume
+
+# Deploy tailor-resume (needs the reserve_ai_call migration, OPENAI_API_KEY and
+# TURNSTILE_SECRET; without the secret it answers 503 to every request)
+supabase functions deploy tailor-resume
 ```
 
 **Expected output:**
