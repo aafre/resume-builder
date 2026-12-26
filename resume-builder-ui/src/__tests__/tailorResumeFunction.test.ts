@@ -119,6 +119,7 @@ describe('cleanReview', () => {
     const lines = [item(WORDY)];
     expect(cleanReview([{ ...rewrite('Shipped releases'), verdict: 'strong' }], lines)).toEqual([]);
     expect(cleanReview([{ ...rewrite('Shipped releases'), verdict: 'maybe' }], lines)).toEqual([]);
+    expect(cleanReview([{ ...ask('What changed?'), verdict: 'maybe' }], lines)).toEqual([]);
     expect(cleanReview([{ ...rewrite(''), text: null }], lines)).toEqual([]);
     expect(keeps(WORDY, `  ${WORDY}  `, { answer: 'monthly' })).toBe(false);
   });
