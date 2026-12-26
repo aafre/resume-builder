@@ -71,6 +71,17 @@ const ROUTES_TO_PRERENDER = PRERENDER_ONLY
   ? PRERENDER_ONLY.split(',').map((r) => r.trim()).filter(Boolean)
   : buildRoutesToPrerender();
 
+/** Ad hosts. The browser running the prerender must never reach these. */
+const AD_HOSTS = /(^|\.)(googlesyndication|doubleclick|googleadservices|fundingchoicesmessages\.google|adtrafficquality)\./;
+
+/**
+ * Ad markup that must never be saved. The inline loader in index.html injects
+ * AdSense in the visitor's browser; a saved copy loads it twice, and saved
+ * injected scripts lose `async`, so they block rendering.
+ */
+const AD_MARKUP =
+  /<(?:script|iframe)\b[^>]*\ssrc="[^"]*(?:googlesyndication|doubleclick|fundingchoicesmessages)[^>]*>|<ins\b[^>]*adsbygoogle[^>]*>|<meta\b[^>]*origin-trial[^>]*>/i;
+
 /**
  * Simple static file server for the dist directory.
  * Serves index.html for SPA routes (any path without a file extension).
@@ -237,9 +248,11 @@ async function prerender() {
   const context = await browser.newContext({
     userAgent: 'EasyFreeResume-Prerender/1.0',
   });
+  await context.route((url) => AD_HOSTS.test(url.hostname), (request) => request.abort());
 
   let successCount = 0;
   let failCount = 0;
+  const adLeaks: string[] = [];
 
   for (const route of ROUTES_TO_PRERENDER) {
     const page = await context.newPage();
@@ -259,6 +272,14 @@ async function prerender() {
 
       // Small delay for any remaining async rendering
       await page.waitForTimeout(500);
+
+      // The inline loader still adds its (blocked) script tag, and AdContainer
+      // renders an <ins> only after mount, so neither belongs in the snapshot.
+      await page.evaluate(() => {
+        document
+          .querySelectorAll('script[src*="googlesyndication"], ins.adsbygoogle')
+          .forEach((el) => el.remove());
+      });
 
       // Get the full rendered HTML
       let html = await page.content();
@@ -282,6 +303,12 @@ async function prerender() {
       // (Only ErrorPage and NotFound should have noindex, never valid pages)
       if (/<meta\s+name=["']robots["'][^>]*content=["'][^"']*noindex/i.test(html) && !html.includes('<!-- prerender-noindex-ok -->')) {
         throw new Error('Prerendered HTML contains noindex meta tag — page likely rendered ErrorPage or NotFound');
+      }
+
+      const adTag = html.match(AD_MARKUP);
+      if (adTag) {
+        adLeaks.push(route);
+        throw new Error(`Prerendered HTML contains ad markup: ${adTag[0].slice(0, 200)}`);
       }
 
       // Save to file
@@ -315,6 +342,9 @@ async function prerender() {
     console.log(`  Failed: ${failCount}/${ROUTES_TO_PRERENDER.length}`);
   }
   console.log(`  Output: ${PRERENDER_DIR}`);
+  if (adLeaks.length > 0) {
+    throw new Error(`Ad markup in prerendered HTML: ${adLeaks.join(', ')}`);
+  }
 }
 
 prerender().catch((error) => {
