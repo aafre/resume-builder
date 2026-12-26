@@ -387,6 +387,7 @@ describe('analytics', () => {
       ['Text extraction failed: cannot read page 3', 'text_extraction'],
       ['File too large', 'file_too_large'],
       ['Invalid file type. Please upload a PDF or DOCX file.', 'unsupported_file_type'],
+      ["We couldn't find any text in this file. It may be a scan or a photo. Please upload a PDF or DOCX with text you can select.", 'no_text'],
       ['Unknown error', 'other'],
     ])('categorizes %j as %s', async (input, expected) => {
       const { categorizeError } = await import('../analytics');

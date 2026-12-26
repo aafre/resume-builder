@@ -73,22 +73,25 @@ def _bold(paragraph, value):
         Run(r, paragraph).font.bold = True
 
 
-def _line(doc, left, right, sub=None):
-    """Bold text on the left, dates on the right margin, optional italic line under it."""
+def _line(doc, left, right, sub=None, more=False):
+    """Bold text on the left, dates on the right margin, optional italic line under it.
+
+    `more`: bullets follow, so keep the entry on the same page as the first one.
+    """
     section = doc.sections[0]
     p = doc.add_paragraph()
     p.paragraph_format.tab_stops.add_tab_stop(
         section.page_width - section.left_margin - section.right_margin, WD_TAB_ALIGNMENT.RIGHT
     )
     p.paragraph_format.space_before = Pt(6)
-    p.paragraph_format.keep_with_next = True
+    p.paragraph_format.keep_with_next = bool(sub or more)
     _bold(p, left)
     if right:
         p.add_run("\t")
         _write(p, right)
     if sub:
         p = doc.add_paragraph()
-        p.paragraph_format.keep_with_next = True
+        p.paragraph_format.keep_with_next = more
         for run in _write(p, sub).runs:
             run.font.italic = True
 
@@ -111,7 +114,8 @@ def _section(doc, section):
             _write(doc.add_paragraph(style="List Bullet"), item)
         elif kind == "experience":
             _line(doc, item.get("company") or item.get("title"), item.get("dates"),
-                  item.get("title") if item.get("company") else None)
+                  item.get("title") if item.get("company") else None,
+                  more=bool(item.get("description")))
             for bullet in item.get("description") or []:
                 _write(doc.add_paragraph(style="List Bullet"), bullet)
         elif kind == "education":
