@@ -49,7 +49,8 @@ function Keywords({
       <h3 className="mb-2 text-sm font-bold text-ink">
         {title} ({items.length})
       </h3>
-      <ul className="flex flex-wrap gap-2">
+      {/* ph-no-capture: autocapture would record which keywords someone says they have */}
+      <ul className="ph-no-capture flex flex-wrap gap-2">
         {items.map(({ keyword }) => {
           if (!onToggle) {
             return (

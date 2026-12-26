@@ -207,7 +207,8 @@ export default function TailorSuggestions({
 
       {suggestions.length > 0 && (
         <>
-          <ul className="space-y-3">
+          {/* ph-no-capture: resume text stays out of analytics */}
+          <ul className="ph-no-capture space-y-3">
             {suggestions.map((s) => (
               <li key={s.id} className="space-y-2 rounded-xl border border-gray-200 p-4">
                 {s.context && <p className="text-xs font-bold text-ink/60">{s.context}</p>}
