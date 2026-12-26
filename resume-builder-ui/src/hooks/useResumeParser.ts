@@ -36,6 +36,19 @@ const INVALID_FILE_MESSAGE = "We couldn't read that file. Please upload a valid 
 const friendlyServerError = (raw: string | undefined) =>
   raw && /header is invalid/i.test(raw) ? INVALID_FILE_MESSAGE : raw;
 
+const MIME_BY_EXTENSION: Record<string, string> = {
+  pdf: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+};
+
+// Some devices hand over files with no MIME type; go by the extension then.
+// The server still checks the file's actual bytes.
+const withKnownType = (file: File): File => {
+  if (file.type && file.type !== 'application/octet-stream') return file;
+  const type = MIME_BY_EXTENSION[file.name.split('.').pop()?.toLowerCase() ?? ''];
+  return type ? new File([file], file.name, { type }) : file;
+};
+
 // Progress stages with corresponding messages
 const PROGRESS_STAGES = [
   { threshold: 0, message: 'Preparing upload...' },
@@ -130,7 +143,8 @@ export function useResumeParser(options?: { source?: ParseSource }) {
     }
   };
 
-  const parseResume = async (file: File): Promise<ParseResponse> => {
+  const parseResume = async (selected: File): Promise<ParseResponse> => {
+    const file = withKnownType(selected);
     setParsing(true);
     setProgress(0);
     setProgressMessage('Preparing upload...');
@@ -154,15 +168,6 @@ export function useResumeParser(options?: { source?: ParseSource }) {
       if (!session) {
         throw new Error('Please sign in to upload a resume');
       }
-
-      // Debug: Log session info
-      console.log('🔍 Session Debug:', {
-        user_id: session.user?.id,
-        is_anonymous: session.user?.is_anonymous,
-        expires_at: session.expires_at,
-        token_preview: session.access_token?.substring(0, 50) + '...',
-        supabase_url: import.meta.env.VITE_SUPABASE_URL,
-      });
 
       // Start continuous progress animation (0% → 90% over 1200ms)
       startProgressAnimation(90);
@@ -248,7 +253,7 @@ export function useResumeParser(options?: { source?: ParseSource }) {
           file_type: fileType,
           duration_ms: Date.now() - parseStart,
           success: false,
-          error_type: categorizeError(errorMessage),
+          error_type: kind === 'rate_limit' || kind === 'bot_check' ? kind : categorizeError(errorMessage),
           source,
         });
       }

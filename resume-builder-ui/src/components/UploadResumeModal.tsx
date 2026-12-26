@@ -34,19 +34,17 @@ export function UploadResumeModal({
     }
   }, []);
 
-  const handleDrop = useCallback(
-    async (e: React.DragEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      setDragActive(false);
+  // Not memoized: a cached copy kept the first render's signed-out session
+  const handleDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
 
-      const file = e.dataTransfer.files?.[0];
-      if (file) {
-        await handleFileUpload(file);
-      }
-    },
-    []
-  );
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      await handleFileUpload(file);
+    }
+  };
 
   const handleFileInput = async (
     e: React.ChangeEvent<HTMLInputElement>

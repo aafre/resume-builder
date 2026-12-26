@@ -24,7 +24,7 @@ The AI-powered resume parser backend has been successfully implemented. All code
 - ✅ `deno.json` - Deno configuration & dependencies
 - ✅ `README.md` - Complete documentation
 - ✅ `utils/hash.ts` - SHA-256 hashing
-- ✅ `utils/resume-detector.ts` - Guard rail (keyword detection)
+- ✅ `utils/clean-text.ts` - Text cleanup and no-text (scan) check
 - ✅ `utils/yaml-converter.ts` - JSON → YAML conversion
 - ✅ `utils/file-validator.ts` - File validation (magic numbers)
 - ✅ `extractors/pdf-extractor.ts` - PDF text extraction
@@ -228,7 +228,7 @@ npm install -g supabase
 
 ### Issue: "File does not appear to be a resume"
 **Solution:**
-- Upload must contain resume keywords (experience, education, skills)
+- File must contain readable text (scans are rejected)
 - Try a text-based PDF (not scanned image)
 - Ensure resume has clear sections
 
@@ -285,16 +285,16 @@ After deploying, monitor these metrics:
 
 ## 💰 Cost Breakdown
 
-**OpenAI API (gpt-4o-mini):**
-- Input: $0.15 per 1M tokens
-- Output: $0.60 per 1M tokens
-- Average: ~$0.005 per parse
-- **With 60% cache hit: ~$0.002 per upload**
+**OpenAI API (gpt-6-luna):**
+- Input: $0.10 per 1M tokens
+- Output: $0.50 per 1M tokens
+- Average: ~$0.001 per parse (about 3,300 input and 1,200 output tokens)
+- **With 60% cache hit: ~$0.0004 per upload**
 
 **Expected Monthly Cost (1,000 users):**
 - 1,000 users × 2 uploads = 2,000 parses
 - 60% cached = 800 AI calls
-- 800 × $0.005 = **$4/month**
+- 800 × $0.001 = **$0.80/month**
 
 **Supabase Costs:**
 - Edge Functions: Free tier (500K requests/month)

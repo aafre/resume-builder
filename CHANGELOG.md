@@ -2,6 +2,171 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.37.0] - 2026-12-26
+
+### 🚀 Features
+
+- **ai:** Move from gpt-4o-mini to gpt-6-luna
+
+### 📚 Documentation
+
+- **privacy:** Name the current OpenAI model
+
+## [3.36.1] - 2026-12-26
+
+### 🐛 Bug Fixes
+
+- **ads:** Show the ad frame only when an ad fills
+- **privacy:** Disclose AdSense cookies and ad choices
+
+## [3.36.0] - 2026-12-26
+
+### 🚀 Features
+
+- **templates:** Optional per-template warning in selection modal
+- **editor:** Change template from the More Options menu
+- **editor:** Convert typed and pasted markdown links into links
+- **editor:** Detect characters the PDF fonts can't render
+- **editor:** Warn once before preview/download drops glyphs
+- **editor:** Support bulk adding list and table items
+
+### 🐛 Bug Fixes
+
+- **resumes:** Save template-only changes despite unchanged content hash
+- **editor:** Count template_id in autosave and preview change checks
+- **scanner:** Match multi-word keywords regardless of word order
+- **scanner:** Keep short skills and acronyms from JD skill lists
+- **autosave:** Keep a template switch when the page reloads
+- Support bulk adding resume section items
+- Preserve commas in bulk-added items
+- **editor:** End a typed link where its text ends
+- **editor:** Run the bot check when jobs load, not over the editor
+- **editor:** Never show a bot challenge over the resume
+
+### 🧪 Testing
+
+- **scanner:** Table test for inflection, word order, acronyms, synonyms
+
+## [3.35.0] - 2026-12-26
+
+### 🚀 Features
+
+- **pdf:** Add drop_empty_sections render-time helper
+- **pdf:** Opt-in page numbers via contact_info.show_page_numbers
+- **editor:** Add page-number toggle to More Options menus
+
+### 🐛 Bug Fixes
+
+- **pdf:** Skip empty sections and blank entries in both PDF paths
+- **pdf:** Hide empty contact fields in modern header
+- **pdf:** Classic header, heading orphans, \small leaks, icon text
+- **pdf:** Wrap long unbroken tokens in modern template
+- **pdf:** Add break points to long tokens in classic template
+- **resumes:** Use generic section set for blank start
+- **pdf:** Offer page numbers on classic only, where they print
+
+### 🧪 Testing
+
+- **pdf:** Cover contact header and classic layout fixes
+- **yaml:** Page-number setting survives Save/Load My Work
+- **pdf:** Match tests to section dropping, break points and tex path
+
+## [3.34.0] - 2026-12-26
+
+### 🚀 Features
+
+- **seo:** Serve recovery-prune 301s and noindex from Flask
+- **seo:** Client redirect fallbacks and noindex meta for prune
+- **seo:** Cut sitemap and prerender to the 44-page KEEP set
+- **seo:** Retarget scanner at free ATS resume checker, brand first
+- **seo:** Move scanner mobile-top ad below the tool and results
+- **seo:** Link the ATS resume checker from prompts, ATS hub and nav
+- **seo:** Swap duplicate landing card for the ATS resume checker
+- **landing:** Add templates, ATS check and plain disclosure to student page
+- **ads:** Run no explicit ad slots on the student page
+- **bench:** Run every claude-resume-prompts prompt through Claude
+- **content:** Record real Claude Sonnet 5.5 runs of all 25 prompts
+- **content:** Show real Claude outputs under each resume prompt
+- **content:** Show the logged-out flow on the no-sign-up page
+- **bench:** Reddit thread pull and evidence scripts
+- **content:** Rebuild reddit page on pulled thread evidence
+- **seo:** Keep the Gemini prompts page indexable
+- **blog:** Add builder buttons to the Claude and Gemini prompt pages
+
+### 🐛 Bug Fixes
+
+- **seo:** Noindex keyword role pages instead of 301ing them
+- **content:** Stop inbound links claiming reddit recommends us
+- **content:** Disclose founder posted our reddit mention
+- **seo:** Drop pruned URLs from llms.txt and llms-full.txt
+- **templates:** Stop showing an error notice when live previews fail
+- **copy:** Remove Word, Google Docs and browser-only claims from page config
+- **copy:** Name Amit as the owner and drop the team and satisfaction claims
+- **copy:** Correct export, AI, storage and unsourced statistic claims
+- **privacy:** Say guest resumes are stored and how to delete data
+- **copy:** Replace ATS test claims with real application history
+- **copy:** Describe ATS use without naming the owner
+
+### 🚜 Refactor
+
+- **content:** Point internal links at prune targets
+
+### ⚡ Performance
+
+- **cwv:** Reserve phone fill height for standard in-content ads
+- **cwv:** Reserve scanner status height across model states
+
+### 🧪 Testing
+
+- **seo:** Check prune redirects in the link hygiene test
+
+### ⚙️ Miscellaneous Tasks
+
+- **seo:** Bump no-sign-up sitemap lastmod
+- **seo:** Bump reddit page lastmod
+
+## [3.33.0] - 2026-12-25
+
+### 🚀 Features
+
+- **analytics:** Send CLS, INP, LCP to PostHog as web_vital
+- **ads:** Remove 6 low-earning explicit ad units
+- **ads:** Serve test ads off the prod host
+- **seo:** Ping IndexNow with changed pages after prod deploy
+- **seo:** Serve full pages to ChatGPT, Claude and Perplexity
+- **seo:** Serve full pages to Gemini's URL reader
+
+### 📚 Documentation
+
+- **ads:** Update CLAUDE.md for live explicit ads and kept units
+
+## [3.32.0] - 2026-12-25
+
+### 🚀 Features
+
+- **feedback:** Ask one question after download and on leaving without one
+
+### 🐛 Bug Fixes
+
+- **autosave:** Flush pending save via keepalive on pagehide/hidden
+- **api:** Keep stored icons when a save omits the icons key
+- **autosave:** Stop re-renders cancelling the pending debounced save
+- **copy:** Stop claiming guest resumes are stored on the device
+- **copy:** Truthful wording in guest resume recovery prompt
+- **editor:** Skip resume recovery prompt for blank resumes
+- **autosave:** Save edits on close mid-save, tab switch and in-app exit
+- **copy:** Correct guest storage claims in download and help windows
+- **autosave:** Keep edits when a reload beats the closing save
+- **editor:** Keep the guest saved badge on one line
+- **feedback:** Shorten exit answers so the toast fits a phone
+- **api:** Don't let an icon-less save hide a later icon removal
+- **toast:** Keep showing messages after an undo toast closes
+- **feedback:** Use the standard toast and centred layout for thanks
+
+### 🧪 Testing
+
+- **autosave:** Fake only the timers the hook uses
+
 ## [3.31.3] - 2026-12-25
 
 ### 🐛 Bug Fixes

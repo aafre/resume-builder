@@ -1,6 +1,6 @@
 # Resume Parser Edge Function
 
-AI-powered resume parser backend using OpenAI gpt-4o-mini.
+AI-powered resume parser backend using OpenAI gpt-6-luna.
 
 ## Overview
 
@@ -15,7 +15,7 @@ This Supabase Edge Function converts PDF/DOCX resume files into structured YAML 
 - ✅ Prompt injection prevention
 - ✅ Schema validation
 
-**Cost:** ~$0.002 per upload with caching (~$4/month for 1,000 users)
+**Cost:** ~$0.0004 per upload with caching (~$0.80/month for 1,000 users)
 
 ---
 
@@ -220,7 +220,7 @@ Edge Function: /parse-resume
 4. Validate file (type, size, magic numbers)
 5. Extract text (PDF/DOCX)
 6. Guard rail: Is this a resume?
-7. Call OpenAI gpt-4o-mini
+7. Call OpenAI gpt-6-luna
 8. Validate schema
 9. Convert to YAML
 10. Cache in DB globally (service role client, 30-day TTL)
@@ -259,7 +259,7 @@ supabase/functions/parse-resume/
 ├── README.md                     # This file
 ├── utils/
 │   ├── hash.ts                   # SHA-256 hashing
-│   ├── resume-detector.ts        # Guard rail (keyword check)
+│   ├── clean-text.ts             # Text cleanup + no-text (scan) check
 │   ├── yaml-converter.ts         # JSON → YAML
 │   └── file-validator.ts         # File validation
 ├── extractors/
@@ -308,7 +308,7 @@ supabase functions logs parse-resume --limit 50
 
 ### Issue: "File does not appear to be a resume"
 **Solution:**
-- Upload must contain resume keywords (experience, education, skills, etc.)
+- File must contain readable text (scans are rejected); low AI confidence rejects non-resumes
 - Try a different resume file
 - Check if PDF is scanned (use text-based PDF, not image)
 
@@ -364,7 +364,7 @@ supabase functions logs parse-resume --limit 10
 - ✅ **JWT authentication required** - Users must be authenticated
 - ✅ **File size limit (10MB)** - Prevents abuse
 - ✅ **File type validation (magic numbers)** - Prevents malicious files
-- ✅ **Resume keyword detection (guard rail)** - Rejects non-resume files
+- ✅ **No-text check** - Rejects scans; the AI confidence score rejects non-resumes
 - ✅ **Prompt injection prevention** - Text sanitization
 - ✅ **Text truncation (50K chars max)** - Cost control
 - ✅ **Schema validation** - Ensures output quality
@@ -395,8 +395,8 @@ supabase functions logs parse-resume --limit 10
 - Service role enables global deduplication while maintaining RLS privacy
 
 **Expected Savings:**
-- Without cache: 2,000 parses/month × $0.005 = $10/month
-- With 60% cache hit: 800 parses/month × $0.005 = $4/month
+- Without cache: 2,000 parses/month × $0.001 = $2/month
+- With 60% cache hit: 800 parses/month × $0.001 = $0.80/month
 - **Savings: 60% ($6/month)**
 
 **Note:** Global cache (vs user-scoped) increases hit rate significantly since popular resumes (e.g., from career services) get reused across users.

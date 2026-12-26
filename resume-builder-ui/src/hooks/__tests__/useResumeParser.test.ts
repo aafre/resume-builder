@@ -96,6 +96,21 @@ describe('useResumeParser', () => {
     expect(result.current.errorKind).toBe('invalid_file');
   });
 
+  it('accepts a .docx the device gave no MIME type', async () => {
+    getTurnstileToken.mockResolvedValue(null);
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => SUCCESS_RESPONSE });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const { result } = renderHook(() => useResumeParser());
+    await act(async () => {
+      await result.current.parseResume(new File(['x'], 'My CV.DOCX', { type: '' }));
+    });
+
+    const sent = fetchMock.mock.calls[0][1].body.get('file') as File;
+    expect(sent.type).toContain('wordprocessingml');
+    expect(sent.name).toBe('My CV.DOCX');
+  });
+
   it('flags a client-side file-type rejection as invalid_file', async () => {
     const { result } = renderHook(() => useResumeParser());
     const file = new File(['x'], 'resume.txt', { type: 'text/plain' });
