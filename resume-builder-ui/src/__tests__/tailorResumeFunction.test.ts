@@ -1,5 +1,14 @@
-import { describe, it, expect } from 'vitest';
-import { cleanRequirements, cleanReview, parseRequest, type TailorItem } from '../../../supabase/functions/tailor-resume/tailor';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import {
+  cleanFixes,
+  cleanLeads,
+  cleanRequirements,
+  cleanReview,
+  parseRequest,
+  runTask,
+  type TailorItem,
+  type TailorRequest,
+} from '../../../supabase/functions/tailor-resume/tailor';
 
 const JOB = 'We need someone to manage stock and train new starters in a busy warehouse.';
 const request = (over: Record<string, unknown> = {}) => ({
@@ -25,8 +34,8 @@ describe('parseRequest', () => {
     expect(parse({ turnstile_token: null })?.turnstile_token).toBeNull();
   });
 
-  it('returns a job request with the job trimmed and no answers or terms', () => {
-    const sent = { id: 'a', text: 'Hi', context: 'Clerk', answer: 'Said hello', term: 'greeting' };
+  it('returns a job request with the job trimmed and no review fields', () => {
+    const sent = { id: 'a', text: 'Hi', context: 'Clerk', current: true, role: '0', answer: 'Said hello', term: 'greeting' };
     expect(jobParse({ job: `  ${JOB}  `, items: [sent] })).toEqual({
       task: 'job',
       job: JOB,
@@ -51,6 +60,21 @@ describe('parseRequest', () => {
     ['term of 60', one({ term: 't'.repeat(60) })],
   ])('accepts %s', (_, over) => {
     expect(parse(over)).not.toBeNull();
+  });
+
+  it('keeps the whole-review fields, with the job trimmed', () => {
+    const sent = { id: 'a', text: 'Hi', current: false, role: '1' };
+    const samples = ['Trained new starters'];
+    expect(parse({ job: `  ${JOB}  `, samples, items: [sent] })).toEqual({
+      task: 'review',
+      job: JOB,
+      samples,
+      items: [sent],
+      turnstile_token: 'tok',
+    });
+    expect(parse(one({ role: '  ' }))?.items[0]).not.toHaveProperty('role');
+    expect(parse({ samples: Array(3).fill('s'.repeat(600)) })).not.toBeNull();
+    expect(parse(one({ role: 'r'.repeat(120) }))).not.toBeNull();
   });
 
   it('accepts a job of 50 to 8000 characters', () => {
@@ -79,6 +103,13 @@ describe('parseRequest', () => {
     ['id of 101', one({ id: 'i'.repeat(101) })],
     ['repeated id', { items: [{ id: 'a', text: 't' }, { id: 'a', text: 'u' }] }],
     ['numeric token', { turnstile_token: 1 }],
+    ['current that is not a boolean', one({ current: 'yes' })],
+    ['role of 121', one({ role: 'r'.repeat(121) })],
+    ['a review job of 49', { job: 'j'.repeat(49) }],
+    ['a review job that is not text', { job: 7 }],
+    ['4 samples', { samples: Array(4).fill('s') }],
+    ['a sample of 601', { samples: ['s'.repeat(601)] }],
+    ['samples that are not a list', { samples: 'Trained starters' }],
   ])('rejects %s', (_, over) => {
     expect(parse(over)).toBeNull();
   });
@@ -255,5 +286,180 @@ describe('cleanRequirements', () => {
       need('SBAR', { status: 'partly', must: false }),
       need('mentoring students', { question: null }),
     ]);
+  });
+});
+
+/** The fix that survives for one line, or undefined. */
+const fixed = (original: string, text: string, kind = 'typo') =>
+  cleanFixes([{ id: 'a', kind, text }], [item(original)], [])[0]?.text;
+
+describe('cleanFixes', () => {
+  it.each([
+    ['a misspelling and a doubled word', 'Check the the varience each week', 'Check the variance each week'],
+    ['swapped letters', 'Team recieved the award in 2019', 'Team received the award in 2019'],
+    ['the other spelling', 'Organized supplier meetings', 'Organised supplier meetings'],
+    ['a past tense', 'Supervise a team of 14', 'Supervised a team of 14'],
+    ['a doubled consonant', 'Plan delivery routes', 'Planned delivery routes'],
+    ['a y that turns to ie', 'Supply parts to sites', 'Supplied parts to sites'],
+    ['an apostrophe', 'Keep the teams rota', "Keep the team's rota"],
+    ['the case of a tool', 'Built trackers in excel', 'Built trackers in Excel'],
+    ['a lowercase opening word', 'javascript apps built', 'JavaScript apps built'],
+    ['a tool that opens the line', 'Ios apps shipped', 'iOS apps shipped'],
+  ])('keeps %s', (_, original, text) => {
+    expect(fixed(original, text)).toBe(text);
+  });
+
+  it('gives a new first word the old capital', () => {
+    expect(fixed('I manage the stock', 'manage the stock', 'person')).toBe('Manage the stock');
+  });
+
+  it.each([
+    ['another word', 'Ran the depot', 'Managed the depot'],
+    ['added words', 'Wrote report for board', 'Wrote the report for the board'],
+    ['a changed number', 'Led 5 people', 'Led 6 people'],
+    ['numbers in another order', 'Cut errors from 9 to 3', 'Cut errors from 3 to 9'],
+    ['another currency', 'Saved £300 a year', 'Saved $300 a year'],
+    ['no change', 'Led 5 people', 'Led 5 people'],
+  ])('drops %s', (_, original, text) => {
+    expect(fixed(original, text)).toBeUndefined();
+  });
+
+  it('drops a fix too long to send back', () => {
+    expect(fixed('x'.repeat(599), 'x'.repeat(600))).toBe('x'.repeat(600));
+    expect(fixed('x'.repeat(600), 'x'.repeat(601))).toBeUndefined();
+  });
+
+  it('takes one known kind of fix per known line, and none for a rewritten line', () => {
+    const lines = [item('Organized the rota'), { id: 'b', text: 'Check the the stock' }];
+    const reply = [
+      null,
+      { id: 'zz', kind: 'typo', text: 'Organised the rota' },
+      { id: 'a', kind: 'style', text: 'Organised the rota' },
+      { id: 'a', kind: 'spelling', text: 'Organised the rota' },
+      { id: 'b', kind: 'typo', text: 'Check the stock' },
+    ];
+    const suggestion = (verdict: 'rewrite' | 'ask') => [{ id: 'b', verdict, why: '', question: null, text: null }];
+    expect(cleanFixes(reply, lines, suggestion('rewrite'))).toEqual([]);
+    expect(cleanFixes(reply, lines, suggestion('ask'))).toEqual([{ id: 'b', kind: 'typo', text: 'Check the stock' }]);
+  });
+});
+
+describe('cleanLeads', () => {
+  const lines: TailorItem[] = [
+    { id: 'a', role: '1', text: 'Planned routes' },
+    { id: 'b', role: '1', text: 'Cut missed deliveries from 9% to 3%' },
+    { id: 'c', role: '1', text: 'Built the report' },
+    { id: 'd', role: '2', text: 'Picked orders' },
+    { id: 'e', role: '2', text: 'Packed 200 orders' },
+    { id: 'f', text: 'Ran the bake sale' },
+  ];
+
+  it('moves one line a job, never the first, with no invented number', () => {
+    const reply = [
+      null,
+      { line: 'zz', why: '' },
+      { line: 'f', why: '' },
+      { line: 'b', why: 'Cut misses from 9% to 3%' },
+      { line: 'c', why: 'Built a report' },
+      { line: 'd', why: 'Picked orders' },
+      { line: 'e', why: 'Packed 500 orders' },
+      { line: 'e', why: 7 },
+    ];
+    expect(cleanLeads(reply, lines)).toEqual([
+      { line: 'b', why: 'Cut misses from 9% to 3%' },
+      { line: 'e', why: '' },
+    ]);
+  });
+});
+
+describe('runTask', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const lines: TailorItem[] = [
+    { id: 'a', text: 'Was responsible for the planning of delivery routes', context: 'Coordinator', current: true, role: '0' },
+    { id: 'b', text: 'I cut missed deliveries from 9% to 3%', context: 'Coordinator', current: true, role: '0' },
+  ];
+  const sentLines = lines.map(({ id, text, context }) => ({ id, text, context }));
+  const review = (items: TailorItem[] = lines, over: Record<string, unknown> = {}) =>
+    ({ task: 'review', items, turnstile_token: null, ...over }) as TailorRequest;
+  const replies: Record<string, unknown[]> = {
+    review: [{ id: 'a', verdict: 'rewrite', why: '', question: null, text: 'Planned delivery routes' }],
+    fix: [
+      { id: 'a', kind: 'typo', text: 'Was responsible for planning of delivery routes' },
+      { id: 'b', kind: 'person', text: 'cut missed deliveries from 9% to 3%' },
+    ],
+    lead: [{ role: '0', line: 'b', why: 'A real result' }],
+  };
+  const model = () => vi.fn(async (prompt: string, _data: object) => replies[prompt]);
+  const sent = (ask: ReturnType<typeof model>) => Object.fromEntries(ask.mock.calls);
+
+  it('reviews, proofreads and picks first lines, each with only what its prompt reads', async () => {
+    const ask = model();
+
+    await expect(runTask(review(lines, { job: JOB }), ask)).resolves.toEqual({
+      items: replies.review,
+      fixes: [{ id: 'b', kind: 'person', text: 'Cut missed deliveries from 9% to 3%' }],
+      leads: [{ line: 'b', why: 'A real result' }],
+    });
+    expect(sent(ask)).toEqual({
+      review: { items: sentLines },
+      fix: { items: lines.map(({ id, text, context, current }) => ({ id, text, context, current })) },
+      lead: { roles: [{ id: '0', title: 'Coordinator', lines: lines.map(({ id, text }) => ({ id, text })) }], job: JOB },
+    });
+  });
+
+  it('runs only the review on a follow-up, with the samples', async () => {
+    const ask = model();
+    const answered = [{ ...lines[0], answer: 'planned 22 routes' }, lines[1]];
+
+    await expect(runTask(review(answered, { samples: ['Trained starters'] }), ask)).resolves.toMatchObject({
+      fixes: [],
+      leads: [],
+    });
+    expect(sent(ask)).toEqual({
+      review: { items: [{ ...sentLines[0], answer: 'planned 22 routes' }, sentLines[1]], samples: ['Trained starters'] },
+    });
+  });
+
+  it('asks for no first line when no job has two lines', async () => {
+    const ask = model();
+    await runTask(review([lines[0], { ...lines[1], role: undefined }]), ask);
+    expect(Object.keys(sent(ask))).toEqual(['review', 'fix']);
+  });
+
+  it('keeps the rest when a fix or lead call fails, and logs no text', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const failing = (bad: string) => async (prompt: string) => {
+      if (prompt === bad) throw Object.assign(new Error('quoted resume text'), { status: 429 });
+      return replies[prompt];
+    };
+
+    const noFixes = await runTask(review(), failing('fix'));
+    const noLeads = await runTask(review(), failing('lead'));
+
+    expect(noFixes).toMatchObject({ items: replies.review, fixes: [], leads: [{ line: 'b' }] });
+    expect(noLeads).toMatchObject({ items: replies.review, fixes: [{ id: 'b' }], leads: [] });
+    expect(log.mock.calls).toEqual([
+      ['tailor-resume fix failed:', 429],
+      ['tailor-resume lead failed:', 429],
+    ]);
+  });
+
+  it('fails when the review call fails', async () => {
+    const ask = async (prompt: string) => {
+      if (prompt === 'review') throw new Error('refused');
+      return replies[prompt];
+    };
+    await expect(runTask(review(), ask)).rejects.toThrow('refused');
+  });
+
+  it('runs only the job prompt for a job match', async () => {
+    const ask = vi.fn(async () => [{ term: 'manage stock', must: true, status: 'missing', line: null, question: 'Where?' }]);
+    const request: TailorRequest = { task: 'job', job: JOB, items: sentLines, turnstile_token: null };
+
+    await expect(runTask(request, ask)).resolves.toEqual({
+      requirements: [{ term: 'manage stock', must: true, status: 'missing', line: null, question: 'Where?' }],
+    });
+    expect(ask.mock.calls).toEqual([['job', { job: JOB, items: sentLines }]]);
   });
 });

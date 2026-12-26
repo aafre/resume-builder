@@ -1,8 +1,8 @@
 /**
- * Resume review: rewrites or asks about weak lines (task "review"), and checks a job
- * description against the resume (task "job").
+ * Resume review (task "review"): rewrites or asks about weak lines, corrects slips and picks
+ * each job's first line. Job match (task "job"): checks a job description against the resume.
  *
- * auth > size and shape > Turnstile > reserve_ai_call > OpenAI > cleanReview/cleanRequirements
+ * auth > size and shape > Turnstile > reserve_ai_call > OpenAI > checks on the reply
  *
  * Everything before OpenAI fails closed. Never log resume or job text.
  */
@@ -10,7 +10,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.38.0';
 import { checkTurnstileToken } from '../parse-resume/utils/turnstile.ts';
 import { askAI } from './openai-client.ts';
-import { cleanRequirements, cleanReview, ERRORS, parseRequest, type TailorErrorCode } from './tailor.ts';
+import { ERRORS, parseRequest, runTask, type TailorErrorCode } from './tailor.ts';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -18,10 +18,10 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-// Text, job and contexts at their caps are ~100 KB in a 3-byte script. All 80 answers and
-// terms at theirs too would be over, and is refused.
+// Real requests are far under. Every field at its cap in a 3-byte script would be over,
+// and is refused.
 const MAX_BODY_BYTES = 128 * 1024;
-const MAX_PER_USER_PER_DAY = 30;
+const MAX_PER_USER_PER_DAY = 40;
 const MAX_PER_IP_PER_DAY = 60;
 const MAX_SITE_PER_DAY = 2000;
 
@@ -97,10 +97,10 @@ Deno.serve(async (req: Request) => {
     }
 
     try {
-      const { list } = await askAI(request);
-      const kept = request.task === 'job' ? cleanRequirements(list, request) : cleanReview(list, request.items);
-      console.log(`tailor-resume ${request.task}: kept=${kept.length} of=${list.length}`);
-      return respond(200, { success: true, [request.task === 'job' ? 'requirements' : 'items']: kept });
+      const result = await runTask(request, async (prompt, data) => (await askAI(prompt, data)).list);
+      const counts = Object.entries(result).map(([name, list]) => `${name}=${list.length}`);
+      console.log(`tailor-resume kept: ${counts.join(' ')}`);
+      return respond(200, { success: true, ...result });
     } catch (error) {
       // Name and status only: messages can quote the reply.
       const status = (error as any)?.status;

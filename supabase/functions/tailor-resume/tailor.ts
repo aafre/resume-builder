@@ -8,6 +8,10 @@ export interface TailorItem {
   /** Empty in a review only when an answer is to become a new line. */
   text: string;
   context?: string;
+  /** Whether they still do this job. Review only. */
+  current?: boolean;
+  /** Groups the lines of one job, so one can be picked to go first. Review only. */
+  role?: string;
   /** What the person said when asked about this line. Review only. */
   answer?: string;
   /** The job's wording for what they were asked about. Review only. */
@@ -15,7 +19,8 @@ export interface TailorItem {
 }
 
 export type TailorRequest = { items: TailorItem[]; turnstile_token: string | null } & (
-  | { task: 'review' }
+  /** `samples` are strong lines by the same person, to match their voice. */
+  | { task: 'review'; job?: string; samples?: string[] }
   | { task: 'job'; job: string }
 );
 
@@ -25,6 +30,20 @@ export interface Suggestion {
   why: string;
   question: string | null;
   text: string | null;
+}
+
+const KINDS = ['typo', 'tense', 'person', 'spelling', 'name'] as const;
+
+export interface Fix {
+  id: string;
+  kind: (typeof KINDS)[number];
+  text: string;
+}
+
+export interface Lead {
+  /** Id of the line to move to the top of its job */
+  line: string;
+  why: string;
 }
 
 export interface Requirement {
@@ -61,18 +80,21 @@ export function parseRequest(body: string): TailorRequest | null {
     return null;
   }
 
-  const { task, job, items, turnstile_token = null } = data ?? {};
+  const { task, job, items, samples, turnstile_token = null } = data ?? {};
   if (task !== 'review' && task !== 'job') return null;
   if (turnstile_token !== null && typeof turnstile_token !== 'string') return null;
   if (!Array.isArray(items) || items.length < 1 || items.length > 80) return null;
 
   const clean: TailorItem[] = [];
   for (const item of items) {
-    const { id, text, context, answer, term } = item ?? {};
+    const { id, text, context, current, role, answer, term } = item ?? {};
     if (!isText(id, 100) || !id || !isText(text, 600) || !isOptional(context, 120)) return null;
     const next: TailorItem = { id, text: text.trim() ? text : '', context };
     if (task === 'review') {
-      if (!isOptional(answer, 300) || !isOptional(term, 60)) return null;
+      if (!isOptional(answer, 300) || !isOptional(term, 60) || !isOptional(role, 120)) return null;
+      if (current !== undefined && typeof current !== 'boolean') return null;
+      if (current !== undefined) next.current = current;
+      if (role?.trim()) next.role = role;
       if (answer?.trim()) next.answer = answer;
       if (term?.trim()) next.term = term;
     }
@@ -82,9 +104,15 @@ export function parseRequest(body: string): TailorRequest | null {
   if (new Set(clean.map((i) => i.id)).size !== clean.length) return null;
   if (clean.reduce((total, i) => total + i.text.length, 0) > 15000) return null;
 
-  if (task === 'review') return { task, items: clean, turnstile_token };
-  if (typeof job !== 'string' || job.trim().length < 50 || job.trim().length > 8000) return null;
-  return { task, job: job.trim(), items: clean, turnstile_token };
+  const posting = typeof job === 'string' ? job.trim() : '';
+  const readable = posting.length >= 50 && posting.length <= 8000;
+  if (task === 'job') return readable ? { task, job: posting, items: clean, turnstile_token } : null;
+
+  if (job !== undefined && !readable) return null;
+  if (samples !== undefined && !(Array.isArray(samples) && samples.length <= 3 && samples.every((s) => isText(s, 600)))) {
+    return null;
+  }
+  return { task, items: clean, ...(posting && { job: posting }), ...(samples && { samples }), turnstile_token };
 }
 
 // "Node.js", ".NET", "C++", "C#" stay whole; "/", "-" and "&" split.
@@ -231,4 +259,144 @@ export function cleanRequirements(
     });
   }
   return kept;
+}
+
+// Numbers and currency marks, in order.
+const figures = (text: string) => [...numbers(text), ...(text.match(/\p{Sc}/gu) ?? [])].join(' ');
+
+/** Single-character edits that turn one word into the other. */
+function distance(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    row = next;
+  }
+  return row[b.length];
+}
+
+/** A slip or an ending, not another word: "recieved" for "received", "Plan" for "Planned". */
+function sameWord(a: string, b: string): boolean {
+  const [short, long] = [a, b]
+    .map((word) => word.toLowerCase().replace(/ie(?=[ds]$)/, 'y'))
+    .sort((x, y) => x.length - y.length);
+  if (short.length > 2 && long.startsWith(short) && long.length - short.length <= 3) return true;
+  const edits = distance(short, long);
+  return edits <= 1 || (edits === 2 && short.length > 2);
+}
+
+/** Whether every word `after` brings in is a corrected form of one it took out. Words may go. */
+function onlySlips(before: string, after: string): boolean {
+  // Apostrophes go first, so "teams" to "team's" is not two new words.
+  const list = (text: string) => words(text.replace(/(?<=\p{L})['’](?=\p{L})/gu, '')).map((w) => w.word);
+  const spare = list(before);
+  const take = (at: number) => at >= 0 && spare.splice(at, 1).length > 0;
+  const added = list(after).filter((word) => !take(spare.indexOf(word)));
+  return added.every((word) => take(spare.findIndex((old) => sameWord(old, word))));
+}
+
+/** "I manage" becomes "Manage": a new first word keeps the old line's capital. */
+function keepCapital(before: string, after: string): string {
+  if (!/^\P{L}*\p{Lu}/u.test(before) || words(before)[0]?.key === words(after)[0]?.key) return after;
+  return after.replace(/\p{L}/u, (letter) => letter.toUpperCase());
+}
+
+/**
+ * The model's proofreading, keeping only corrections. A rewritten line needs none.
+ *
+ * ponytail: spelling distance, not grammar. It over-drops an added small word ("the"),
+ * "is" for "are", "taught" for "teach" and two words joined into one. It lets through a
+ * short word swapped for another one letter away, dropped words and a new word order.
+ */
+export function cleanFixes(raw: unknown[], items: TailorItem[], suggestions: Suggestion[]): Fix[] {
+  const unseen = new Map(items.map((i) => [i.id, i]));
+  const rewritten = new Set(suggestions.filter((s) => s.verdict === 'rewrite').map((s) => s.id));
+  const kept: Fix[] = [];
+
+  for (const entry of raw) {
+    const { id, kind, text } = (entry ?? {}) as Record<string, unknown>;
+    const item = unseen.get(id as string);
+    if (!item) continue;
+    unseen.delete(item.id);
+
+    const next = trimmed(text);
+    if (!next || next.length > 600 || rewritten.has(item.id) || !KINDS.includes(kind as Fix['kind'])) continue;
+    const fixed = keepCapital(item.text, next);
+    if (fixed === item.text || figures(fixed) !== figures(item.text) || !onlySlips(item.text, fixed)) continue;
+    kept.push({ id: item.id, kind: kind as Fix['kind'], text: fixed });
+  }
+  return kept;
+}
+
+/** The model's picks for first line, at most one a job and never the line already there. */
+export function cleanLeads(raw: unknown[], items: TailorItem[]): Lead[] {
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const first = new Map<string, string>();
+  for (const { id, role } of items) if (role && !first.has(role)) first.set(role, id);
+  const led = new Set<string>();
+  const kept: Lead[] = [];
+
+  for (const entry of raw) {
+    const { line, why } = (entry ?? {}) as Record<string, unknown>;
+    const item = byId.get(line as string);
+    if (!item?.role || first.get(item.role) === item.id || led.has(item.role)) continue;
+    const reason = trimmed(why) ?? '';
+    const own = new Set(numbers(item.text));
+    if (numbers(reason).some((n) => !own.has(n))) continue;
+    led.add(item.role);
+    kept.push({ line: item.id, why: reason });
+  }
+  return kept;
+}
+
+/** Each job's lines, for the jobs with more than one. */
+function leadRoles(items: TailorItem[]) {
+  const roles = new Map<string, { id: string; title: string; lines: { id: string; text: string }[] }>();
+  for (const { id, text, context = '', role } of items) {
+    if (!role) continue;
+    const found = roles.get(role) ?? { id: role, title: context, lines: [] };
+    roles.set(role, found);
+    found.lines.push({ id, text });
+  }
+  return [...roles.values()].filter((r) => r.lines.length > 1);
+}
+
+export type PromptName = 'review' | 'fix' | 'lead' | 'job';
+
+/** Sends one prompt and resolves with the list in the reply. */
+export type Ask = (prompt: PromptName, data: object) => Promise<unknown[]>;
+
+/** The reply to a request, from as many prompts as it needs. */
+export async function runTask(request: TailorRequest, ask: Ask) {
+  const { items } = request;
+  if (request.task === 'job') {
+    const list = await ask('job', { job: request.job, items });
+    return { requirements: cleanRequirements(list, request) };
+  }
+
+  // Fixes and leads are extras: losing one must not lose the review.
+  const extra = (prompt: PromptName, data: object) =>
+    ask(prompt, data).catch((error) => {
+      // Name and status only: messages can quote the reply.
+      console.error(`tailor-resume ${prompt} failed:`, error?.status ?? error?.name);
+      return [] as unknown[];
+    });
+  // With an answer this is a follow-up on a line, not a review of the whole resume.
+  const whole = !items.some((i) => i.answer);
+  const roles = whole ? leadRoles(items) : [];
+
+  const [reviewed, fixed, led] = await Promise.all([
+    ask('review', {
+      items: items.map(({ id, text, context, answer, term }) => ({ id, text, context, answer, term })),
+      samples: request.samples,
+    }),
+    whole
+      ? extra('fix', { items: items.map(({ id, text, context, current }) => ({ id, text, context, current })) })
+      : [],
+    roles.length ? extra('lead', { roles, job: request.job }) : [],
+  ]);
+  const suggestions = cleanReview(reviewed, items);
+  return { items: suggestions, fixes: cleanFixes(fixed, items, suggestions), leads: cleanLeads(led, items) };
 }

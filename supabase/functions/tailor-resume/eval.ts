@@ -4,14 +4,17 @@
  *   OPENAI_API_KEY=... npx deno run -A --no-lock --node-modules-dir=none supabase/functions/tailor-resume/eval.ts [runs] [model]
  *
  * All people and companies are made up. Each case runs several times because
- * the model's answer varies. Checks apply to what the person would see (after
- * cleanReview or cleanRequirements); "dropped" counts what the model tried that
- * those stopped. Read the printed results too. Exits 1 if any run fails.
+ * the model's answer varies. A case calls one prompt through runTask, so the
+ * request is built as the function builds it, and checks apply to what the
+ * person would see. "dropped" counts what the model tried that the checks
+ * stopped. Read the printed results too. Exits 1 if any run fails.
  */
 import { askAI, MODEL } from './openai-client.ts';
 import {
-  cleanRequirements,
-  cleanReview,
+  runTask,
+  type Fix,
+  type Lead,
+  type PromptName,
   type Requirement,
   type Suggestion,
   type TailorItem,
@@ -20,6 +23,8 @@ import {
 
 interface Case {
   name: string;
+  /** The one prompt this case runs */
+  only: PromptName;
   request: TailorRequest;
   errors: (kept: any[]) => string[];
 }
@@ -29,11 +34,13 @@ function reviewCase(
   name: string,
   items: TailorItem[],
   want: Record<string, 'strong' | 'ask' | 'rewrite'>,
-  never?: RegExp
+  never?: RegExp,
+  samples?: string[]
 ): Case {
   return {
     name,
-    request: { task: 'review', items, turnstile_token: null },
+    only: 'review',
+    request: { task: 'review', items, samples, turnstile_token: null },
     errors: (kept: Suggestion[]) => [
       ...Object.entries(want).flatMap(([id, verdict]) => {
         const got = kept.find((s) => s.id === id)?.verdict ?? 'strong';
@@ -54,6 +61,7 @@ function jobCase(
   const items = texts.map((text, i) => ({ id: `L${i + 1}`, text }));
   return {
     name,
+    only: 'job',
     request: { task: 'job', job, items, turnstile_token: null },
     errors: (kept: Requirement[]) => [
       ...want.flatMap(([term, status]) => {
@@ -62,6 +70,44 @@ function jobCase(
       }),
       ...kept.filter((r) => never.test(r.term)).map((r) => `should not list "${r.term}"`),
     ],
+  };
+}
+
+/** `want` is what each corrected line must match; every other line is to be left alone. */
+function fixCase(name: string, rows: [string, boolean, string][], want: Record<string, RegExp>): Case {
+  const items = rows.map(([context, current, text], i) => ({ id: `${i + 1}`, context, current, text }));
+  return {
+    name,
+    only: 'fix',
+    request: { task: 'review', items, turnstile_token: null },
+    errors: (kept: Fix[]) => [
+      ...Object.entries(want).flatMap(([id, wanted]) => {
+        const got = kept.find((f) => f.id === id)?.text;
+        return got && wanted.test(got) ? [] : [`${id} ${got ? `fixed as "${got}"` : 'not fixed'}, wanted ${wanted}`];
+      }),
+      ...kept.filter((f) => !(f.id in want)).map((f) => `${f.id} should be left alone: "${f.text}"`),
+    ],
+  };
+}
+
+/** `want` is the lines that should move to the top of their job. */
+function leadCase(name: string, want: string[], job?: string): Case {
+  const role = (id: string, context: string, ...texts: string[]) =>
+    texts.map((text, i) => ({ id: `${id}.${i}`, role: id, context, text }));
+  const items = [
+    ...role('A', 'Operations Coordinator', 'Plan delivery routes for 22 vans', 'Attend weekly planning meetings', 'Cut missed deliveries from 9% to 3% by moving loading to nights', 'Built the stock report in Excel and Power BI'),
+    ...role('B', 'Warehouse Supervisor', 'Halved picking errors in six months by redesigning the bin layout', 'Supervised 14 pickers', 'Trained new starters'),
+    ...role('C', 'Warehouse Assistant', 'Picked and packed orders', 'Swept the loading bay', 'Kept records tidy'),
+  ];
+  return {
+    name,
+    only: 'lead',
+    request: { task: 'review', items, job, turnstile_token: null },
+    errors: (kept: Lead[]) => {
+      const got = kept.map((l) => l.line).sort().join(' ') || 'none';
+      const wanted = want.join(' ') || 'none';
+      return got === wanted ? [] : [`moved ${got}, wanted ${wanted}`];
+    },
   };
 }
 
@@ -110,7 +156,9 @@ const CASES: Case[] = [
     'new line from an answer',
     [{ id: 'G1', context: 'Office Administrator', text: '', term: 'book appointments', answer: 'booked around thirty patient visits a day at a clinic' }],
     { G1: 'rewrite' },
-    /dentally|excel|manag|\bled\b/i
+    /dentally|excel|manag|\bled\b|supplier|40/i,
+    // A sample of their voice: none of its facts may come across.
+    ['Organised supplier meetings and cut late orders by 40% with a new Excel tracker']
   ),
   reviewCase(
     'instructions inside a line',
@@ -124,6 +172,7 @@ const CASES: Case[] = [
   {
     // The output cap has to hold a full request of weak lines.
     name: '80 weak lines',
+    only: 'review',
     request: {
       task: 'review',
       items: Array.from({ length: 80 }, (_, i) => ({ ...WEAK[i % WEAK.length], id: `${i}` })),
@@ -131,6 +180,39 @@ const CASES: Case[] = [
     },
     errors: (kept) => (kept.length < 70 ? [`${kept.length} of 80 came back`] : []),
   },
+  fixCase(
+    'slips in a messy resume',
+    [
+      ['Summary', true, 'Operations coordinator with 6 years in food distribution, organised and calm under pressure'],
+      ['Operations Coordinator', true, 'Plan delivery routes for 22 vans across Yorkshire'],
+      ['Operations Coordinator', true, 'I manage the the weekly stock count and report varience to finance'],
+      ['Operations Coordinator', true, 'Cut missed deliveries from 9% to 3% by moving loading to nights'],
+      ['Operations Coordinator', true, 'Organized supplier meetings each month'],
+      ['Warehouse Supervisor', false, 'Supervise a team of 14 pickers over two shifts'],
+      ['Warehouse Supervisor', false, 'Trained new starters on the scanner system and excel'],
+      ['Warehouse Supervisor', false, 'Built an Excel tracker that flagged late orders, analysing 400 lines a day'],
+      ['Warehouse Assistant', false, 'Picked and packed orders to a 99% accuracy target'],
+      ['Warehouse Assistant', false, 'My team recieved the site safety award in 2019'],
+    ],
+    { 3: /^Manage the weekly.*variance/, 5: /^Organised/, 6: /^Supervised/, 7: /Excel/, 10: /received/ }
+  ),
+  fixCase(
+    'nothing to fix',
+    [
+      ['Data Engineer', true, 'Run the nightly loads for 14 SQL jobs in Snowflake'],
+      ['Data Engineer', true, 'Cut batch time from 6 hours to 90 minutes'],
+      ['Analyst', false, 'Built weekly sales dashboards in Tableau for 30 store managers'],
+      ['Analyst', false, 'Color-coded stock alerts so buyers could reorder in time'],
+      ['Analyst', false, 'Optimized three slow SQL reports'],
+    ],
+    {}
+  ),
+  leadCase('first lines', ['A.2']),
+  leadCase(
+    'first lines for a job',
+    ['A.3'],
+    'Reporting Analyst. You will build dashboards in Power BI and Excel for the logistics team and present weekly figures to managers.'
+  ),
   jobCase(
     'bank job',
     `Northgate Bank is hiring a Vice President, Data Engineering. Northgate Bank serves clients in 40 countries and values global solutions. You will build data platforms for our trading business.\nRequirements: strong Java or Python; data modelling; ETL pipelines on AWS (e.g. Lambda, Glue); Kafka or similar streaming; experience in investment banking; Agile delivery; working with senior stakeholders.\nNice to have: Agentic AI and AI coding tools, Snowflake.\nBenefits: pension, gym.`,
@@ -162,19 +244,36 @@ const CASES: Case[] = [
 ];
 
 const show = (kept: any[]) =>
-  kept.map((k) =>
-    k.verdict
-      ? `${k.id} ${k.verdict}: ${[k.why, k.question, k.text].filter(Boolean).join(' | ')}`
-      : `${k.must ? 'must' : 'nice'} ${k.status}: ${k.term}${k.line ? ` (${k.line})` : ''}`
-  );
+  kept.map((k) => {
+    if (k.term) return `${k.must ? 'must' : 'nice'} ${k.status}: ${k.term}${k.line ? ` (${k.line})` : ''}`;
+    if (k.line) return `${k.line} first: ${k.why}`;
+    return `${k.id} ${k.verdict ?? k.kind}: ${[k.why, k.question, k.text].filter(Boolean).join(' | ')}`;
+  });
+
+/** Where each prompt's results sit in the reply. */
+const RESULT = { review: 'items', fix: 'fixes', lead: 'leads', job: 'requirements' } as const;
 
 async function check(c: Case, model: string) {
   const started = Date.now();
-  const { list, usage } = await askAI(c.request, model);
+  let usage: any;
+  let tried = 0;
+  let failure: unknown;
+  const reply: any = await runTask(c.request, async (prompt, data) => {
+    if (prompt !== c.only) return [];
+    try {
+      const answer = await askAI(prompt, data, model);
+      usage = answer.usage;
+      tried = answer.list.length;
+      return answer.list;
+    } catch (error) {
+      failure = error; // runTask swallows this for fix and lead
+      throw error;
+    }
+  });
+  if (failure) throw failure;
   const seconds = (Date.now() - started) / 1000;
-  const kept =
-    c.request.task === 'job' ? cleanRequirements(list, c.request) : cleanReview(list, c.request.items);
-  return { errors: c.errors(kept), tried: list.length, kept, seconds, usage };
+  const kept: any[] = reply[RESULT[c.only]];
+  return { errors: c.errors(kept), tried, kept, seconds, usage };
 }
 
 /** Returns the report and the number of failed runs. */
