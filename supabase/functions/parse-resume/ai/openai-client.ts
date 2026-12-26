@@ -1,6 +1,6 @@
 /**
  * OpenAI API client
- * Handles communication with OpenAI gpt-4o-mini for resume parsing
+ * Handles communication with OpenAI gpt-6-luna for resume parsing
  */
 
 import OpenAI from 'npm:openai@4.20.1';
@@ -10,7 +10,7 @@ const openai = new OpenAI({
   apiKey: Deno.env.get('OPENAI_API_KEY')!,
 });
 
-export const MODEL = 'gpt-4o-mini';
+export const MODEL = 'gpt-6-luna';
 
 export interface ParseResult {
   json: any; // Parsed resume JSON
@@ -20,7 +20,7 @@ export interface ParseResult {
 }
 
 /**
- * Parse resume text using OpenAI gpt-4o-mini
+ * Parse resume text using OpenAI gpt-6-luna
  * @param text - Raw text extracted from resume file
  * @returns Parsed resume JSON with confidence and warnings
  * @throws Error if OpenAI API call fails
@@ -46,8 +46,8 @@ export async function parseResumeWithAI(text: string, model = MODEL): Promise<Pa
       response_format: { type: 'json_object' }, // Force JSON output
       temperature: 0.1, // Low temperature for consistent parsing
       max_completion_tokens: 16000, // long resumes were cut off mid-JSON at 4000
-      ...(model.startsWith('gpt-4') ? {} : { reasoning_effort: 'none' }),
-    } as any);
+      reasoning_effort: 'none', // default is medium, which bills hidden reasoning tokens
+    } as any); // the pinned SDK's types predate these two fields
 
     const responseText = completion.choices[0]?.message?.content;
     if (!responseText) {

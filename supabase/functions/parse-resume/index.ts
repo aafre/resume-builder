@@ -1,6 +1,6 @@
 /**
  * Resume Parser Edge Function
- * AI-powered resume parsing backend using OpenAI gpt-4o-mini
+ * AI-powered resume parsing backend using OpenAI gpt-6-luna
  *
  * Flow:
  * 1. Authenticate user via JWT
@@ -9,7 +9,7 @@
  * 4. Validate file (type, size, magic numbers)
  * 5. Extract text (PDF/DOCX)
  * 6. Reject files with no readable text (scans); the AI's confidence score catches non-resumes
- * 7. Call OpenAI gpt-4o-mini
+ * 7. Call OpenAI gpt-6-luna
  * 8. Validate response schema
  * 9. Convert to YAML
  * 10. Cache in DB
@@ -32,7 +32,7 @@ import { extractTextFromPDF } from './extractors/pdf-extractor.ts';
 import { extractTextFromDOCX } from './extractors/docx-extractor.ts';
 
 // AI Integration
-import { parseResumeWithAI } from './ai/openai-client.ts';
+import { MODEL, parseResumeWithAI } from './ai/openai-client.ts';
 import { validateResumeSchema } from './ai/validator.ts';
 
 // CORS headers for browser access
@@ -43,7 +43,7 @@ const CORS_HEADERS = {
 };
 
 const FN_NAME = 'parse-resume';
-const PARSER_VERSION = 'v3'; // part of the parse cache key
+const PARSER_VERSION = 'v4'; // part of the parse cache key
 const MAX_PER_USER_PER_DAY = 10;
 const MAX_PER_IP_PER_DAY = 20;
 const MAX_BODY_BYTES = 11 * 1024 * 1024; // 10 MB file limit + multipart overhead
@@ -272,7 +272,7 @@ serve(async (req: Request) => {
 
     // === 3. Calculate file hash for caching ===
     const fileBuffer = await file.arrayBuffer();
-    // Bump PARSER_VERSION when extraction or the prompt changes, or old results keep being served
+    // Bump PARSER_VERSION when extraction, the prompt or the model changes, or old results keep being served
     const fileHash = await calculateSHA256(
       await new Blob([fileBuffer, PARSER_VERSION]).arrayBuffer()
     );
@@ -482,7 +482,7 @@ serve(async (req: Request) => {
       parsed_json: aiResult.json,
       confidence_score: aiResult.confidence,
       warnings: combinedWarnings,
-      openai_model: 'gpt-4o-mini',
+      openai_model: MODEL,
     });
 
     if (cacheError) {
