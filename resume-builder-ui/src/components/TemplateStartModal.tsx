@@ -246,7 +246,7 @@ export const TemplateStartModal: React.FC<TemplateStartModalProps> = ({
               style={{ width: `${progress}%` }}
             />
           </div>
-          <p className="text-center text-xs text-ink/60 mt-3">
+          <p className="text-center text-sm font-semibold text-ink mt-3">
             {progressMessage || 'Processing…'}
           </p>
         </div>
