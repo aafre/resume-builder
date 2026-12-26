@@ -12,7 +12,7 @@ vi.mock('../../lib/analytics', () => ({
 
 const getTurnstileToken = vi.fn();
 vi.mock('../../utils/turnstile', () => ({
-  getTurnstileToken: () => getTurnstileToken(),
+  getTurnstileToken: (onChallenge?: () => void) => getTurnstileToken(onChallenge),
 }));
 
 import { useResumeParser } from '../useResumeParser';
@@ -160,5 +160,31 @@ describe('useResumeParser', () => {
 
     const sentFormData = fetchMock.mock.calls[0][1].body as FormData;
     expect(sentFormData.get('turnstile_token')).toBeNull();
+  });
+
+  it('tells the person to tick the box while Cloudflare waits for a click', async () => {
+    let solve: (token: string) => void = () => {};
+    getTurnstileToken.mockImplementation((onChallenge: () => void) => {
+      onChallenge();
+      return new Promise((resolve) => { solve = resolve; });
+    });
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => SUCCESS_RESPONSE,
+    }) as unknown as typeof fetch;
+
+    const { result } = renderHook(() => useResumeParser());
+    let done: Promise<unknown> = Promise.resolve();
+    act(() => {
+      done = result.current.parseResume(new File(['x'], 'resume.pdf', { type: 'application/pdf' }));
+    });
+    expect(result.current.progressMessage).toMatch(/tick the box/i);
+
+    await act(async () => {
+      solve('tok');
+      await done;
+    });
+    expect(result.current.progressMessage).not.toMatch(/tick the box/i);
   });
 });

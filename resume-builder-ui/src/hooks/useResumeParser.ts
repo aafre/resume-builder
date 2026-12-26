@@ -174,7 +174,13 @@ export function useResumeParser(options?: { source?: ParseSource }) {
 
       // Single-use bot-check token; resolves null (no-op) when Turnstile
       // isn't configured, so the request is unchanged in that case.
-      const turnstileToken = await getTurnstileToken();
+      let challenged = false;
+      const turnstileToken = await getTurnstileToken(() => {
+        challenged = true;
+        stopProgressAnimation();
+        setProgressMessage('Please tick the box at the bottom of the screen to continue.');
+      });
+      if (challenged) startProgressAnimation(90);
 
       // Create FormData
       const formData = new FormData();
