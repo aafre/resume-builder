@@ -17,7 +17,7 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-const MAX_BODY_BYTES = 64 * 1024;
+const MAX_BODY_BYTES = 128 * 1024; // every field at its cap is ~98 KB in a 3-byte script
 const MAX_PER_USER_PER_DAY = 10;
 const MAX_PER_IP_PER_DAY = 20;
 const MAX_SITE_PER_DAY = 2000;
