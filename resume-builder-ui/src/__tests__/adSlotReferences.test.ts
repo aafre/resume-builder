@@ -49,8 +49,14 @@ describe("ad slot references", () => {
     expect(sideRail).toContain("AD_CONFIG.slots.mobileTop");
 
     // Opt-out routes must not double-serve the slot, and each must render it itself
-    expect(app).toContain('const SELF_MOBILE_TOP_ROUTES = new Set(["/", "/resume-keyword-scanner"]);');
+    expect(app).toContain('const SELF_MOBILE_TOP_ROUTES = new Set(["/", "/templates", "/resume-keyword-scanner"]);');
     expect(app).toContain("showMobileTop={!SELF_MOBILE_TOP_ROUTES.has(location.pathname)}");
+
+    // Templates renders it between the hero and the gallery
+    const templates = readFileSync(join(srcDir, "components/seo/TemplatesPage.tsx"), "utf8");
+    const templatesSlot = templates.indexOf("AD_CONFIG.slots.mobileTop");
+    expect(templatesSlot, "templates mobile top slot").toBeGreaterThan(templates.indexOf("<PageHero"));
+    expect(templatesSlot).toBeLessThan(templates.indexOf('id="template-gallery"'));
 
     // Scanner renders it below the tool and results, so the tool stays above the fold on phones
     const scanner = readFileSync(join(srcDir, "components/tools/ResumeKeywordScanner.tsx"), "utf8");

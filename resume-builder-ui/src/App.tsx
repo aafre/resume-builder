@@ -43,7 +43,7 @@ if (window.location.pathname.startsWith('/resume-keywords')) {
 
 import { PRUNE_REDIRECTS } from "./data/pruneRedirects";
 
-const SELF_MOBILE_TOP_ROUTES = new Set(["/", "/resume-keyword-scanner"]);
+const SELF_MOBILE_TOP_ROUTES = new Set(["/", "/templates", "/resume-keyword-scanner"]);
 // Low-ad routes: no explicit slots (rails, mobile-top). Auto Ads are excluded in AdSense, not here.
 const LOW_AD_ROUTES = new Set(["/free-resume-builder-for-students"]);
 
@@ -290,8 +290,8 @@ function AppContent() {
           isEditorPage ? "px-0" : "px-4 sm:px-6 md:px-8"
         }`}
       >
-        {/* These routes render their own mobile-top ad lower down (landing: below the
-            hero; scanner: below the tool, so the tool stays above the fold on phones) */}
+        {/* These routes render their own mobile-top ad lower down (landing, templates: below
+            the hero; scanner: below the tool, so the tool stays above the fold on phones) */}
         <SideRailLayout enabled={!isEditorPage && !LOW_AD_ROUTES.has(location.pathname)} showMobileTop={!SELF_MOBILE_TOP_ROUTES.has(location.pathname)}>
         <Routes>
           {/* Landing page — inlined to eliminate Suspense CLS */}
