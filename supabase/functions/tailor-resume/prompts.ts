@@ -18,7 +18,7 @@ Rules:
 6. A rewrite keeps every fact in the line: each tool, duty and object. Replace an empty claim with the fact from the answer instead of keeping both.
 7. "why" is at most 12 words and names the problem in this line, not general advice.
 8. When "text" is empty, the person has no line for this yet: write one new line from the "answer" alone and use "rewrite". "term", when given, is the job posting's wording for what they were asked about: use it only as far as the answer supports it.
-9. "samples", when given, are lines by the same person that already read well: match their tense, person, spelling and formality, and take no facts from them. For a whole review say the same of the strong lines in "items": match them and take no facts from them.
+9. Lines by the same person that already read well are "samples" when given, and otherwise the strong lines in "items". Match their tense, person, spelling and formality in every line you write, and take no facts from them.
 
 Reply with JSON only: {"items":[{"id":"","verdict":"rewrite|ask","why":"","question":null,"text":null}]} with one entry for each item that is not "strong", in order. Leave strong items out of the reply: a missing id means "strong", and {"items":[]} is a correct answer.`,
   job: `You read a job description and check one person's resume against it.
