@@ -71,3 +71,15 @@ def test_ai_assistants_get_the_prerendered_page(flask_test_client, monkeypatch, 
     response = client.get("/templates", headers={"User-Agent": f"Mozilla/5.0 (compatible; {agent})"})
 
     assert b"Real templates title" in response.data
+
+
+def test_hashed_assets_are_immutable_but_html_is_not(flask_test_client, monkeypatch, tmp_path):
+    client, _, flask_app = flask_test_client
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets" / "index-abc123.js").write_text("1", encoding="utf-8")
+    (tmp_path / "index.html").write_text("SPA shell", encoding="utf-8")
+    monkeypatch.setattr(flask_app.app, "static_folder", str(tmp_path))
+
+    assert "immutable" in client.get("/assets/index-abc123.js").headers["Cache-Control"]
+    assert "immutable" not in client.get("/contact").headers.get("Cache-Control", "")
+    assert client.get("/assets/index-gone999.js").status_code == 404

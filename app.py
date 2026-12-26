@@ -1928,7 +1928,10 @@ def serve(path):
         if path != "" and not path.startswith("prerendered/"):
             file_path = os.path.join(app.static_folder, path)
             if os.path.exists(file_path) and os.path.isfile(file_path):
-                return send_from_directory(app.static_folder, path)
+                resp = send_from_directory(app.static_folder, path)
+                if path.startswith("assets/"):  # Vite content-hashed names
+                    resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+                return resp
 
         # Check if the path matches a known SPA route prefix
         first_segment = path.split("/")[0] if path else ""
