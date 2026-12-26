@@ -24,6 +24,7 @@ import { calculateSHA256 } from './utils/hash.ts';
 import { hasReadableText } from './utils/clean-text.ts';
 import { convertToYAML } from './utils/yaml-converter.ts';
 import { validateFile } from './utils/file-validator.ts';
+import { findMissingLines, matchInlineLayout } from './utils/source-check.ts';
 import { verifyTurnstileToken } from './utils/turnstile.ts';
 
 // Extractors
@@ -42,7 +43,7 @@ const CORS_HEADERS = {
 };
 
 const FN_NAME = 'parse-resume';
-const PARSER_VERSION = 'v2'; // part of the parse cache key
+const PARSER_VERSION = 'v3'; // part of the parse cache key
 const MAX_PER_USER_PER_DAY = 10;
 const MAX_PER_IP_PER_DAY = 20;
 const MAX_BODY_BYTES = 11 * 1024 * 1024; // 10 MB file limit + multipart overhead
@@ -430,8 +431,23 @@ serve(async (req: Request) => {
 
     console.log('Schema validation passed');
 
+    matchInlineLayout(rawText, aiResult.json.sections);
+
+    // Tell the user what the AI seems to have left out. Log the count only, never resume text.
+    const missing = findMissingLines(rawText, aiResult.json);
+    console.log('Source lines missing from output:', missing.length);
+    const missingWarning = missing.length
+      ? [
+          `These lines may not have been imported: ${missing
+            .slice(0, 3)
+            .map((line) => `"${line.length > 80 ? line.slice(0, 80) + '…' : line}"`)
+            .join(', ')}${missing.length > 3 ? ` and ${missing.length - 3} more` : ''}.`,
+        ]
+      : [];
+
     // Merge AI warnings with validator warnings
     const combinedWarnings = [
+      ...missingWarning,
       ...aiResult.warnings,
       ...schemaValidation.warnings
     ];

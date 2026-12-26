@@ -56,7 +56,9 @@ export async function parseResumeWithAI(text: string): Promise<ParseResult> {
     // Extract metadata
     // Missing score: let it through to the user's own review instead of rejecting it
     const confidence = typeof parsed.confidence === 'number' ? parsed.confidence : 0.7;
-    const warnings = parsed.warnings || [];
+    const warnings = Array.isArray(parsed.warnings)
+      ? parsed.warnings.filter((w: unknown) => typeof w === 'string')
+      : [];
 
     return {
       json: parsed,

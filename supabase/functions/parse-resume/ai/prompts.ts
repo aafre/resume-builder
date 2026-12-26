@@ -117,6 +117,8 @@ PARSING RULES:
    If several items share a line, split by "•", "|", "·" or commas -> Use "inline-list",
    however long the items are. This overrides every rule below.
    A "•" that only starts each line is a normal bullet, not a separator.
+   If lines start with a group label ("Languages: Java, Go"), keep the label: use "bulleted-list" with one
+   item per group, e.g. ["Languages: Java, Go", "Cloud: AWS, Terraform"]. Never drop the labels.
    This is for lists of short items such as skills. Sentences that contain commas are still text or bullets.
 
    Otherwise analyze the "shape" of items BEFORE choosing a type.
