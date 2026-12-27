@@ -119,7 +119,7 @@ export default function HeroFan() {
             // The outer pair is hidden on phones; any other sheet can be the LCP.
             loading={Math.abs(i - MID) === MID ? "lazy" : "eager"}
             src={`/hero/fan/${slug}-400.webp`}
-            srcSet={`/hero/fan/${slug}-400.webp 400w, /hero/fan/${slug}-540.webp 540w`}
+            srcSet={`/hero/fan/${slug}-300.webp 300w, /hero/fan/${slug}-400.webp 400w, /hero/fan/${slug}-540.webp 540w`}
             sizes="(min-width: 768px) 270px, 150px"
             alt=""
             width={400}
