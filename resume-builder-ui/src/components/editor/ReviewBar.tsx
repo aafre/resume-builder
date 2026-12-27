@@ -250,7 +250,7 @@ function Outline({ coach }: { coach: ResumeCoach }) {
         <span
           key={key}
           data-state={reading ? 'reading' : coach.phase === 'ready' ? state : 'unread'}
-          className="coach-cell min-w-0 flex-1"
+          className="coach-cell min-w-0 max-w-10 flex-1"
           style={{ animationDelay: `${Math.round(i * step)}ms` }}
         />
       ))}
