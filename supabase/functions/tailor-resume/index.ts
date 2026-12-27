@@ -23,7 +23,7 @@ const CORS_HEADERS = {
 const MAX_BODY_BYTES = 128 * 1024;
 const MAX_PER_USER_PER_DAY = 40;
 const MAX_PER_IP_PER_DAY = 60;
-const MAX_SITE_PER_DAY = 2000;
+const MAX_SITE_PER_DAY = 500;
 
 const respond = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
