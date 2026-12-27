@@ -452,10 +452,12 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
 
   const open = useMemo(() => [...typed.keys()].filter((key) => leads.has(key) || notes.has(key)), [typed, notes, leads]);
   const improvable = useMemo(() => [...typed.keys()].filter((key) => notes.get(key)?.text), [typed, notes]);
-  const strong = useMemo(
-    () => [...typed.keys()].filter((key) => read.has(key) && !notes.has(key)).length,
+  /** Every line AI may read, in page order, and what the review made of it. */
+  const outline = useMemo(
+    () => [...typed].map(([key, text]) => ({ key, text, state: notes.has(key) ? 'weak' : read.has(key) ? 'strong' : 'unread' } as const)),
     [typed, read, notes]
   );
+  const strong = outline.filter(({ state }) => state === 'strong').length;
 
   const goTo = (line: string) => {
     const el = lines.current.get(lineKey(line));
@@ -466,7 +468,7 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
 
   return {
     phase, message, run, notes, leads, fixes: liveFixes, read, job, setJob, requirements, open, strong,
-    improvable, refining, spelling, jobAsked, canRefine: (line: string) => typed.has(lineKey(line)),
+    outline, improvable, refining, spelling, jobAsked, canRefine: (line: string) => typed.has(lineKey(line)),
     history, kept, said: said.text, saidCount: said.n,
     review, refine, write, answer, keep, undo, undoLine, redo, fix, lead, add, goTo,
     markJobAsked: () => {

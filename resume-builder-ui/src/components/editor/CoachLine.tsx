@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { ArrowUpToLine, Check, Plus, SkipForward, Undo2, X } from 'lucide-react';
 import { useResumeCoach, type ResumeCoach } from '../../hooks/useResumeCoach';
 import { lineKey } from '../../utils/resumeReview';
@@ -8,11 +8,11 @@ import { morphWords } from '../../utils/wordMorph';
 import AiMark from '../icons/AiMark';
 import Tip from '../shared/Tip';
 
-const plain = (markdown: string) =>
+export const plain = (markdown: string) =>
   new DOMParser().parseFromString(markdownToHtml(markdown), 'text/html').body.textContent ?? '';
 
 /** Everything the app says sits on black under this label, so it cannot pass for resume text. */
-export function AiLabel({ children, tip }: { children: string; tip: string }) {
+export function AiLabel({ children, tip, working }: { children: string; tip: string; working?: boolean }) {
   return (
     <Tip info text={tip}>
       <button
@@ -21,7 +21,7 @@ export function AiLabel({ children, tip }: { children: string; tip: string }) {
         className="-my-2 inline-flex min-h-11 cursor-help items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 py-1 pl-2 pr-3 text-[13px] font-bold text-white">
-          <AiMark onInk className="h-4 w-4" />
+          <AiMark onInk working={working} className="h-4 w-4" />
           {children}
         </span>
       </button>
@@ -94,7 +94,7 @@ export function AnswerForm({ question, submitLabel, onSubmit, onSkip }: {
           className="min-h-11 min-w-0 flex-[1_1_14rem] rounded-lg border border-gray-300 bg-white px-3 text-base text-ink placeholder:text-ink/60 focus:outline-none focus:ring-2 focus:ring-accent-text sm:text-sm"
         />
         <button type="submit" aria-disabled={busy || !value.trim()} className="btn-primary gap-2 px-4 text-sm aria-disabled:opacity-60">
-          <AiMark className="h-4 w-4" />
+          <AiMark working={busy} className="h-4 w-4" />
           {busy ? 'Writing...' : submitLabel}
         </button>
         {onSkip && (
@@ -138,22 +138,25 @@ function Suggestion({ text, coach }: { text: string; coach: ResumeCoach }) {
     </button>
   );
 
+  // The words themselves are the news here, so this stays a slim tag under them
+  if (!note && kept) {
+    return (
+      <div className="inline-flex items-center rounded-lg bg-ink pl-2 text-white">
+        <AiLabel tip={TIPS.kept}>Changed by AI</AiLabel>
+        <Tip text="Undo" className="ml-1">
+          <button type="button" aria-label="Undo" onClick={() => coach.undoLine(text)} className="btn-on-ink w-11 px-0">
+            <Undo2 className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </Tip>
+      </div>
+    );
+  }
+
   let label = '';
   let tip = '';
   let why = '';
-  let aside: ReactNode = null;
   let body: ReactNode = null;
-  if (!note && kept) {
-    label = 'Changed by AI';
-    tip = TIPS.kept;
-    aside = (
-      <Tip text="Undo" align="right" className="-my-2 ml-auto">
-        <button type="button" aria-label="Undo" onClick={() => coach.undoLine(text)} className="btn-on-ink w-11 px-0">
-          <Undo2 className="h-4 w-4" aria-hidden="true" />
-        </button>
-      </Tip>
-    );
-  } else if (note?.kind === 'ask' && asking) {
+  if (note?.kind === 'ask' && asking) {
     label = 'Needs a detail';
     tip = TIPS.ask;
     body = (
@@ -228,7 +231,6 @@ function Suggestion({ text, coach }: { text: string; coach: ResumeCoach }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <AiLabel tip={tip}>{label}</AiLabel>
         {why && <p className="min-w-0 text-sm text-white/70">{why}</p>}
-        {aside}
       </div>
       {body}
     </div>
@@ -278,7 +280,11 @@ export default function CoachLine({ text, children }: { text: string; children: 
   return (
     // ph-no-capture: resume text and answers stay out of analytics
     <div className="ph-no-capture">
-      <div ref={ref} className={`relative ${reading || busy ? 'coach-reading' : ''} ${canRefine ? 'coach-room' : ''}`}>
+      <div
+        ref={ref}
+        style={reading ? ({ '--line': coach.outline.findIndex((line) => line.key === key) % 8 } as CSSProperties) : undefined}
+        className={`relative ${reading || busy ? 'coach-reading' : ''} ${canRefine ? 'coach-room' : ''}`}
+      >
         {children}
         {canRefine && (
           <Tip text={label} align="right" className="!absolute right-0 top-1/2 -translate-y-1/2">
@@ -292,7 +298,7 @@ export default function CoachLine({ text, children }: { text: string; children: 
               }}
               className="relative inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink transition-colors duration-150 hover:bg-chalk-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text aria-disabled:opacity-50"
             >
-              <AiMark />
+              <AiMark working={busy} />
               {strong && (
                 <span className="absolute bottom-1 right-1 rounded-full bg-white text-accent-text">
                   <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />

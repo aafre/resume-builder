@@ -317,6 +317,26 @@ describe('rewriting one line', () => {
   });
 });
 
+describe('the outline in the card', () => {
+  const cells = () => [...screen.getByTestId('outline').children].map((cell) => cell.getAttribute('data-state'));
+
+  it('shows their own lines while reading, then which ones can be sharper', async () => {
+    let reply!: (review: Awaited<ReturnType<typeof requestReview>>) => void;
+    vi.mocked(requestReview).mockReturnValue(new Promise((resolve) => (reply = resolve)));
+    const { container } = render(<Harness />);
+    expect(cells()).toEqual(Array(5).fill('unread'));
+    start();
+    expect(cells()).toEqual(Array(5).fill('reading'));
+    expect(container.querySelector('p.ph-no-capture')).toHaveTextContent(START[0]);
+    await act(async () =>
+      reply({ items: [{ id: '0.0.1', verdict: 'rewrite', why: '', question: null, text: 'Trained staff' }], fixes: [], leads: [] })
+    );
+    expect(cells()).toEqual(['strong', 'weak', 'strong', 'strong', 'strong']);
+    press('Use this');
+    expect(cells()).toEqual(Array(5).fill('strong'));
+  });
+});
+
 describe('improving every flagged line', () => {
   const flag = () =>
     vi.mocked(requestReview).mockResolvedValue({
@@ -528,10 +548,10 @@ describe('undo and redo of review changes', () => {
   it('scrolls to an off screen line before putting it back', async () => {
     await review();
     press('Use this');
-    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top: 5000 } as DOMRect);
+    const box = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top: 5000 } as DOMRect);
     press('Undo: rewrote a line');
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'instant' });
-    vi.restoreAllMocks();
+    box.mockRestore();
   });
 
   it('works from the keyboard outside fields and leaves fields their own undo', async () => {

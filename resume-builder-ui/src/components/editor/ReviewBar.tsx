@@ -7,7 +7,7 @@ import { changedWords, describeChange, listRoles, type Change } from '../../util
 import { toastUndo } from '../../utils/undoToast';
 import AiMark from '../icons/AiMark';
 import Tip from '../shared/Tip';
-import { AiLabel, AnswerForm } from './CoachLine';
+import { AiLabel, AnswerForm, plain } from './CoachLine';
 
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -34,7 +34,7 @@ function Fixes({ coach }: { coach: ResumeCoach }) {
     if (fixed) toastUndo(`Fixed ${count(keys?.length ?? fixes.length, 'slip')}`, () => coach.undo(fixed));
   };
   return (
-    <div className="border-t border-white/15 pt-edit-group">
+    <div className="coach-note border-t border-white/15 pt-edit-group">
       <div className="flex flex-wrap items-center justify-between gap-edit-field">
         <h3 className="text-base font-bold">{count(fixes.length, 'small slip')}</h3>
         {fixes.length > 1 && (
@@ -149,7 +149,7 @@ function JobMatch({ coach, sections }: { coach: ResumeCoach; sections: Section[]
   const wanted = coach.requirements ?? [];
   const gaps = wanted.filter((r) => r.must && r.status === 'missing').length;
   return (
-    <div className="border-t border-white/15 pt-edit-group">
+    <div className="coach-note border-t border-white/15 pt-edit-group">
       <h3 className="text-base font-bold">
         {!wanted.length
           ? 'No clear requirements in that job post'
@@ -207,6 +207,53 @@ function JobMatch({ coach, sections }: { coach: ResumeCoach; sections: Section[]
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/** Their own lines, one after another, while AI reads. It shows what is being read, not how far it is. */
+function ReadingLine({ texts }: { texts: string[] }) {
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = setInterval(() => setAt((n) => n + 1), 1500);
+    return () => clearInterval(timer);
+  }, []);
+  const text = plain(texts[at % texts.length] ?? '').replace(/\s+/g, ' ').trim();
+  const words = (text.length > 90 ? `${text.slice(0, 90).replace(/\s\S*$/, '')}...` : text).split(' ');
+  return (
+    <p aria-hidden="true" className="ph-no-capture flex min-h-[6.5rem] max-w-[34ch] items-center text-xl font-semibold leading-snug sm:min-h-[5rem] sm:max-w-[60ch] sm:text-2xl">
+      <span key={at}>
+        {words.map((word, i) => (
+          <span key={i} className="coach-word" style={{ animationDelay: `${i * 45}ms` }}>
+            {word}{' '}
+          </span>
+        ))}
+      </span>
+    </p>
+  );
+}
+
+/** The whole resume at a glance, one cell per line. The heading says the same in words. */
+function Outline({ coach }: { coach: ResumeCoach }) {
+  const reading = coach.phase === 'reading';
+  const { outline } = coach;
+  const step = Math.min(reading ? 130 : 45, (reading ? 2400 : 700) / outline.length);
+  return (
+    <div
+      key={reading ? 'reading' : coach.run}
+      aria-hidden="true"
+      data-testid="outline"
+      className={`flex max-w-3xl ${outline.length > 40 ? 'gap-px' : 'gap-1'} ${coach.run && !reading ? 'coach-settle' : ''}`}
+    >
+      {outline.map(({ key, state }, i) => (
+        <span
+          key={key}
+          data-state={reading ? 'reading' : coach.phase === 'ready' ? state : 'unread'}
+          className="coach-cell min-w-0 flex-1"
+          style={{ animationDelay: `${Math.round(i * step)}ms` }}
+        />
+      ))}
     </div>
   );
 }
@@ -311,7 +358,7 @@ export default function ReviewBar({ sections, jobOpen, onJobOpenChange }: Review
       >
         <div className="flex flex-wrap items-center justify-between gap-edit-group">
           <div className="min-w-0 flex-[1_1_18rem]">
-            <AiLabel tip="AI reads your lines and suggests changes. Nothing changes until you say so.">AI review</AiLabel>
+            <AiLabel tip="AI reads your lines and suggests changes. Nothing changes until you say so." working={reading}>AI review</AiLabel>
             <h2 id={`${id}-title`} aria-live="polite" className="mt-2 text-balance text-2xl font-extrabold tracking-tight">
               {title}
             </h2>
@@ -332,7 +379,7 @@ export default function ReviewBar({ sections, jobOpen, onJobOpenChange }: Review
                 aria-disabled={reading}
                 className={`${ready ? 'btn-on-ink border border-white/25' : 'btn-primary gap-2 px-5'} aria-disabled:opacity-60`}
               >
-                {ready ? <RotateCcw className="h-4 w-4" aria-hidden="true" /> : <AiMark />}
+                {ready ? <RotateCcw className="h-4 w-4" aria-hidden="true" /> : <AiMark working={reading} />}
                 {reading ? 'Reading...' : ready ? 'Review again' : 'Review my resume'}
               </button>
               {!reading && (
@@ -344,6 +391,9 @@ export default function ReviewBar({ sections, jobOpen, onJobOpenChange }: Review
             </div>
           )}
         </div>
+
+        {reading && <ReadingLine texts={coach.outline.map(({ text }) => text)} />}
+        {!askForJob && coach.outline.length > 1 && <Outline coach={coach} />}
 
         {askForJob && (
           <div>

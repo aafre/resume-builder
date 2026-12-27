@@ -185,7 +185,7 @@
   border-radius: 0.5rem;
   pointer-events: none;
   background: linear-gradient(100deg, transparent 35%, rgba(0, 212, 126, 0.16) 50%, transparent 65%) no-repeat 150% 0 / 250% 100%;
-  animation: coach-read 1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  animation: coach-read 1.6s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--line, 0) * 90ms) infinite;
 }
 
 @keyframes coach-read {
@@ -195,6 +195,71 @@
 /* Room for the AI button at the end of a line */
 .coach-room .ProseMirror {
   padding-right: 2.25rem;
+}
+
+/* The pencil in the AI mark, moving along its own length */
+.ai-writing {
+  animation: ai-writing 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes ai-writing {
+  from { transform: translateY(-2.5px); }
+  to { transform: translateY(0.5px); }
+}
+
+/* The line being shown in the card while AI reads. Each word lights up in turn. */
+.coach-word {
+  animation: coach-word 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes coach-word {
+  from { color: rgba(255, 255, 255, 0.28); }
+  40% { color: #00d47e; }
+}
+
+/* One cell per line of the resume: a low bar, tall for a line that can be sharper.
+   Clipped rather than resized, so nothing reflows. */
+.coach-cell {
+  height: 26px;
+  clip-path: inset(9px 0 round 3px);
+  background: rgba(255, 255, 255, 0.24);
+  transition: clip-path 0.5s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.5s;
+}
+
+.coach-cell[data-state='strong'] {
+  background: #00d47e;
+}
+
+.coach-cell[data-state='weak'] {
+  background: #fff;
+  clip-path: inset(0 round 3px);
+}
+
+.coach-cell[data-state='reading'] {
+  animation: coach-blip 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@keyframes coach-blip {
+  0%, 30%, 100% { background: rgba(255, 255, 255, 0.24); clip-path: inset(9px 0 round 3px); }
+  10% { background: #00d47e; clip-path: inset(0 round 3px); }
+}
+
+.coach-settle .coach-cell {
+  animation: coach-settle 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes coach-settle {
+  from { background: rgba(255, 255, 255, 0.24); clip-path: inset(9px 0 round 3px); }
+}
+
+/* Delays outlive the global reduced-motion rule, so these stop outright */
+@media (prefers-reduced-motion: reduce) {
+  .ai-writing,
+  .coach-word,
+  .coach-cell,
+  .coach-reading::after {
+    animation: none !important;
+  }
 }
 
 /* Suggestions unfold from the line they belong to */
