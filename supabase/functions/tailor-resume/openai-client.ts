@@ -13,6 +13,9 @@ const MAX_OUTPUT_TOKENS = 16000;
 /** The field of each prompt's reply that holds its list. */
 const LIST = { review: 'items', refine: 'items', fix: 'items', lead: 'leads', job: 'requirements' } as const;
 
+// Low effort missed the second slip in a line and gave up on lines it could improve.
+const EFFORT = { review: 'low', refine: 'medium', fix: 'medium', lead: 'low', job: 'low' } as const;
+
 export async function askAI(prompt: PromptName, data: object, model = MODEL): Promise<{ list: unknown[]; usage?: any }> {
   const completion = await openai.chat.completions.create({
     model,
@@ -22,7 +25,7 @@ export async function askAI(prompt: PromptName, data: object, model = MODEL): Pr
     ],
     response_format: { type: 'json_object' },
     max_completion_tokens: MAX_OUTPUT_TOKENS,
-    reasoning_effort: 'low',
+    reasoning_effort: EFFORT[prompt],
   } as any); // the pinned SDK's types predate the last two fields
 
   const usage: any = completion.usage;
