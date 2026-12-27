@@ -14,7 +14,7 @@ const plain = (markdown: string) =>
 /** Everything the app says sits on black under this label, so it cannot pass for resume text. */
 export function AiLabel({ children, tip }: { children: string; tip: string }) {
   return (
-    <Tip text={tip}>
+    <Tip info text={tip}>
       <button
         type="button"
         aria-label={`${children}. ${tip}`}
@@ -122,6 +122,7 @@ function Suggestion({ text, coach }: { text: string; coach: ResumeCoach }) {
   const key = lineKey(text);
   const note = coach.notes.get(key);
   const lead = coach.leads.get(key);
+  const kept = coach.kept.get(key);
   const [asking, setAsking] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
@@ -142,14 +143,15 @@ function Suggestion({ text, coach }: { text: string; coach: ResumeCoach }) {
   let why = '';
   let aside: ReactNode = null;
   let body: ReactNode = null;
-  if (note?.kind === 'kept') {
+  if (!note && kept) {
     label = 'Changed by AI';
     tip = TIPS.kept;
     aside = (
-      <button type="button" onClick={() => coach.undo(text)} className="btn-on-ink -my-2 ml-auto">
-        <Undo2 className="h-4 w-4" aria-hidden="true" />
-        Undo
-      </button>
+      <Tip text="Undo" align="right" className="-my-2 ml-auto">
+        <button type="button" aria-label="Undo" onClick={() => coach.undo(kept)} className="btn-on-ink w-11 px-0">
+          <Undo2 className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </Tip>
     );
   } else if (note?.kind === 'ask' && asking) {
     label = 'Needs a detail';
@@ -207,7 +209,10 @@ function Suggestion({ text, coach }: { text: string; coach: ResumeCoach }) {
         <button
           type="button"
           data-coach-first
-          onClick={() => toastUndo('Moved to the top', coach.lead(text))}
+          onClick={() => {
+            const moved = coach.lead(text);
+            if (moved) toastUndo('Moved to the top', () => coach.undo(moved));
+          }}
           className="btn-primary gap-2 px-4 text-sm"
         >
           <ArrowUpToLine className="h-4 w-4" aria-hidden="true" />
@@ -252,7 +257,7 @@ export default function CoachLine({ text, children }: { text: string; children: 
 
   if (!coach || !key) return <>{children}</>;
 
-  const has = coach.notes.has(key) || coach.leads.has(key);
+  const has = coach.notes.has(key) || coach.kept.has(key) || coach.leads.has(key);
   const strong = coach.phase === 'ready' && !has && coach.read.has(key) && !coach.fixes.has(key);
   return (
     // ph-no-capture: resume text and answers stay out of analytics
@@ -260,7 +265,7 @@ export default function CoachLine({ text, children }: { text: string; children: 
       <div ref={ref} className={`relative ${coach.phase === 'reading' ? 'coach-reading' : ''} ${strong ? 'coach-strong' : ''}`}>
         {children}
         {strong && (
-          <Tip text="Strong line. AI would leave it as it is." align="right" className="!absolute right-0 top-1/2 -translate-y-1/2">
+          <Tip info text="Strong line. AI would leave it as it is." align="right" className="!absolute right-0 top-1/2 -translate-y-1/2">
             <button
               type="button"
               aria-label="Strong line. AI would leave it as it is."

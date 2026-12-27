@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { ArrowDown, ArrowRight, Check, CircleDashed, ClipboardList, Plus, RotateCcw, SpellCheck, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, Check, CircleDashed, ClipboardList, Plus, Redo2, RotateCcw, SpellCheck, Undo2, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useResumeCoach, type LineFix, type ResumeCoach } from '../../hooks/useResumeCoach';
 import type { Section } from '../../types';
-import { changedWords, listRoles } from '../../utils/resumeReview';
+import { changedWords, describeChange, listRoles, type Change } from '../../utils/resumeReview';
 import { toastUndo } from '../../utils/undoToast';
 import AiMark from '../icons/AiMark';
 import Tip from '../shared/Tip';
@@ -26,8 +26,10 @@ const reasonFor = ({ text, kinds }: LineFix) =>
 
 function Fixes({ coach }: { coach: ResumeCoach }) {
   const fixes = [...coach.fixes];
-  const apply = (keys?: string[]) =>
-    toastUndo(`Fixed ${count(keys?.length ?? fixes.length, 'slip')}`, coach.fix(keys));
+  const apply = (keys?: string[]) => {
+    const fixed = coach.fix(keys);
+    if (fixed) toastUndo(`Fixed ${count(keys?.length ?? fixes.length, 'slip')}`, () => coach.undo(fixed));
+  };
   return (
     <div className="border-t border-white/15 pt-edit-group">
       <div className="flex flex-wrap items-center justify-between gap-edit-field">
@@ -80,7 +82,8 @@ function Gap({ term, question, sections, coach }: { term: string; question: stri
   // Jobs can come and go after the review
   const role = roles.some((r) => r.id === picked) ? picked : (roles[0]?.id ?? '');
   const [line, setLine] = useState<string | null>(null);
-  const [added, setAdded] = useState(false);
+  // From the history, so an undo brings the line back to be added again
+  const added = coach.history.done.some((change) => change.kind === 'add' && change.term === term);
 
   if (added) return <p className="text-sm text-accent">Added to your resume.</p>;
   if (!roles.length) return <p className="text-sm text-white/70">Add a job first, then answer this.</p>;
@@ -117,10 +120,7 @@ function Gap({ term, question, sections, coach }: { term: string; question: stri
         </select>
         <button
           type="button"
-          onClick={() => {
-            coach.add(role, line);
-            setAdded(true);
-          }}
+          onClick={() => coach.add(role, line, term)}
           className="btn-primary gap-2 px-4 text-sm"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
@@ -159,7 +159,7 @@ function JobMatch({ coach, sections }: { coach: ResumeCoach; sections: Section[]
           <li key={term}>
             {status === 'shown' ? (
               <div className="flex min-h-11 flex-wrap items-center gap-x-3 py-1 text-sm">
-                <Tip text={MEANING.shown}>
+                <Tip info text={MEANING.shown}>
                   <button
                     type="button"
                     aria-label={`${term}: ${STATUS.shown}. ${MEANING.shown}`}
@@ -208,6 +208,24 @@ function JobMatch({ coach, sections }: { coach: ResumeCoach; sections: Section[]
   );
 }
 
+/** Undo or redo. With nothing to do it stays focusable and says so. */
+function StepButton({ verb, change, Icon, onClick }: { verb: 'Undo' | 'Redo'; change?: Change; Icon: typeof Undo2; onClick: () => void }) {
+  const label = change ? `${verb}: ${describeChange(change)}` : `Nothing to ${verb.toLowerCase()}`;
+  return (
+    <Tip text={label} align="right" below>
+      <button
+        type="button"
+        aria-label={label}
+        aria-disabled={!change}
+        onClick={onClick}
+        className="btn-on-ink w-11 px-0 aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-transparent"
+      >
+        <Icon className="h-4 w-4" aria-hidden="true" />
+      </button>
+    </Tip>
+  );
+}
+
 interface ReviewBarProps {
   sections: Section[];
   jobOpen: boolean;
@@ -223,6 +241,7 @@ export default function ReviewBar({ sections, jobOpen, onJobOpenChange }: Review
   const reading = coach.phase === 'reading';
   const ready = coach.phase === 'ready';
   const left = coach.open.length;
+  const { done, undone } = coach.history;
   const job = coach.job.trim();
 
   useEffect(() => {
@@ -334,17 +353,27 @@ export default function ReviewBar({ sections, jobOpen, onJobOpenChange }: Review
         </Link>
       </section>
 
-      {ready && left > 0 && (
+      <p role="status" className="sr-only">
+        <span key={coach.saidCount}>{coach.said}</span>
+      </p>
+
+      {ready && (left > 0 || done.length > 0 || undone.length > 0) && (
         <div className="pointer-events-none sticky top-[calc(var(--header-height-mobile)+0.5rem)] z-20 mb-edit-group flex justify-end lg:top-[calc(var(--header-height-desktop)+0.5rem)]">
-          <button
-            type="button"
-            onClick={next}
-            className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-lg bg-ink px-4 text-sm font-semibold text-white shadow-xl ring-1 ring-white/25 transition-transform duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text focus-visible:ring-offset-2"
-          >
-            Next line
-            <span className="tabular-nums text-white/60">{left} left</span>
-            <ArrowDown className="h-4 w-4" aria-hidden="true" />
-          </button>
+          <div className="pointer-events-auto inline-flex items-center rounded-lg bg-ink text-white shadow-xl ring-1 ring-white/25">
+            <StepButton verb="Undo" change={done[done.length - 1]} Icon={Undo2} onClick={() => coach.undo()} />
+            <StepButton verb="Redo" change={undone[undone.length - 1]} Icon={Redo2} onClick={coach.redo} />
+            {left > 0 && (
+              <button
+                type="button"
+                onClick={next}
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-semibold transition-transform duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                Next line
+                <span className="tabular-nums text-white/60">{left} left</span>
+                <ArrowDown className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </div>
       )}
     </>

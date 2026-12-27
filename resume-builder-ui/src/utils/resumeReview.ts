@@ -2,7 +2,7 @@
 import type { ReviewItem } from '../services/tailor';
 import type { ExperienceItem, Section } from '../types';
 import { isExperienceSection } from './sectionTypeChecker';
-import { collectItems } from './tailorResume';
+import { applyEdits, collectItems, type TailorEdit } from './tailorResume';
 
 /** Suggestions are looked up by a line's text, so an edited line sheds its suggestion. */
 export const lineKey = (text: string) => text.replace(/\s+/g, ' ').trim();
@@ -80,6 +80,86 @@ export function moveLine(sections: Section[], line: string, to: number): Section
 
 export function addLine(sections: Section[], role: string, line: string): Section[] {
   return mapDescriptions(sections, (lines, id) => (id === role ? [...lines, line] : lines));
+}
+
+/** Session storage prefix for one resume's review; sign-out clears every key under it. */
+export const REVIEW_KEY = 'efr-review-';
+
+/** One rewritten line, as typed on both sides. `id` is where it stood when it changed. */
+export interface LineSwap {
+  id: string;
+  before: string;
+  after: string;
+}
+
+export type Change =
+  | { kind: 'rewrite' | 'fix'; lines: LineSwap[] }
+  | { kind: 'move'; line: string; from: number }
+  | { kind: 'add'; role: string; line: string; term: string };
+
+export interface History {
+  done: Change[];
+  undone: Change[];
+}
+
+export const describeChange = (change: Change) => {
+  if (change.kind === 'move') return 'moved a line up';
+  if (change.kind === 'add') return 'added a line';
+  const n = change.lines.length;
+  return `${change.kind === 'fix' ? 'fixed' : 'rewrote'} ${n === 1 ? 'a line' : `${n} lines`}`;
+};
+
+/**
+ * Swaps whole lines, one item per entry, so an identical line the person wrote is left alone.
+ * Returns the entries that found their line.
+ */
+export function swapLines(sections: Section[], lines: LineSwap[], back = false): { sections: Section[]; matched: LineSwap[] } {
+  const items = collectItems(sections);
+  const used = new Set<string>();
+  const holds = (text: string, line: LineSwap) => lineKey(text) === lineKey(back ? line.after : line.before);
+  // Lines still in their own place are claimed first, so no other entry can take them
+  const inPlace = lines.map((line) => {
+    const item = items.find(({ id, text }) => id === line.id && holds(text, line));
+    if (item) used.add(item.id);
+    return item;
+  });
+  const edits: TailorEdit[] = [];
+  const matched = lines.filter((line, i) => {
+    const item = inPlace[i] ?? items.find(({ id, text }) => !used.has(id) && holds(text, line));
+    if (!item) return false;
+    used.add(item.id);
+    edits.push({ id: item.id, text: back ? line.before : line.after });
+    return true;
+  });
+  return { sections: applyEdits(sections, edits), matched };
+}
+
+/**
+ * Makes a change, or takes it back. Lines edited since stay as they are, and the
+ * returned change holds only what moved. Null when nothing could.
+ */
+export function applyChange(sections: Section[], change: Change, back = false): { sections: Section[]; change: Change } | null {
+  if (change.kind === 'move') {
+    const at = placeInRole(sections, change.line);
+    // No longer on top means the person has moved it since
+    if (at < 0 || (back && at > 0)) return null;
+    return { sections: moveLine(sections, change.line, back ? change.from : 0), change };
+  }
+  if (change.kind === 'add') {
+    const lines = jobAt(sections, change.role)?.description;
+    if (!Array.isArray(lines)) return null;
+    if (!back) return { sections: addLine(sections, change.role, change.line), change };
+    // The added line went to the end, so an identical one higher up is the person's
+    const at = lines.map((text) => typeof text === 'string' && lineKey(text)).lastIndexOf(lineKey(change.line));
+    if (at < 0) return null;
+    return {
+      sections: mapDescriptions(sections, (all, role) => (role === change.role ? all.filter((_, k) => k !== at) : all)),
+      change,
+    };
+  }
+  const { sections: next, matched } = swapLines(sections, change.lines, back);
+  if (!matched.length) return null;
+  return { sections: next, change: matched.length === change.lines.length ? change : { ...change, lines: matched } };
 }
 
 /** Final full stops follow whatever most of the person's own bullets do. */

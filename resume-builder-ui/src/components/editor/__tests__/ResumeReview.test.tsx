@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ResumeCoachProvider } from '../../../hooks/useResumeCoach';
@@ -16,29 +16,38 @@ vi.mock('../../../services/tailor', async (actual) => ({
 }));
 const undoToast = vi.hoisted(() => vi.fn());
 vi.mock('../../../utils/undoToast', () => ({ toastUndo: undoToast }));
+const toast = vi.hoisted(() => vi.fn());
+vi.mock('react-hot-toast', () => ({ toast }));
 
 const SUMMARY = 'Calm planer.\n\nLikes tidy depots.';
 const START = ['Plan the the routes', 'Responsible for training of staff', 'Improved stock checks', 'Cut delays by 30%'];
 
 const JOB = [{ company: 'Acme', title: 'Planner', dates: 'Present', description: START }];
 
-function Harness({ jobs = JOB }: { jobs?: typeof JOB }) {
+function Harness({ jobs = JOB, resumeId }: { jobs?: typeof JOB; resumeId?: string }) {
   const [sections, setSections] = useState([
     { name: 'Experience', type: 'experience', content: jobs },
     { name: 'Summary', type: 'text', content: SUMMARY },
   ] as unknown as Section[]);
   const [jobOpen, setJobOpen] = useState(false);
   const lines = (sections[0].content as { description: string[] }[])[0]?.description ?? [];
+  const edit = (at: number, value: string) =>
+    setSections(([first, ...rest]) => {
+      const [job] = first.content as typeof JOB;
+      const description = job.description.map((line, i) => (i === at ? value : line));
+      return [{ ...first, content: [{ ...job, description }] } as unknown as Section, ...rest];
+    });
   const addJob = () => setSections(([first, ...rest]) => [{ ...first, content: [{ ...JOB[0], description: [] }] } as unknown as Section, ...rest]);
   return (
     <MemoryRouter>
-    <ResumeCoachProvider sections={sections} setSections={setSections}>
+    <ResumeCoachProvider sections={sections} setSections={setSections} resumeId={resumeId}>
       <ReviewBar sections={sections} jobOpen={jobOpen} onJobOpenChange={setJobOpen} />
       <button onClick={addJob}>Add job</button>
       <pre data-testid="summary">{sections[1].content as string}</pre>
       <ol aria-label="lines">
         {lines.map((line, i) => (
           <li key={i}>
+            <input aria-label={`Type line ${i + 1}`} value={line} onChange={(event) => edit(i, event.target.value)} />
             <CoachLine text={line}>
               <div className="ProseMirror" data-testid="line">{line}</div>
             </CoachLine>
@@ -55,6 +64,7 @@ const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('butto
 
 beforeEach(() => {
   vi.clearAllMocks();
+  sessionStorage.clear();
   // jsdom has no layout
   Element.prototype.scrollIntoView = vi.fn();
   Range.prototype.getBoundingClientRect = () => new DOMRect();
@@ -68,11 +78,46 @@ beforeEach(() => {
   });
 });
 
-async function review() {
-  render(<Harness />);
+async function review(props: Parameters<typeof Harness>[0] = {}) {
+  const view = render(<Harness {...props} />);
   press('Review my resume');
   await screen.findByRole('button', { name: 'Review again' });
+  return view;
 }
+
+const type = (line: number, value: string) =>
+  fireEvent.change(screen.getByLabelText(`Type line ${line}`), { target: { value } });
+/** False when the editor took the shortcut. */
+const keys = (target: Element, key: string, extra: KeyboardEventInit = { ctrlKey: true }) =>
+  fireEvent.keyDown(target, { key, ...extra });
+const announced = () => document.querySelector('p.sr-only[role="status"]')!.textContent;
+
+/** A job post with one missing must-have, and a line written for it and added. */
+async function addGapLine(props: Parameters<typeof Harness>[0] = {}) {
+  vi.mocked(requestJobMatch).mockResolvedValue([
+    { term: 'Rota planning', must: true, status: 'missing', line: null, question: 'Have you planned rotas?' },
+  ]);
+  vi.mocked(requestReview).mockResolvedValue({ items: [], fixes: [], leads: [] });
+  const view = render(<Harness {...props} />);
+  press('Add a job post');
+  fireEvent.change(screen.getByLabelText('Job post you are applying for'), { target: { value: 'Rota planning is essential. '.repeat(3) } });
+  press('Review my resume');
+  await screen.findByText('1 must-have not found on your resume');
+  vi.mocked(requestReview).mockResolvedValue({
+    items: [{ id: '0', verdict: 'rewrite', why: '', question: null, text: 'Planned rotas for 12 staff' }], fixes: [], leads: [],
+  });
+  fireEvent.change(screen.getByLabelText('Have you planned rotas?'), { target: { value: '12 staff' } });
+  fireEvent.click(screen.getByText('Write a line'));
+  fireEvent.click(await screen.findByText('Add line'));
+  return view;
+}
+
+const TWO_SLIPS = () =>
+  vi.mocked(requestReview).mockResolvedValue({
+    items: [], leads: [],
+    fixes: [{ id: '0.0.0', kind: 'typo', text: 'Plan the routes' }, { id: '0.0.3', kind: 'tense', text: 'Cuts delays by 30%' }],
+  });
+const FIXED = ['Plan the routes', START[1], START[2], 'Cuts delays by 30%'];
 
 describe('reviewing a resume in the editor', () => {
   it('changes nothing until asked', async () => {
@@ -215,5 +260,210 @@ describe('reviewing a resume in the editor', () => {
     await screen.findByText('Try again later.');
     expect(screen.getByRole('button', { name: 'Review my resume' })).toBeEnabled();
     expect(texts()).toEqual(START);
+  });
+});
+
+describe('undo and redo of review changes', () => {
+  it('has nothing to undo until something changes', async () => {
+    await review();
+    expect(screen.getByRole('button', { name: 'Nothing to undo' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: 'Nothing to redo' })).toHaveAttribute('aria-disabled', 'true');
+    press('Nothing to undo');
+    expect(texts()).toEqual(START);
+  });
+
+  it('undoes and redoes a rewrite, and offers the suggestion again in between', async () => {
+    await review();
+    press('Use this');
+    press('Undo: rewrote a line');
+    expect(texts()).toEqual(START);
+    expect(announced()).toBe('Undone: rewrote a line');
+    expect(screen.getByRole('button', { name: 'Use this' })).toBeInTheDocument();
+    press('Redo: rewrote a line');
+    expect(texts()[1]).toBe('Trained staff');
+    expect(announced()).toBe('Redone: rewrote a line');
+    expect(screen.queryByRole('button', { name: 'Use this' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Changed by AI/ })).toBeInTheDocument();
+  });
+
+  it('undoes and redoes fixing every slip', async () => {
+    TWO_SLIPS();
+    await review();
+    press('Fix all 2');
+    press('Undo: fixed 2 lines');
+    expect(texts()).toEqual(START);
+    expect(screen.getByRole('button', { name: 'Fix all 2' })).toBeInTheDocument();
+    press('Redo: fixed 2 lines');
+    expect(texts()).toEqual(FIXED);
+    expect(screen.queryByText(/small slip/)).not.toBeInTheDocument();
+  });
+
+  it('undoes and redoes a move', async () => {
+    await review();
+    press('Move to top');
+    expect(screen.queryByRole('button', { name: 'Move to top' })).not.toBeInTheDocument();
+    press('Undo: moved a line up');
+    expect(texts()).toEqual(START);
+    expect(screen.getByRole('button', { name: 'Move to top' })).toBeInTheDocument();
+    press('Redo: moved a line up');
+    expect(texts()[0]).toBe(START[3]);
+  });
+
+  it('undoes and redoes an added line, and the gap follows', async () => {
+    await addGapLine();
+    expect(screen.getByText('Added to your resume.')).toBeInTheDocument();
+    press('Undo: added a line');
+    expect(texts()).toEqual(START);
+    expect(screen.queryByText('Added to your resume.')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add line' })).toBeInTheDocument();
+    press('Redo: added a line');
+    expect(texts()).toEqual([...START, 'Planned rotas for 12 staff']);
+    expect(screen.getByText('Added to your resume.')).toBeInTheDocument();
+  });
+
+  it('keeps a later hand edit while the other lines of the same change go back', async () => {
+    TWO_SLIPS();
+    await review();
+    press('Fix all 2');
+    type(1, 'Planned every route');
+    press('Undo: fixed 2 lines');
+    expect(texts()).toEqual(['Planned every route', ...START.slice(1)]);
+    press('Redo: fixed a line');
+    expect(texts()).toEqual(['Planned every route', ...FIXED.slice(1)]);
+  });
+
+  it('says so and moves on when the changed line was rewritten by hand', async () => {
+    await review();
+    press('Move to top');
+    press('Use this');
+    type(3, 'My own words');
+    press('Undo: rewrote a line');
+    expect(texts()[2]).toBe('My own words');
+    expect(toast).toHaveBeenCalledWith('That line has changed since, so it stays as it is.', expect.anything());
+    // Dropped, so the change under it can still be undone
+    press('Undo: moved a line up');
+    expect(texts()).toEqual([START[0], 'My own words', START[2], START[3]]);
+  });
+
+  it('leaves alone a line the person wrote that matches the AI wording', async () => {
+    vi.mocked(requestReview).mockResolvedValue({
+      items: [{ id: '0.0.1', verdict: 'rewrite', why: 'Hides the action', question: null, text: 'Trained staff' }],
+      fixes: [], leads: [],
+    });
+    await review();
+    press('Use this');
+    type(1, 'Trained staff');
+    press('Undo: rewrote a line');
+    expect(texts()).toEqual(['Trained staff', ...START.slice(1)]);
+  });
+
+  it('undoes an earlier change out of order, from its own line or its toast', async () => {
+    await review();
+    press(/^Fix /);
+    press('Use this');
+    press('Move to top');
+    press('Undo');
+    expect(texts()).toEqual([START[3], 'Plan the routes', START[1], START[2]]);
+    act(() => undoToast.mock.calls[0][1]());
+    expect(texts()).toEqual([START[3], ...START.slice(0, 3)]);
+    // Already undone, so the toast has nothing left to do
+    act(() => undoToast.mock.calls[0][1]());
+    expect(screen.getByRole('button', { name: 'Redo: fixed a line' })).toBeInTheDocument();
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('offers nothing more on a line once it reads as the AI wrote it', async () => {
+    vi.mocked(requestReview).mockResolvedValue({
+      items: [{ id: '0.0.1', verdict: 'rewrite', why: 'Extra full stop', question: null, text: START[1] }],
+      fixes: [], leads: [],
+    });
+    await review();
+    press('Use this');
+    expect(screen.queryByRole('button', { name: 'Use this' })).not.toBeInTheDocument();
+  });
+
+  it('forgets what could be redone once something new changes', async () => {
+    await review();
+    press('Use this');
+    press('Undo: rewrote a line');
+    press('Move to top');
+    expect(screen.getByRole('button', { name: 'Nothing to redo' })).toBeInTheDocument();
+  });
+
+  it('scrolls to an off screen line before putting it back', async () => {
+    await review();
+    press('Use this');
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top: 5000 } as DOMRect);
+    press('Undo: rewrote a line');
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'instant' });
+    vi.restoreAllMocks();
+  });
+
+  it('works from the keyboard outside fields and leaves fields their own undo', async () => {
+    await review();
+    expect(keys(document.body, 'z')).toBe(true);
+    press('Use this');
+
+    expect(keys(screen.getByLabelText('Type line 1'), 'z')).toBe(true);
+    const dialog = document.body.appendChild(document.createElement('div'));
+    dialog.setAttribute('role', 'dialog');
+    expect(keys(document.body, 'z')).toBe(true);
+    dialog.remove();
+    expect(texts()[1]).toBe('Trained staff');
+
+    expect(keys(document.body, 'z')).toBe(false);
+    expect(texts()).toEqual(START);
+    keys(document.body, 'Z', { metaKey: true, shiftKey: true });
+    expect(texts()[1]).toBe('Trained staff');
+    keys(document.body, 'z', { metaKey: true });
+    keys(document.body, 'y');
+    expect(texts()[1]).toBe('Trained staff');
+  });
+
+  it('brings the review and its history back after a refresh', async () => {
+    const view = await review({ resumeId: 'r1' });
+    press('Use this');
+    const after = texts() as string[];
+    view.unmount();
+
+    render(<Harness resumeId="r1" jobs={[{ ...JOB[0], description: after }]} />);
+    expect(screen.getByRole('button', { name: 'Review again' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Move to top' })).toBeInTheDocument();
+    press('Undo: rewrote a line');
+    expect(texts()).toEqual(START);
+    expect(screen.getByRole('button', { name: 'Use this' })).toBeInTheDocument();
+  });
+
+  it('remembers an added line after a refresh', async () => {
+    const view = await addGapLine({ resumeId: 'r1' });
+    const after = texts() as string[];
+    view.unmount();
+
+    render(<Harness resumeId="r1" jobs={[{ ...JOB[0], description: after }]} />);
+    expect(screen.getByText('Added to your resume.')).toBeInTheDocument();
+    press('Undo: added a line');
+    expect(texts()).toEqual(START);
+  });
+
+  it('keeps each resume to itself and stores nothing before a review', async () => {
+    const view = render(<Harness resumeId="r1" />);
+    expect(sessionStorage.length).toBe(0);
+    view.unmount();
+    (await review({ resumeId: 'r1' })).unmount();
+    render(<Harness resumeId="r2" />);
+    expect(screen.getByRole('button', { name: 'Review my resume' })).toBeInTheDocument();
+  });
+
+  it.each([
+    'not json',
+    'null',
+    '{"v":0}',
+    '{"v":1,"notes":[],"leads":[],"fixes":[],"read":[],"job":"","requirements":null,"history":{"done":[{"kind":"fix"}],"undone":[]}}',
+    '{"v":1,"notes":[["x",{"kind":"kept","before":"y"}]],"leads":[],"fixes":[],"read":[],"job":"","requirements":null,"history":{"done":[],"undone":[]}}',
+  ])('starts clean from stored junk: %s', (junk) => {
+    sessionStorage.setItem('efr-review-r1', junk);
+    render(<Harness resumeId="r1" />);
+    expect(screen.getByRole('button', { name: 'Review my resume' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Nothing to undo' })).not.toBeInTheDocument();
   });
 });

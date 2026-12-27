@@ -1,10 +1,10 @@
 import { toast } from 'react-hot-toast';
 
 /**
- * The editor has no history stack and no Ctrl+Z. This 8-second
- * "<thing> removed · Undo" toast is the whole of undo, so it is called from the
- * two places deletes actually happen — `useSectionManagement` (sections and
- * entries) and `ExperienceItem.handleDescRemove` (bullets) — never from the
+ * Deletes have no history stack and no Ctrl+Z (only AI review changes do, see
+ * `useResumeCoach`). This 8-second "<thing> removed · Undo" toast is the whole of
+ * undo for them, so it is called from the two places deletes actually happen —
+ * `useSectionManagement` (sections and entries) and `ExperienceItem.handleDescRemove` (bullets) — never from the
  * individual delete buttons. A new sibling caller that routes through either of
  * those gets undo for free.
  *

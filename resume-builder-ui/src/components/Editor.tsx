@@ -384,7 +384,7 @@ const Editor: React.FC = () => {
 
   // ===== Main Render =====
   return (
-    <ResumeCoachProvider sections={sections} setSections={setSections}>
+    <ResumeCoachProvider key={resumeIdFromUrl} resumeId={resumeIdFromUrl} sections={sections} setSections={setSections}>
     <div className="min-h-screen bg-chalk">
       {/* Editor Content - Main content area */}
       <EditorContent

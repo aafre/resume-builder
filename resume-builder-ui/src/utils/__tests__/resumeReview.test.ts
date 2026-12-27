@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Section } from '../../types';
-import { addLine, changedWords, endLikeOthers, evenStops, lineKey, moveLine, placeInRole, reviewItems } from '../resumeReview';
+import { addLine, applyChange, changedWords, endLikeOthers, evenStops, lineKey, moveLine, placeInRole, reviewItems, swapLines } from '../resumeReview';
 
 const sections = [
   { name: 'Summary', type: 'text', content: 'Calm planner' },
@@ -45,6 +45,39 @@ describe('addLine', () => {
     expect(lines(next, 1)).toEqual(['Picked orders', 'Ran stock counts']);
     expect(lines(next)).toEqual(lines(sections));
   });
+});
+
+describe('swapLines', () => {
+  const doubled = addLine(addLine(sections, '1.0', 'Ran rotas'), '1.1', 'Ran rotas');
+  const swap = { id: '1.1.1', before: 'Did rotas', after: 'Ran rotas' };
+
+  it('takes back the line in its own place, not an identical one elsewhere', () => {
+    const { sections: next, matched } = swapLines(doubled, [swap], true);
+    expect(lines(next, 1)).toEqual(['Picked orders', 'Did rotas']);
+    expect(lines(next)).toContain('Ran rotas');
+    expect(matched).toEqual([swap]);
+  });
+
+  it('finds a line that has moved and skips one that is gone', () => {
+    const gone = { id: '1.0.0', before: 'x', after: 'No such line' };
+    const { sections: next, matched } = swapLines(doubled, [{ ...swap, id: '9.9.9' }, gone], true);
+    expect(lines(next)).toContain('Did rotas');
+    expect(matched).toHaveLength(1);
+  });
+});
+
+it('takes back only the added copy of a line', () => {
+  const change = { kind: 'add', role: '1.0', line: 'Plan routes', term: 'Routes' } as const;
+  const added = applyChange(sections, change)!.sections;
+  expect(lines(applyChange(added, change, true)!.sections)).toEqual(lines(sections));
+});
+
+it('leaves a moved line alone once the person has moved it again', () => {
+  const job = (description: string[]) =>
+    [{ name: 'Experience', type: 'experience', content: [{ company: 'Acme', title: 'Planner', dates: '', description }] }] as unknown as Section[];
+  const change = { kind: 'move' as const, line: 'C', from: 2 };
+  expect(applyChange(job(['C', 'A', 'B']), change, true)?.sections).toEqual(job(['A', 'B', 'C']));
+  expect(applyChange(job(['A', 'C', 'B']), change, true)).toBeNull();
 });
 
 describe('evenStops', () => {
