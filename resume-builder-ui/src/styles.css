@@ -88,6 +88,14 @@
   @apply relative inline-flex min-h-11 items-center justify-center text-gray-700 hover:text-ink transition-all duration-200 font-medium px-3 py-2 rounded-lg hover:bg-black/5;
 }
 
+/* Quiet button on Ink, where .btn-ghost's grey text would vanish. Signal Green
+   carries the focus ring here: it measures 9.98:1 on Ink. */
+.btn-on-ink {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium text-white/80
+         transition-colors duration-150 hover:bg-white/10 hover:text-white
+         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent;
+}
+
 /* Focus ring is Deep Signal, not Signal Green: #00d47e measures 1.87:1 on Chalk
    and cannot carry the 3:1 non-text contrast requirement. #007a48 measures
    5.18:1 on Chalk and 4.70:1 on Chalk Dark, and stays in the same green. */
@@ -186,7 +194,7 @@
 
 /* Room for the tick that marks a strong line */
 .coach-strong .ProseMirror {
-  padding-right: 1.75rem;
+  padding-right: 2.25rem;
 }
 
 /* Suggestions unfold from the line they belong to */
