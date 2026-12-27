@@ -1,6 +1,8 @@
 import type { Session } from '@supabase/supabase-js';
-import { supabase } from './supabase';
 import { toast } from 'react-hot-toast';
+
+// ./supabase is imported on demand: a static import puts the 42KB SDK back into
+// the first load of every page.
 
 /**
  * Custom error class for authentication failures
@@ -114,6 +116,7 @@ class ApiClient {
 
     this.refreshPromise = (async () => {
       try {
+        const { supabase } = await import('./supabase');
         if (!supabase) return false;
         const { data: { session }, error } = await supabase.auth.refreshSession();
         if (error || !session) {
@@ -153,6 +156,7 @@ class ApiClient {
     }
 
     // Fallback to getSession() (slow after hard refresh)
+    const { supabase } = await import('./supabase');
     if (!supabase) {
       throw new Error('Supabase client not initialized');
     }
@@ -181,6 +185,7 @@ class ApiClient {
 
     // Sign out user and clear session
     try {
+      const { supabase } = await import('./supabase');
       await supabase?.auth.signOut();
     } catch (signOutError) {
       console.error('Failed to sign out after auth error:', signOutError);
@@ -221,6 +226,7 @@ class ApiClient {
     if (response.status === 401 || response.status === 403) {
       console.error(`❌ Auth error: ${response.status} ${response.statusText}`);
 
+      const { supabase } = await import('./supabase');
       // If this is already a retry, or if there's no Supabase client, give up
       if (isRetry || !supabase) {
         await this._handleFatalAuthError();
