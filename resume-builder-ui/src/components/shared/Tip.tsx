@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 /**
- * Explains the control inside it on hover, keyboard focus and tap.
+ * Explains the control inside it on hover and keyboard focus.
  * The control carries the same words in its own `aria-label`, so the bubble is
  * hidden from screen readers rather than read out twice.
  */
-export default function Tip({ text, align = 'left', className = '', children }: {
+export default function Tip({ text, info = false, align = 'left', below = false, className = '', children }: {
   text: string;
+  /** The control only explains, so a tap opens the bubble. On a button that acts, a tap closes it. */
+  info?: boolean;
   align?: 'left' | 'right';
+  /** For a control that sits just under the page header, which would cover the bubble. */
+  below?: boolean;
   className?: string;
   children: ReactNode;
 }) {
@@ -33,15 +37,15 @@ export default function Tip({ text, align = 'left', className = '', children }: 
       className={`relative inline-flex ${className}`}
       onPointerEnter={(event) => event.pointerType === 'mouse' && setOpen(true)}
       onPointerLeave={(event) => event.pointerType === 'mouse' && setOpen(false)}
-      onFocus={() => setOpen(true)}
+      onFocus={(event) => event.target.matches(':focus-visible') && setOpen(true)}
       onBlur={() => setOpen(false)}
-      onClick={() => setOpen(true)}
+      onClick={() => setOpen(info)}
     >
       {children}
       {open && (
         <span
           aria-hidden="true"
-          className={`absolute bottom-full z-30 w-max max-w-[15rem] pb-1.5 ${align === 'right' ? 'right-0' : 'left-0'}`}
+          className={`absolute z-30 w-max max-w-[15rem] ${below ? 'top-full pt-1.5' : 'bottom-full pb-1.5'} ${align === 'right' ? 'right-0' : 'left-0'}`}
         >
           <span className="block rounded-lg bg-ink-light px-2.5 py-1.5 text-left text-xs font-medium leading-snug text-white shadow-xl ring-1 ring-white/25">
             {text}
