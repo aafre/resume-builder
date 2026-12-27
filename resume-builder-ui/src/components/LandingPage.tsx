@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import SEOHead from "./SEOHead";
 import { generateSoftwareApplicationSchema, generateWebSiteSchema, generateFAQPageSchema, generateVideoObjectSchema, wrapInGraph } from "../utils/schemaGenerators";
 import CompanyMarquee from "./CompanyMarquee";
+import HeroFan from "./HeroFan";
 import RevealSection from "./shared/RevealSection";
 import { useAuth } from "../contexts/AuthContext";
 import { useResumeCount } from "../hooks/useResumeCount";
@@ -36,17 +37,6 @@ const InfinityComet = ({ className }: { className: string }) => (
   </g>
 );
 
-// Animation-delay for the hero build sequence (consumed by hero-* classes in styles.css).
-// Static values only — the landing route must prerender/hydrate byte-identical.
-const d = (delay: string) => ({ "--d": delay }) as React.CSSProperties;
-
-// The templates the hero deals through, as pre-rendered WebP crops of the real
-// PDF output (public/hero/, generated from docs/templates/*.png). Three, not
-// four: modern-no-icons and modern-with-icons are the same John Doe document
-// and read as duplicates at this size, so only one is in the stack. Order is
-// the resting front-to-back order; .hero-sheet[data-i] keys off the index.
-const HERO_SHEETS = ["alex_rivera", "jane_doe", "modern-with-icons"] as const;
-
 const LandingPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -76,18 +66,6 @@ const LandingPage: React.FC = () => {
 
     // No auto-redirect for authenticated users - let them see landing page
   }, [searchParams, navigate]);
-
-  // Starts the hero build sequence when the card scrolls into view (mobile:
-  // the card sits below the CTAs, so a load-triggered run would finish unseen)
-  const heroVisualRef = useScrollReveal<HTMLDivElement>({ threshold: 0.3 });
-
-  // Pauses the hero's ambient loops (glow, float, bob, title sheen) once the
-  // hero scrolls out of view. They are infinite, and the title sheen repaints
-  // the LCP element via background-clip every 6s — left unpaused they burn
-  // main-thread paint for the whole session on a page users scroll 8000px of.
-  // once:false keeps the observer alive; it toggles 'offscreen', never
-  // un-reveals, so the one-shot build sequence does not replay on scroll-back.
-  const heroFrameRef = useScrollReveal<HTMLElement>({ once: false, rootMargin: '0px' });
 
   // Triggers the stats odometer roll (.odo-band.revealed in styles.css)
   // once:false so .offscreen can pause the ∞ tracer loop (styles.css)
@@ -225,116 +203,50 @@ const LandingPage: React.FC = () => {
         ])}
       />
 
-      {/* ═══════════ HERO — light, asymmetric ═══════════ */}
-      <section ref={heroFrameRef} className="hero-frame relative bg-chalk pt-12 pb-20 md:pt-20 md:pb-28">
-        <div className="max-w-6xl mx-auto w-full grid lg:grid-cols-2 gap-y-10 gap-x-12 lg:gap-x-16 items-center">
-          {/* Eyebrow + headline (mobile: card follows immediately, so both share the first viewport) */}
-          <div>
-            <span className="font-mono text-xs tracking-[0.15em] text-accent-text uppercase mb-6 block">
-              FREE FOREVER. NO SIGN-UP.
-            </span>
-            {/* Two-tier headline, set on the Two-Weight Rule: the kicker is 200
-                and the promise is 800, so the contrast lives inside the H1
-                itself. Both lines use a single continuous clamp — the previous
-                per-breakpoint lg: overrides resolved SMALLER than the base
-                clamp, so the headline shrank by 6px as the viewport crossed
-                1024px and every section H2 outranked it. [text-wrap:balance]
-                keeps the promise line from orphaning a word; the highlighted
-                phrase stays an unbreakable inline-block so the underline never
-                splits across lines. */}
-            <h1 className="font-display tracking-tight text-ink">
-              <span className="block text-[clamp(1.125rem,4.6vw,1.75rem)] font-extralight leading-tight mb-2 lg:mb-3">
-                Free Resume Builder
-              </span>{' '}
-              <span className="block text-[clamp(2.125rem,8.6vw,4.5rem)] font-extrabold leading-[1.08] [text-wrap:balance]">
-                Build Resumes That{' '}
-                <span className="relative inline-block">
-                  <span className="relative z-10">Get You Hired</span>
-                  <span className="hero-underline absolute left-0 bottom-1 lg:bottom-2 w-full h-3 lg:h-4 bg-accent/30 rounded-sm" aria-hidden="true" />
-                </span>
+      {/* ═══════════ HERO: centered, deck of example resumes ═══════════ */}
+      <section className="bg-chalk pt-10 md:pt-12 -mx-4 sm:-mx-6 md:-mx-8 2xl:mx-0 px-4 overflow-clip">
+        <div className="max-w-4xl mx-auto text-center">
+          <span className="font-mono text-xs tracking-[0.15em] text-accent-text uppercase mb-6 block">
+            FREE FOREVER. NO SIGN-UP.
+          </span>
+          {/* The H1 never animates: it is the page's LCP candidate. */}
+          <h1 className="font-display tracking-tight text-ink">
+            <span className="block text-[clamp(1.125rem,4.6vw,1.75rem)] font-extralight leading-tight mb-2 lg:mb-3">
+              Free Resume Builder
+            </span>{' '}
+            <span className="block text-[clamp(2rem,8.2vw,4.5rem)] font-extrabold leading-[1.08] [text-wrap:balance]">
+              Build Resumes That{' '}
+              <span className="relative inline-block">
+                <span className="relative z-10">Get You Hired</span>
+                <span className="hero-underline absolute left-0 bottom-1 lg:bottom-2 w-full h-3 lg:h-4 bg-accent/30 rounded-sm" aria-hidden="true" />
               </span>
-            </h1>
-          </div>
-
-          {/* Subtitle + CTAs. Previously order-last, which pushed the primary
-              CTA to y=833 on a 390x844 viewport — the fold cut the button in
-              half and left the "100% free / no sign-up" reassurance line 125px
-              below it. Visual order now matches DOM and AT order. The mockup
-              still lands inside the first viewport, and its sequence is gated
-              on scroll-into-view anyway, so it plays when it is actually seen. */}
-          <div className="lg:col-start-1 lg:row-start-2">
-            <p className="font-display text-lg md:text-xl font-extralight text-ink/60 max-w-lg leading-relaxed mb-8">
-              Build your resume for free online with ATS-friendly templates. Download as PDF instantly — no sign up, no payment, no watermarks.
-            </p>
-
-            <div className="flex flex-wrap gap-4 mb-8">
-              <button
-                type="button"
-                className="btn-primary group px-7 text-base font-display"
-                onClick={() => navigate(hasResumes ? "/my-resumes" : "/templates")}
-              >
-                {hasResumes ? "My Resumes" : "Build My Free Resume"}
-                <ArrowRightIcon className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform duration-200" />
-              </button>
-              <button
-                type="button"
-                className="btn-secondary group px-7 text-base font-display"
-                onClick={() => navigate("/templates")}
-              >
-                View Templates
-              </button>
-            </div>
-
-            <p className="font-mono text-xs tracking-wide text-ink/60">
-              100% free · No sign-up · No paywall
-            </p>
-          </div>
-
-          {/* The deal — three real rendered templates stacked as paper, the
-              top sheet lifting off and settling at the back on a loop. Replaces
-              the previous skeleton-bar wireframe: the page now shows actual
-              output above the fold. Sheets are pre-rendered WebP crops of the
-              real PDFs; resting positions live in .hero-sheet's base transform,
-              so reduced motion leaves a static fan of three real resumes rather
-              than an empty frame. Desktop: right column spanning both text rows.
-              Mobile: below the CTAs, still within the first viewport; the cycle
-              is gated on scroll-into-view so it never plays unseen. */}
-          <div
-            ref={heroVisualRef}
-            className="hero-seq flex items-center justify-center lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-center"
-            aria-hidden="true"
+            </span>
+          </h1>
+          <p className="font-display text-lg md:text-xl font-extralight text-ink/60 max-w-lg mx-auto leading-relaxed mt-5 mb-7">
+            Build your resume for free online with ATS-friendly templates. Download as PDF instantly — no sign up, no payment, no watermarks.
+          </p>
+          <div className="flex flex-wrap justify-center gap-4 mb-5">
+          <button
+            type="button"
+            className="btn-primary group px-7 text-base font-display"
+            onClick={() => navigate(hasResumes ? "/my-resumes" : "/templates")}
           >
-            {/* Separate wrapper: carries the scroll-driven exit only, so it
-                never fights hero-card-in's entrance transform. */}
-            <div className="hero-stack-exit">
-              <div className="hero-card-in" style={d('0.15s')}>
-                <div className="hero-stack">
-                  {HERO_SHEETS.map((sheet, i) => (
-                    <img
-                      key={sheet}
-                      data-i={i}
-                      className="hero-sheet"
-                      src={`/hero/${sheet}.webp`}
-                      alt=""
-                      width={640}
-                      height={828}
-                      decoding="async"
-                      loading={i === 0 ? "eager" : "lazy"}
-                      // React 18 types accept `fetchPriority`, but the 18.3
-                      // runtime does not map it to an attribute — it warns and
-                      // drops the prop, so the priority hint never reaches the
-                      // fetch. The lowercase spelling passes straight through.
-                      // The back sheets go out at low priority so they cannot
-                      // compete with the face-up one, which is the LCP
-                      // candidate on the page carrying 97% of site clicks.
-                      {...({ fetchpriority: i === 0 ? "high" : "low" } as unknown as React.ImgHTMLAttributes<HTMLImageElement>)}
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
+            {hasResumes ? "My Resumes" : "Build My Free Resume"}
+            <ArrowRightIcon className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform duration-200" />
+          </button>
+          <button
+            type="button"
+            className="btn-secondary group px-7 text-base font-display"
+            onClick={() => navigate("/templates")}
+          >
+            View Templates
+          </button>
           </div>
+          <p className="font-mono text-xs tracking-wide text-ink/60">
+            100% free · No sign-up · No paywall
+          </p>
         </div>
+        <HeroFan />
       </section>
 
       <div className="block md:hidden container mx-auto max-w-4xl px-4">

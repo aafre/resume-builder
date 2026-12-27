@@ -38,6 +38,7 @@
     "@tiptap/react": "^3.10.7",
     "@tiptap/starter-kit": "^3.10.7",
     "axios": "^1.7.9",
+    "gsap": "^3.15.1",
     "js-yaml": "^4.1.0",
     "lucide-react": "^0.562.0",
     "pdfjs-dist": "^3.11.174",

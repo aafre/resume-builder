@@ -16,7 +16,7 @@ import type { TailorErrorCode } from '../services/tailor';
 const POSTHOG_KEY = import.meta.env.VITE_POSTHOG_KEY as string | undefined;
 const POSTHOG_HOST = (import.meta.env.VITE_POSTHOG_HOST as string) || 'https://us.i.posthog.com';
 /** Must match the userAgent set in scripts/prerender.ts. */
-const PRERENDER_UA = 'EasyFreeResume-Prerender';
+export const PRERENDER_UA = 'EasyFreeResume-Prerender';
 
 // ─── State ───────────────────────────────────────────────────────────
 let posthog: PostHog | null = null;

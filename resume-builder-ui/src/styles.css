@@ -669,27 +669,6 @@ details .faq-content > div {
   animation-delay: var(--d, 0s);
 }
 
-/* Secondary motion: as the hero leaves, the deck is set down — a small tilt
-   and drop driven by scroll position rather than by a timer, so it costs
-   nothing while the page is still and needs no pausing. On its own wrapper so
-   it never fights hero-card-in's transform. Firefox has no scroll-driven
-   animations yet and simply gets the untransformed stack, which is the
-   correct fallback rather than a degraded one. */
-@keyframes hero-stack-exit {
-  from { transform: none; }
-  to   { transform: translateY(-22px) rotate(-2.5deg) scale(0.97); }
-}
-.hero-stack-exit {
-  flex: none;
-}
-@supports (animation-timeline: view()) {
-  .hero-stack-exit {
-    animation: hero-stack-exit linear both;
-    animation-timeline: view();
-    animation-range: exit;
-  }
-}
-
 /* Gate: entrance and deal wait for scroll-into-view (useScrollReveal adds
    .revealed). Matters on mobile, where the stack sits below the CTAs and a
    load-triggered run would finish unseen. */
@@ -836,7 +815,6 @@ details .faq-content > div {
   .hero-underline,
   .hero-card-in,
   .hero-sheet,
-  .hero-stack-exit,
   .demo-typing {
     animation: none !important;
   }
