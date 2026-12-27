@@ -18,9 +18,13 @@ export interface TailorItem {
   term?: string;
 }
 
+type Spelling = 'UK' | 'US';
+
 export type TailorRequest = { items: TailorItem[]; turnstile_token: string | null } & (
   /** `samples` are strong lines by the same person, to match their voice. */
-  | { task: 'review'; job?: string; samples?: string[] }
+  | { task: 'review'; job?: string; samples?: string[]; spelling?: Spelling }
+  /** Always tries each line, where a review may call it strong. */
+  | { task: 'refine'; samples?: string[]; spelling?: Spelling }
   | { task: 'job'; job: string }
 );
 
@@ -80,8 +84,8 @@ export function parseRequest(body: string): TailorRequest | null {
     return null;
   }
 
-  const { task, job, items, samples, turnstile_token = null } = data ?? {};
-  if (task !== 'review' && task !== 'job') return null;
+  const { task, job, items, samples, spelling, turnstile_token = null } = data ?? {};
+  if (task !== 'review' && task !== 'refine' && task !== 'job') return null;
   if (turnstile_token !== null && typeof turnstile_token !== 'string') return null;
   if (!Array.isArray(items) || items.length < 1 || items.length > 80) return null;
 
@@ -90,13 +94,13 @@ export function parseRequest(body: string): TailorRequest | null {
     const { id, text, context, current, role, answer, term } = item ?? {};
     if (!isText(id, 100) || !id || !isText(text, 600) || !isOptional(context, 120)) return null;
     const next: TailorItem = { id, text: text.trim() ? text : '', context };
-    if (task === 'review') {
+    if (task !== 'job') {
       if (!isOptional(answer, 300) || !isOptional(term, 60) || !isOptional(role, 120)) return null;
       if (current !== undefined && typeof current !== 'boolean') return null;
       if (current !== undefined) next.current = current;
       if (role?.trim()) next.role = role;
-      if (answer?.trim()) next.answer = answer;
-      if (term?.trim()) next.term = term;
+      if (task === 'review' && answer?.trim()) next.answer = answer;
+      if (task === 'review' && term?.trim()) next.term = term;
     }
     if (!next.text && !next.answer) return null;
     clean.push(next);
@@ -108,11 +112,15 @@ export function parseRequest(body: string): TailorRequest | null {
   const readable = posting.length >= 50 && posting.length <= 8000;
   if (task === 'job') return readable ? { task, job: posting, items: clean, turnstile_token } : null;
 
-  if (job !== undefined && !readable) return null;
+  if (spelling !== undefined && spelling !== 'UK' && spelling !== 'US') return null;
   if (samples !== undefined && !(Array.isArray(samples) && samples.length <= 3 && samples.every((s) => isText(s, 600)))) {
     return null;
   }
-  return { task, items: clean, ...(posting && { job: posting }), ...(samples && { samples }), turnstile_token };
+  const voice = { ...(samples && { samples }), ...(spelling && { spelling }) };
+  if (task === 'refine') return { task, items: clean, ...voice, turnstile_token };
+
+  if (job !== undefined && !readable) return null;
+  return { task, items: clean, ...(posting && { job: posting }), ...voice, turnstile_token };
 }
 
 // "Node.js", ".NET", "C++", "C#" stay whole; "/", "-" and "&" split.
@@ -201,10 +209,11 @@ function usable(next: string, item: TailorItem): boolean {
 const trimmed = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() ? value.trim() : null;
 
-/** The model's review, keeping only what can be shown. A line left out counts as strong. */
-export function cleanReview(raw: unknown[], items: TailorItem[]): Suggestion[] {
+/** The model's review, keeping only what can be shown, with at most `maxAsks` questions. */
+export function cleanReview(raw: unknown[], items: TailorItem[], maxAsks = Infinity): Suggestion[] {
   const unseen = new Map(items.map((i) => [i.id, i]));
   const kept: Suggestion[] = [];
+  let asks = 0;
 
   for (const entry of raw) {
     const { id, verdict, why, question, text } = (entry ?? {}) as Record<string, unknown>;
@@ -222,7 +231,9 @@ export function cleanReview(raw: unknown[], items: TailorItem[]): Suggestion[] {
       const ask = trimmed(question);
       // A figure the line does not have would put words in the person's mouth.
       const own = numbers(item.text);
-      if (ask && numbers(ask).every((n) => own.includes(n))) kept.push({ ...base, verdict, question: ask, text: rewrite });
+      if (!ask || !numbers(ask).every((n) => own.includes(n))) continue;
+      if (++asks <= maxAsks) kept.push({ ...base, verdict, question: ask, text: rewrite });
+      else if (rewrite) kept.push({ ...base, verdict: 'rewrite', question: null, text: rewrite });
     }
   }
   return kept;
@@ -377,7 +388,13 @@ function leadRoles(items: TailorItem[]) {
   return [...roles.values()].filter((r) => r.lines.length > 1);
 }
 
-export type PromptName = 'review' | 'fix' | 'lead' | 'job';
+/** More questions than this reads as homework. */
+const MAX_ASKS = 5;
+
+// ponytail: English headings only. In another language the prompt has to notice.
+const isHobby = ({ role, context }: TailorItem) => !role && /\b(?:hobb(?:y|ies)|interests|pastimes?)\b/i.test(context ?? '');
+
+export type PromptName = 'review' | 'refine' | 'fix' | 'lead' | 'job';
 
 /** Sends one prompt and resolves with the list in the reply. */
 export type Ask = (prompt: PromptName, data: object) => Promise<unknown[]>;
@@ -390,6 +407,12 @@ export async function runTask(request: TailorRequest, ask: Ask) {
     return { requirements: cleanRequirements(list, request) };
   }
 
+  const { samples, spelling } = request;
+  if (request.task === 'refine') {
+    const list = await ask('refine', { items: items.map(({ id, text, context }) => ({ id, text, context })), samples, spelling });
+    return { items: cleanReview(list, items) };
+  }
+
   // Fixes and leads are extras: losing one must not lose the review.
   const extra = (prompt: PromptName, data: object) =>
     ask(prompt, data).catch((error) => {
@@ -400,17 +423,22 @@ export async function runTask(request: TailorRequest, ask: Ask) {
   // With an answer this is a follow-up on a line, not a review of the whole resume.
   const whole = !items.some((i) => i.answer);
   const roles = whole ? leadRoles(items) : [];
+  // Hobbies get typo fixes and nothing else
+  const judged = whole ? items.filter((i) => !isHobby(i)) : items;
 
   const [reviewed, fixed, led] = await Promise.all([
-    ask('review', {
-      items: items.map(({ id, text, context, answer, term }) => ({ id, text, context, answer, term })),
-      samples: request.samples,
-    }),
+    judged.length
+      ? ask('review', {
+          items: judged.map(({ id, text, context, answer, term }) => ({ id, text, context, answer, term })),
+          samples,
+          spelling,
+        })
+      : [],
     whole
-      ? extra('fix', { items: items.map(({ id, text, context, current }) => ({ id, text, context, current })) })
+      ? extra('fix', { items: items.map(({ id, text, context, current }) => ({ id, text, context, current })), spelling })
       : [],
     roles.length ? extra('lead', { roles, job: request.job }) : [],
   ]);
-  const suggestions = cleanReview(reviewed, items);
+  const suggestions = cleanReview(reviewed, judged, MAX_ASKS);
   return { items: suggestions, fixes: cleanFixes(fixed, items, suggestions), leads: cleanLeads(led, items) };
 }

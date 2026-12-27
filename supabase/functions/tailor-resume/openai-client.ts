@@ -11,7 +11,7 @@ export const MODEL = 'gpt-6-luna';
 const MAX_OUTPUT_TOKENS = 16000;
 
 /** The field of each prompt's reply that holds its list. */
-const LIST = { review: 'items', fix: 'items', lead: 'leads', job: 'requirements' } as const;
+const LIST = { review: 'items', refine: 'items', fix: 'items', lead: 'leads', job: 'requirements' } as const;
 
 export async function askAI(prompt: PromptName, data: object, model = MODEL): Promise<{ list: unknown[]; usage?: any }> {
   const completion = await openai.chat.completions.create({

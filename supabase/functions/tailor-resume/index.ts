@@ -1,6 +1,6 @@
 /**
  * Resume review (task "review"): rewrites or asks about weak lines, corrects slips and picks
- * each job's first line. Job match (task "job"): checks a job description against the resume.
+ * each job's first line. Refine (task "refine"): tries to rewrite every line sent. Job match (task "job"): checks a job description against the resume.
  *
  * auth > size and shape > Turnstile > reserve_ai_call > OpenAI > checks on the reply
  *

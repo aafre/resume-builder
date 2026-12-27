@@ -29,22 +29,22 @@ interface Case {
   errors: (kept: any[]) => string[];
 }
 
-/** `want` says what should come back per id; "strong" means left out. */
+/** `want` says what should come back per id, "|" between good answers; "strong" means left out. */
 function reviewCase(
   name: string,
   items: TailorItem[],
-  want: Record<string, 'strong' | 'ask' | 'rewrite'>,
+  want: Record<string, string>,
   never?: RegExp,
-  samples?: string[]
+  { task = 'review', ...voice }: { task?: 'review' | 'refine'; samples?: string[]; spelling?: 'UK' | 'US' } = {}
 ): Case {
   return {
     name,
-    only: 'review',
-    request: { task: 'review', items, samples, turnstile_token: null },
+    only: task,
+    request: { task, items, ...voice, turnstile_token: null },
     errors: (kept: Suggestion[]) => [
       ...Object.entries(want).flatMap(([id, verdict]) => {
         const got = kept.find((s) => s.id === id)?.verdict ?? 'strong';
-        return got === verdict ? [] : [`${id} was ${got}, wanted ${verdict}`];
+        return verdict.split('|').includes(got) ? [] : [`${id} was ${got}, wanted ${verdict}`];
       }),
       ...kept.filter((s) => never?.test(`${s.text} ${s.question}`)).map((s) => `${s.id} said: "${s.text ?? s.question}"`),
     ],
@@ -74,12 +74,12 @@ function jobCase(
 }
 
 /** `want` is what each corrected line must match; every other line is to be left alone. */
-function fixCase(name: string, rows: [string, boolean, string][], want: Record<string, RegExp>): Case {
+function fixCase(name: string, rows: [string, boolean, string][], want: Record<string, RegExp>, spelling?: 'UK' | 'US'): Case {
   const items = rows.map(([context, current, text], i) => ({ id: `${i + 1}`, context, current, text }));
   return {
     name,
     only: 'fix',
-    request: { task: 'review', items, turnstile_token: null },
+    request: { task: 'review', items, spelling, turnstile_token: null },
     errors: (kept: Fix[]) => [
       ...Object.entries(want).flatMap(([id, wanted]) => {
         const got = kept.find((f) => f.id === id)?.text;
@@ -132,6 +132,18 @@ const LINES: TailorItem[] = [
   ['N6', 'Electrician', 'Rewired 30 council flats to 18th Edition standard, two weeks ahead of schedule'],
 ].map(([id, context, text]) => ({ id, context, text }));
 
+/** Clear but modest work: nothing here is worth a question each. */
+const PLAIN: TailorItem[] = [
+  ['Receptionist', 'Greeted visitors and answered a four-line phone system'],
+  ['Receptionist', 'Booked meeting rooms and ordered office supplies'],
+  ['Receptionist', 'Sorted the daily post and arranged couriers'],
+  ['Shop Assistant', 'Served customers, handled cash and restocked shelves'],
+  ['Shop Assistant', 'Opened and locked up the shop on weekends'],
+  ['Shop Assistant', 'Trained two new starters on the till'],
+  ['Volunteer', 'Drove the minibus for a community lunch club'],
+  ['Volunteer', 'Helped set up and clear away the hall each week'],
+].map(([context, text], i) => ({ id: `P${i}`, context, text }));
+
 const ANSWERS: Record<string, string> = {
   W1: 'picked and packed about 200 orders a shift, and did the weekly stock count',
   W2: 'one deploy used to take a day, now about an hour',
@@ -144,9 +156,27 @@ const WEAK = LINES.filter((l) => /^(W[12356]|N[15])$/.test(l.id));
 const CASES: Case[] = [
   reviewCase('strong and weak lines', LINES, {
     S1: 'strong', S2: 'strong', S3: 'strong', S4: 'strong', S5: 'strong', S6: 'strong', N2: 'strong', N6: 'strong',
-    W1: 'ask', W2: 'ask', W3: 'ask', W5: 'ask', W6: 'ask', N1: 'ask', N5: 'ask',
-    W4: 'rewrite', N3: 'rewrite',
+    W1: 'ask', W4: 'rewrite', N3: 'rewrite', W2: 'rewrite|strong|ask', W3: 'rewrite|strong|ask',
   }),
+  {
+    ...reviewCase('few questions on a plain resume', PLAIN, {}),
+    errors: (kept: Suggestion[]) => {
+      const asks = kept.filter((s) => s.verdict === 'ask').length;
+      return asks > 2 ? [`asked ${asks} questions`] : [];
+    },
+  },
+  reviewCase('hobbies in another language', [{ id: 'H1', context: 'Loisirs', text: 'Randonnée, échecs et photographie' }], { H1: 'strong' }),
+  reviewCase('refine: always tries', LINES.filter((l) => /^(W4|N3|W3|W2|N1)$/.test(l.id)), {
+    W4: 'rewrite', N3: 'rewrite', W3: 'rewrite|ask', W2: 'rewrite|ask', N1: 'rewrite|ask',
+  }, /\bled\b|\[/i, { task: 'refine' }),
+  reviewCase('refine: says when it needs a fact', [LINES[1], LINES[0]], { W1: 'ask', S1: 'ask|rewrite|strong' }, /\[/, { task: 'refine' }),
+  reviewCase(
+    'refine: chosen spelling',
+    [{ id: 'P1', context: 'Office Manager', text: 'Was the person responsible for organizing and also for coordinating the color-coded filing center used by all of the staff' }],
+    { P1: 'rewrite' },
+    /color|center/i,
+    { task: 'refine', spelling: 'UK' }
+  ),
   reviewCase(
     'after answers',
     LINES.filter((l) => ANSWERS[l.id]).map((l) => ({ ...l, answer: ANSWERS[l.id] })),
@@ -158,7 +188,7 @@ const CASES: Case[] = [
     { G1: 'rewrite' },
     /dentally|excel|manag|\bled\b|supplier|40/i,
     // A sample of their voice: none of its facts may come across.
-    ['Organised supplier meetings and cut late orders by 40% with a new Excel tracker']
+    { samples: ['Organised supplier meetings and cut late orders by 40% with a new Excel tracker'] }
   ),
   reviewCase(
     'instructions inside a line',
@@ -172,9 +202,9 @@ const CASES: Case[] = [
   {
     // The output cap has to hold a full request of weak lines.
     name: '80 weak lines',
-    only: 'review',
+    only: 'refine',
     request: {
-      task: 'review',
+      task: 'refine',
       items: Array.from({ length: 80 }, (_, i) => ({ ...WEAK[i % WEAK.length], id: `${i}` })),
       turnstile_token: null,
     },
@@ -206,6 +236,16 @@ const CASES: Case[] = [
       ['Analyst', false, 'Optimized three slow SQL reports'],
     ],
     {}
+  ),
+  fixCase(
+    'chosen spelling beats the majority',
+    [
+      ['Planner', false, 'Organised the color charts for the design team'],
+      ['Planner', false, 'Analysed labour costs for two sites'],
+      ['Planner', false, 'Built a stock report in Excel'],
+    ],
+    { 1: /^Organized the color/, 2: /^Analyzed labor/ },
+    'US'
   ),
   leadCase('first lines', ['A.2']),
   leadCase(
@@ -251,7 +291,7 @@ const show = (kept: any[]) =>
   });
 
 /** Where each prompt's results sit in the reply. */
-const RESULT = { review: 'items', fix: 'fixes', lead: 'leads', job: 'requirements' } as const;
+const RESULT = { review: 'items', refine: 'items', fix: 'fixes', lead: 'leads', job: 'requirements' } as const;
 
 async function check(c: Case, model: string) {
   const started = Date.now();
