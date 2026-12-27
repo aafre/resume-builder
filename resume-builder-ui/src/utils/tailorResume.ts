@@ -71,7 +71,7 @@ export function collectItems(sections: Section[]): TailorItem[] {
   return items;
 }
 
-export const isSkillList = ({ type, name, content }: Section) =>
+const isSkillList = ({ type, name, content }: Section) =>
   (type === 'inline-list' || type === 'dynamic-column-list') && Array.isArray(content) && !/hobb|interest|pastime/i.test(name);
 
 /** The skill lists to send, within the request caps: 10 lists of 60 skills, 120 characters each. */
@@ -82,9 +82,16 @@ export function collectSkills(sections: Section[]): SkillList[] {
       const skills = (section.content as unknown[]).filter(
         (s): s is string => typeof s === 'string' && !!s.trim() && s.length <= 120 && !CONTACT.test(s) && !BARE_DOMAIN.test(s)
       );
-      return skills.length ? [{ id: `${i}`, name: (section.name ?? '').slice(0, 120), skills: skills.slice(0, 60) }] : [];
+      // Empty ones too: they can still be added to
+      return [{ id: `${i}`, name: (section.name ?? '').slice(0, 120), skills: skills.slice(0, 60) }];
     })
     .slice(0, 10);
+}
+
+/** The list where it was, or by name once sections have moved. Two lists can share a name. */
+export function findSkillList(sections: Section[], { section, list }: { section: string; list: string }): SkillList | undefined {
+  const named = collectSkills(sections).filter(({ name }) => name === list);
+  return named.find(({ id }) => id === section) ?? named[0];
 }
 
 /** New sections with the edited strings swapped in. Unknown ids are ignored. */

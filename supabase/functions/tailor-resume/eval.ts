@@ -282,6 +282,9 @@ const CASES: Case[] = [
     { id: 's', name: 'Skills', skills: ['Microsoft Excel', 'SQL', 'MS Excel', 'PostgreSQL', 'Rota planning'] },
     { id: 'l', name: 'Languages', skills: ['English', 'Polish'] },
   ], { add: /tableau|power bi/i, addOnly: /tableau|power bi|dbt|kafka/i, remove: /^(MS|Microsoft) Excel$/ }),
+  skillsCase('skills: fills an empty list', [{ id: 's', name: 'Skills', skills: [] }], {
+    add: /tableau|kafka/i, addOnly: /tableau|power bi|dbt|kafka/i, remove: null,
+  }),
   skillsCase('skills: a tidy list stays', [
     { id: 's', name: 'Technical skills', skills: ['Tableau', 'Power BI', 'dbt', 'Kafka', 'SQL', 'Forklift licence'] },
   ], { addOnly: /^$/, remove: null }),

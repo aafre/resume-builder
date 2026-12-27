@@ -2,7 +2,7 @@
 import type { ReviewItem } from '../services/tailor';
 import type { ExperienceItem, Section } from '../types';
 import { isExperienceSection } from './sectionTypeChecker';
-import { applyEdits, collectItems, isSkillList, type TailorEdit } from './tailorResume';
+import { applyEdits, collectItems, findSkillList, type TailorEdit } from './tailorResume';
 
 /** Suggestions are looked up by a line's text, so an edited line sheds its suggestion. */
 export const lineKey = (text: string) => text.replace(/\s+/g, ' ').trim();
@@ -98,8 +98,8 @@ export type Change =
   | { kind: 'rewrite' | 'fix'; lines: LineSwap[] }
   | { kind: 'move'; line: string; from: number }
   | { kind: 'add'; role: string; line: string; term: string; twins?: number }
-  /** `list` is the section's name. `at` is where a removed skill stood. */
-  | { kind: 'skill'; action: 'add' | 'remove'; list: string; name: string; at?: number };
+  /** `section` is where the list was and `list` its name. `at` is where a removed skill stood. */
+  | { kind: 'skill'; action: 'add' | 'remove'; section: string; list: string; name: string; at?: number };
 
 export interface History {
   done: Change[];
@@ -142,8 +142,9 @@ export function swapLines(sections: Section[], lines: LineSwap[], back = false):
 
 /** Adds or removes one skill, or takes that back. Null when the list no longer allows it. */
 function applySkill(sections: Section[], change: Extract<Change, { kind: 'skill' }>, back: boolean) {
-  const i = sections.findIndex((section) => isSkillList(section) && section.name === change.list);
-  if (i < 0) return null;
+  const list = findSkillList(sections, change);
+  if (!list) return null;
+  const i = Number(list.id);
   const skills = sections[i].content as unknown[];
   // The last one, so of two identical skills the first keeps its place
   const at = skills.lastIndexOf(change.name);

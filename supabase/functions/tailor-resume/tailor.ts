@@ -499,7 +499,7 @@ export async function runTask(request: TailorRequest, ask: Ask) {
   // Hobbies get typo fixes and nothing else
   const judged = whole ? items.filter((i) => !isHobby(i)) : items;
 
-  const lists = whole && request.skills?.some((l) => l.skills.length) ? request.skills : null;
+  const lists = whole && request.skills?.length ? request.skills : null;
 
   const [reviewed, fixed, led, skilled] = await Promise.all([
     judged.length

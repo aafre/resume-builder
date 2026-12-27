@@ -89,7 +89,7 @@ function Skills({ coach }: { coach: ResumeCoach }) {
             if (made) toastUndo(adds ? 'Skill added' : 'Skill removed', () => coach.undo(made));
           };
           return (
-            <li key={`${tip.action} ${tip.list} ${tip.name}`} className="flex items-center gap-1 py-1">
+            <li key={`${tip.action} ${tip.section} ${tip.name}`} className="flex items-center gap-1 py-1">
               <div className="min-w-0 flex-1 break-words py-1 text-sm">
                 <p>
                   {adds ? 'Add ' : 'Remove '}

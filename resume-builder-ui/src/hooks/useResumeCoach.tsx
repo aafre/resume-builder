@@ -11,7 +11,7 @@ import {
   applyChange, describeChange, endLikeOthers, evenStops, lineKey, placeInRole, REVIEW_KEY, reviewItems,
   type Change, type History, type LineSwap,
 } from '../utils/resumeReview';
-import { collectItems, collectSkills } from '../utils/tailorResume';
+import { collectItems, collectSkills, findSkillList } from '../utils/tailorResume';
 import { readWords } from '../utils/wordMorph';
 
 export type Note =
@@ -22,8 +22,8 @@ export type Note =
 /** A corrected line. `kinds` say why; 'stop' is a final full stop evened out here. */
 export type LineFix = { text: string; kinds: (Fix['kind'] | 'stop')[] };
 
-/** A skill to add or remove. `list` is the section's name and `proof` the line that shows it. */
-export type SkillTip = Pick<SkillChange, 'action' | 'list' | 'name' | 'same' | 'why'> & { proof: string | null };
+/** A skill to add or remove. `section` is where the list was, `list` its name and `proof` the line that shows it. */
+export type SkillTip = Pick<SkillChange, 'action' | 'list' | 'name' | 'same' | 'why'> & { section: string; proof: string | null };
 
 type Phase = 'idle' | 'reading' | 'ready';
 type Snapshot = { words: ReturnType<typeof readWords>; delay: number };
@@ -55,7 +55,7 @@ const isPairs = (v: unknown, ok: (value: any) => unknown) =>
 const isChange = (c: any) => {
   if (c?.kind === 'move') return isText(c.line) && Number.isInteger(c.from);
   if (c?.kind === 'add') return [c.role, c.line, c.term].every(isText);
-  if (c?.kind === 'skill') return ['add', 'remove'].includes(c.action) && [c.list, c.name].every(isText);
+  if (c?.kind === 'skill') return ['add', 'remove'].includes(c.action) && [c.section, c.list, c.name].every(isText);
   return (
     (c?.kind === 'rewrite' || c?.kind === 'fix') &&
     isList(c.lines, (l) => [l?.id, l?.before, l?.after].every(isText))
@@ -71,7 +71,7 @@ const isSaved = (s: any): s is Saved =>
   ) &&
   isPairs(s.leads, isText) &&
   isPairs(s.fixes, (f) => isText(f?.text) && isList(f.kinds, isText)) &&
-  isList(s.skills, (k) => ['add', 'remove'].includes(k?.action) && [k.list, k.name, k.why].every(isText) && mayBeText(k.same) && mayBeText(k.proof)) &&
+  isList(s.skills, (k) => ['add', 'remove'].includes(k?.action) && [k.section, k.list, k.name, k.why].every(isText) && mayBeText(k.same) && mayBeText(k.proof)) &&
   isList(s.read, isText) &&
   isText(s.job) &&
   (s.requirements === null ||
@@ -338,7 +338,7 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
       setLeads(new Map(result.leads.map((lead) => [lineKey(text.get(lead.line)!), lead.why])));
       setSkills(
         result.skills.map(({ action, list, name, line, same, why }) => ({
-          action, list: lists.find(({ id }) => id === list)!.name, name, same, why, proof: (line && text.get(line)) || null,
+          action, section: list, list: lists.find(({ id }) => id === list)!.name, name, same, why, proof: (line && text.get(line)) || null,
         }))
       );
       setRead(new Set(items.map((item) => lineKey(item.text))));
@@ -466,18 +466,18 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
 
   /** Skill suggestions that still make sense for the lists as they are now. */
   const skills = useMemo(() => {
-    const lists = collectSkills(sections);
-    const all = lists.flatMap((list) => list.skills);
-    return allSkills.filter(({ action, list, name, same }) => {
-      const mine = lists.find((l) => l.name === list)?.skills;
+    const all = collectSkills(sections).flatMap((list) => list.skills);
+    return allSkills.filter((tip) => {
+      const { action, name, same } = tip;
+      const mine = findSkillList(sections, tip)?.skills;
       if (!mine) return false;
       if (action === 'add') return !all.some((skill) => skill.toLowerCase() === name.toLowerCase());
       return mine.includes(name) && (!same || all.filter((skill) => skill === same).length > (same === name ? 1 : 0));
     });
   }, [allSkills, sections]);
 
-  const changeSkill = ({ action, list, name }: SkillTip) => {
-    const made = commit({ kind: 'skill', action, list, name });
+  const changeSkill = ({ action, section, list, name }: SkillTip) => {
+    const made = commit({ kind: 'skill', action, section, list, name });
     if (made) trackTailorApplied({ kind: 'skill', count: 1 });
     return made;
   };

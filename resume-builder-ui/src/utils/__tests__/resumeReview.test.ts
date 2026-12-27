@@ -140,3 +140,25 @@ describe('changedWords', () => {
 it('lineKey ignores spacing only', () => {
   expect(lineKey(' Plan  routes\n')).toBe('Plan routes');
 });
+
+describe('skill changes', () => {
+  const lists = (...skills: string[][]) =>
+    skills.map((content) => ({ name: 'Skills', type: 'inline-list', content })) as unknown as Section[];
+  const contents = (sections?: Section[]) => sections?.map(({ content }) => content);
+
+  it('changes the list it was meant for when two share a name, and takes it back', () => {
+    const start = lists(['SQL'], ['Excel', 'MS Excel']);
+    const added = applyChange(start, { kind: 'skill', action: 'add', section: '1', list: 'Skills', name: 'Kafka' })!;
+    expect(contents(added.sections)).toEqual([['SQL'], ['Excel', 'MS Excel', 'Kafka']]);
+    const removed = applyChange(added.sections, { kind: 'skill', action: 'remove', section: '1', list: 'Skills', name: 'MS Excel' })!;
+    expect(contents(removed.sections)).toEqual([['SQL'], ['Excel', 'Kafka']]);
+    expect(contents(applyChange(removed.sections, removed.change, true)?.sections)).toEqual(contents(added.sections));
+  });
+
+  it('adds to an empty list, and stays out once the person typed the skill', () => {
+    const add = { kind: 'skill', action: 'add', section: '0', list: 'Skills', name: 'Kafka' } as const;
+    expect(contents(applyChange(lists([]), add)?.sections)).toEqual([['Kafka']]);
+    expect(applyChange(lists(['Kafka']), add)).toBeNull();
+    expect(applyChange(lists(['SQL']), add, true)).toBeNull();
+  });
+});
