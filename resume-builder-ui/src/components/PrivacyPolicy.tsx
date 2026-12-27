@@ -141,8 +141,9 @@ const SECTIONS: LegalSection[] = [
           <li>
             <strong>Resume review</strong> (Review my resume, in the editor): your summary, bullet points and skill lists with
             their job titles and section names, whether each job is current, the answers you type, and the job post if you
-            paste one. Those lines and skills are sent as you typed them, including any name, employer or school you wrote inside
-            one. The contact, employer and school fields are not sent, and a line or skill with an email address, link
+            paste one. With a job post, we also send your degrees, the names of your certificates and about how many years
+            you have worked. Your text is sent as you typed it, including any name, employer or school you wrote inside
+            it. The contact, employer and school fields are not sent, and an entry with an email address, link
             or phone number is left out.
           </li>
         </ul>

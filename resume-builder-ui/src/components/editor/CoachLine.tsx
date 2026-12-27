@@ -113,7 +113,7 @@ export function AnswerForm({ question, submitLabel, onSubmit, onSkip }: {
 
 const TIPS = {
   rewrite: 'AI wrote this. Green words are new. Your line stays as it is until you press Use this.',
-  ask: 'Only you know the missing fact. AI will not make one up.',
+  ask: 'One more detail would make this line stronger. Only you know it, so AI asks.',
   lead: 'Recruiters often read only the first line under a job.',
   kept: 'You accepted AI wording here. Undo brings your own line back.',
 } as const;
@@ -157,7 +157,7 @@ function Suggestion({ text, coach }: { text: string; coach: ResumeCoach }) {
   let why = '';
   let body: ReactNode = null;
   if (note?.kind === 'ask' && asking) {
-    label = 'Needs a detail';
+    label = 'Could say more';
     tip = TIPS.ask;
     body = (
       <AnswerForm
@@ -171,7 +171,7 @@ function Suggestion({ text, coach }: { text: string; coach: ResumeCoach }) {
       />
     );
   } else if (note) {
-    label = note.text ? 'AI suggestion' : 'Needs a detail';
+    label = note.text ? 'AI suggestion' : 'Could say more';
     tip = note.text ? TIPS.rewrite : TIPS.ask;
     why = note.why;
     body = (
@@ -276,16 +276,24 @@ export default function CoachLine({ text, children }: { text: string; children: 
   const busy = coach.refining.has(key);
   const reading = coach.phase === 'reading';
   const canRefine = !note && coach.canRefine(text);
-  const label = busy ? 'AI is rewriting this line' : strong ? 'Strong line. Rewrite it with AI anyway' : 'Rewrite this line with AI';
+  const label = busy ? 'AI is rewriting this line' : 'Rewrite this line with AI';
   return (
     // ph-no-capture: resume text and answers stay out of analytics
     <div className="ph-no-capture scroll-mb-[calc(var(--mobile-action-bar-height)+var(--review-dock-height,0rem)+1.5rem)]">
       <div
         ref={ref}
         style={reading ? ({ '--line': coach.outline.findIndex((line) => line.key === key) % 8 } as CSSProperties) : undefined}
-        className={`relative ${reading || busy ? 'coach-reading' : ''} ${canRefine ? 'coach-room' : ''}`}
+        className={`relative ${reading || busy ? 'coach-reading' : ''} ${canRefine || strong ? 'coach-room' : ''} focus:outline-none`}
       >
         {children}
+        {strong && (
+          <Tip info text="Strong line. Nothing to change." align="right" className="!absolute right-0 top-1/2 -translate-y-1/2">
+            <span className="inline-flex h-11 w-11 items-center justify-center text-accent-text">
+              <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
+              <span className="sr-only">Strong line</span>
+            </span>
+          </Tip>
+        )}
         {canRefine && (
           <Tip text={label} align="right" className="!absolute right-0 top-1/2 -translate-y-1/2">
             <button
@@ -299,11 +307,6 @@ export default function CoachLine({ text, children }: { text: string; children: 
               className="relative inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink transition-colors duration-150 hover:bg-chalk-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text aria-disabled:opacity-50"
             >
               <AiMark working={busy} />
-              {strong && (
-                <span className="absolute bottom-1 right-1 rounded-full bg-white text-accent-text">
-                  <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
-                </span>
-              )}
             </button>
           </Tip>
         )}

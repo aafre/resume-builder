@@ -416,6 +416,8 @@ export const EditorContent: React.FC<EditorContentProps> = ({
           {sections.map((section, index) => (
             <DragHandle key={section.id || index} id={section.id || `section-${index}`} disabled={false}>
               <div
+                data-section={index}
+                className="focus:outline-none"
                 ref={(el) => {
                   refs.sectionRefs.current[index] = el;
                   if (index === sections.length - 1) {

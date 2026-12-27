@@ -26,6 +26,29 @@ export function listRoles(sections: Section[]): Role[] {
   );
 }
 
+export interface Place {
+  id: string;
+  /** What a new line there is about: the job title or section name. */
+  title: string;
+  label: string;
+  kind: 'job' | 'list' | 'text';
+}
+
+/** Everywhere a new line can go: jobs first, then other lists such as projects, then text such as the summary. */
+export function listPlaces(sections: Section[]): Place[] {
+  const others = (type: string, kind: 'list' | 'text') =>
+    sections.flatMap((section, i) =>
+      section.type === type && !/hobb|interest|pastime/i.test(section.name)
+        ? [{ id: `${i}`, title: section.name ?? '', label: section.name || `Section ${i + 1}`, kind }]
+        : []
+    );
+  return [
+    ...listRoles(sections).map((role) => ({ ...role, kind: 'job' as const })),
+    ...others('bulleted-list', 'list'),
+    ...others('text', 'text'),
+  ];
+}
+
 function jobAt(sections: Section[], role: string): ExperienceItem | undefined {
   const [i, j] = role.split('.').map(Number);
   return (sections[i]?.content as ExperienceItem[] | undefined)?.[j];
@@ -78,8 +101,33 @@ export function moveLine(sections: Section[], line: string, to: number): Section
   });
 }
 
-export function addLine(sections: Section[], role: string, line: string): Section[] {
-  return mapDescriptions(sections, (lines, id) => (id === role ? [...lines, line] : lines));
+/** The lines of a job ("1.0") or of a bulleted section ("3"). */
+function linesAt(sections: Section[], place: string): unknown[] | null {
+  const section = sections[Number(place)];
+  const lines = place.includes('.') ? jobAt(sections, place)?.description : section?.type === 'bulleted-list' ? section.content : null;
+  return Array.isArray(lines) ? lines : null;
+}
+
+function withLines(sections: Section[], place: string, change: (lines: string[]) => string[]): Section[] {
+  if (place.includes('.')) return mapDescriptions(sections, (lines, id) => (id === place ? change(lines) : lines));
+  return sections.map((section, i) =>
+    `${i}` === place ? ({ ...section, content: change(section.content as string[]) } as Section) : section
+  );
+}
+
+export function addLine(sections: Section[], place: string, line: string): Section[] {
+  return withLines(sections, place, (lines) => [...lines, line]);
+}
+
+/** Adds a sentence to the end of a text section, or takes it back while it still ends the text. */
+function applySentence(sections: Section[], change: Extract<Change, { kind: 'add' }>, back: boolean) {
+  const i = Number(change.role);
+  const text = sections[i]?.content;
+  if (sections[i]?.type !== 'text' || typeof text !== 'string' || (back && !text.endsWith(change.line))) return null;
+  const content = back
+    ? text.slice(0, -change.line.length).replace(/ $/, '')
+    : `${text}${!text || /\s$/.test(text) ? '' : ' '}${change.line}`;
+  return { sections: sections.map((section, k) => (k === i ? ({ ...section, content } as Section) : section)), change };
 }
 
 /** Session storage prefix for one resume's review; sign-out clears every key under it. */
@@ -97,9 +145,10 @@ export interface LineSwap {
 export type Change =
   | { kind: 'rewrite' | 'fix'; lines: LineSwap[] }
   | { kind: 'move'; line: string; from: number }
+  /** `role` is where it went: a job, a bulleted section or a text section. */
   | { kind: 'add'; role: string; line: string; term: string; twins?: number }
-  /** `section` is where the list was and `list` its name. `at` is where a removed skill stood. */
-  | { kind: 'skill'; action: 'add' | 'remove'; section: string; list: string; name: string; at?: number };
+  /** `section` is where the list was and `list` its name. `at` is where a removed skill stood. `term` is the job's wording it answers. */
+  | { kind: 'skill'; action: 'add' | 'remove'; section: string; list: string; names: string[]; at?: number; term?: string };
 
 export interface History {
   done: Change[];
@@ -109,7 +158,10 @@ export interface History {
 export const describeChange = (change: Change) => {
   if (change.kind === 'move') return 'moved a line up';
   if (change.kind === 'add') return 'added a line';
-  if (change.kind === 'skill') return `${change.action === 'add' ? 'added' : 'removed'} a skill`;
+  if (change.kind === 'skill') {
+    const many = change.names.length;
+    return `${change.action === 'add' ? 'added' : 'removed'} ${many === 1 ? 'a skill' : `${many} skills`}`;
+  }
   const n = change.lines.length;
   return `${change.kind === 'fix' ? 'fixed' : 'rewrote'} ${n === 1 ? 'a line' : `${n} lines`}`;
 };
@@ -140,22 +192,33 @@ export function swapLines(sections: Section[], lines: LineSwap[], back = false):
   return { sections: applyEdits(sections, edits), matched };
 }
 
-/** Adds or removes one skill, or takes that back. Null when the list no longer allows it. */
+/** Adds or removes skills, or takes that back. The returned change holds only what moved. Null when nothing could. */
 function applySkill(sections: Section[], change: Extract<Change, { kind: 'skill' }>, back: boolean) {
   const list = findSkillList(sections, change);
   if (!list) return null;
   const i = Number(list.id);
   const skills = sections[i].content as unknown[];
-  // The last one, so of two identical skills the first keeps its place
-  const at = skills.lastIndexOf(change.name);
-  const adding = (change.action === 'add') !== back;
-  // Undoing a removal may put back a second identical one; adding never makes one
-  if (adding ? change.action === 'add' && at >= 0 : at < 0) return null;
-  const to = back ? (change.at ?? skills.length) : skills.length;
-  const content = adding ? [...skills.slice(0, to), change.name, ...skills.slice(to)] : skills.filter((_, k) => k !== at);
+  const content = [...skills];
+  let at = change.at;
+  let names: string[];
+  if ((change.action === 'add') !== back) {
+    // Undoing a removal may put back a second identical one; adding never makes one
+    names = back ? change.names : change.names.filter((name) => !skills.includes(name));
+    content.splice(back ? (at ?? skills.length) : skills.length, 0, ...names);
+  } else {
+    names = change.names.filter((name) => {
+      // The last one, so of two identical skills the first keeps its place
+      const k = content.lastIndexOf(name);
+      if (k < 0) return false;
+      content.splice(k, 1);
+      if (!back) at = k;
+      return true;
+    });
+  }
+  if (!names.length) return null;
   return {
     sections: sections.map((section, k) => (k === i ? ({ ...section, content } as Section) : section)),
-    change: !adding && !back ? { ...change, at } : change,
+    change: { ...change, names, at },
   };
 }
 
@@ -172,15 +235,16 @@ export function applyChange(sections: Section[], change: Change, back = false): 
     return { sections: moveLine(sections, change.line, back ? change.from : 0), change };
   }
   if (change.kind === 'add') {
-    const lines = jobAt(sections, change.role)?.description;
-    if (!Array.isArray(lines)) return null;
+    if (sections[Number(change.role)]?.type === 'text') return applySentence(sections, change, back);
+    const lines = linesAt(sections, change.role);
+    if (!lines) return null;
     const same = lines.flatMap((text, k) => (typeof text === 'string' && lineKey(text) === lineKey(change.line) ? [k] : []));
     if (!back) return { sections: addLine(sections, change.role, change.line), change: { ...change, twins: same.length } };
     if (same.length <= (change.twins ?? 0)) return null;
     // The added line went to the end, so an identical one higher up is the person's
     const at = same[same.length - 1];
     return {
-      sections: mapDescriptions(sections, (all, role) => (role === change.role ? all.filter((_, k) => k !== at) : all)),
+      sections: withLines(sections, change.role, (all) => all.filter((_, k) => k !== at)),
       change,
     };
   }

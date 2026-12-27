@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Section } from '../../types';
-import { addLine, applyChange, changedWords, endLikeOthers, evenStops, lineKey, moveLine, placeInRole, reviewItems, swapLines } from '../resumeReview';
+import { addLine, applyChange, changedWords, endLikeOthers, evenStops, lineKey, moveLine, placeInRole, reviewItems, swapLines, type Change } from '../resumeReview';
 
 const sections = [
   { name: 'Summary', type: 'text', content: 'Calm planner' },
@@ -148,17 +148,39 @@ describe('skill changes', () => {
 
   it('changes the list it was meant for when two share a name, and takes it back', () => {
     const start = lists(['SQL'], ['Excel', 'MS Excel']);
-    const added = applyChange(start, { kind: 'skill', action: 'add', section: '1', list: 'Skills', name: 'Kafka' })!;
+    const added = applyChange(start, { kind: 'skill', action: 'add', section: '1', list: 'Skills', names: ['Kafka'] })!;
     expect(contents(added.sections)).toEqual([['SQL'], ['Excel', 'MS Excel', 'Kafka']]);
-    const removed = applyChange(added.sections, { kind: 'skill', action: 'remove', section: '1', list: 'Skills', name: 'MS Excel' })!;
+    const removed = applyChange(added.sections, { kind: 'skill', action: 'remove', section: '1', list: 'Skills', names: ['MS Excel'] })!;
     expect(contents(removed.sections)).toEqual([['SQL'], ['Excel', 'Kafka']]);
     expect(contents(applyChange(removed.sections, removed.change, true)?.sections)).toEqual(contents(added.sections));
   });
 
   it('adds to an empty list, and stays out once the person typed the skill', () => {
-    const add = { kind: 'skill', action: 'add', section: '0', list: 'Skills', name: 'Kafka' } as const;
+    const add: Change = { kind: 'skill', action: 'add', section: '0', list: 'Skills', names: ['Kafka'] };
     expect(contents(applyChange(lists([]), add)?.sections)).toEqual([['Kafka']]);
     expect(applyChange(lists(['Kafka']), add)).toBeNull();
     expect(applyChange(lists(['SQL']), add, true)).toBeNull();
+  });
+
+  it('adds several at once, and takes back only the ones it added', () => {
+    const made = applyChange(lists(['Go']), { kind: 'skill', action: 'add', section: '0', list: 'Skills', names: ['Python', 'Go', 'Rust'] })!;
+    expect(contents(made.sections)).toEqual([['Go', 'Python', 'Rust']]);
+    expect(contents(applyChange(made.sections, made.change, true)?.sections)).toEqual([['Go']]);
+  });
+});
+
+describe('adding a line outside a job', () => {
+  const start = [
+    { name: 'Summary', type: 'text', content: 'Keen analyst.' },
+    { name: 'Projects', type: 'bulleted-list', content: ['Mapped cycle lanes'] },
+  ] as Section[];
+
+  it.each([
+    ['0', 'Keen analyst. Knows SQL.'],
+    ['1', ['Mapped cycle lanes', 'Knows SQL.']],
+  ])('adds to section %s and takes it back', (role, content) => {
+    const made = applyChange(start, { kind: 'add', role, line: 'Knows SQL.', term: 'SQL' })!;
+    expect(made.sections[Number(role)].content).toEqual(content);
+    expect(applyChange(made.sections, made.change, true)?.sections).toEqual(start);
   });
 });

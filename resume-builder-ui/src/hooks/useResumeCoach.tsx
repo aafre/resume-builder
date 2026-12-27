@@ -11,7 +11,8 @@ import {
   applyChange, describeChange, endLikeOthers, evenStops, lineKey, placeInRole, REVIEW_KEY, reviewItems,
   type Change, type History, type LineSwap,
 } from '../utils/resumeReview';
-import { collectItems, collectSkills, findSkillList } from '../utils/tailorResume';
+import { collectEvidence, collectItems, collectSkills, findSkillList, sectionOf } from '../utils/tailorResume';
+import { chromeHeight } from '../utils/chromeHeight';
 import { readWords } from '../utils/wordMorph';
 
 export type Note =
@@ -28,7 +29,14 @@ export type SkillTip = Pick<SkillChange, 'action' | 'list' | 'name' | 'same' | '
 type Phase = 'idle' | 'reading' | 'ready';
 type Snapshot = { words: ReturnType<typeof readWords>; delay: number };
 type SectionsUpdate = Dispatch<SetStateAction<Section[]>>;
-type Wanted = Requirement & { lineText: string | null };
+/** What proves it best: a line, or a whole section such as the skills. */
+type Wanted = Requirement & { lineText: string | null; section: { at: number; name: string } | null };
+/** What an answer to a job's question came to: a line, and skills it names with the list for them. */
+export interface Draft {
+  line: string | null;
+  skills: string[];
+  list: { section: string; list: string } | null;
+}
 
 /** What outlives a refresh, per resume and per tab. */
 interface Saved {
@@ -55,7 +63,7 @@ const isPairs = (v: unknown, ok: (value: any) => unknown) =>
 const isChange = (c: any) => {
   if (c?.kind === 'move') return isText(c.line) && Number.isInteger(c.from);
   if (c?.kind === 'add') return [c.role, c.line, c.term].every(isText);
-  if (c?.kind === 'skill') return ['add', 'remove'].includes(c.action) && [c.section, c.list, c.name].every(isText);
+  if (c?.kind === 'skill') return ['add', 'remove'].includes(c.action) && [c.section, c.list].every(isText) && isList(c.names, isText) && mayBeText(c.term);
   return (
     (c?.kind === 'rewrite' || c?.kind === 'fix') &&
     isList(c.lines, (l) => [l?.id, l?.before, l?.after].every(isText))
@@ -76,7 +84,8 @@ const isSaved = (s: any): s is Saved =>
   isText(s.job) &&
   (s.requirements === null ||
     isList(s.requirements, (r) =>
-      isText(r?.term) && ['shown', 'partly', 'missing'].includes(r.status) && mayBeText(r.question) && mayBeText(r.lineText)
+      isText(r?.term) && ['shown', 'partly', 'missing'].includes(r.status) && mayBeText(r.question) && mayBeText(r.lineText) &&
+      (r.section === null || (Number.isInteger(r.section?.at) && isText(r.section.name)))
     )) &&
   isList(s.history?.done, isChange) &&
   isList(s.history?.undone, isChange);
@@ -115,6 +124,15 @@ const loadSpelling = (): Spelling | undefined => {
   const value = stored(() => localStorage, SPELLING_KEY);
   return value === 'UK' || value === 'US' ? value : undefined;
 };
+
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Rings what "See line" went to, long enough to be found after the scroll. It fades, and nothing moves. */
+function pointOut(el: HTMLElement) {
+  const ring = { boxShadow: '0 0 0 3px #007a48, 0 0 0 9px rgba(0, 212, 126, 0.35)', borderRadius: '0.5rem' };
+  // jsdom has no animations
+  el.animate?.([ring, { ...ring, offset: 0.75 }, { ...ring, boxShadow: '0 0 0 3px transparent, 0 0 0 9px transparent' }], 3200);
+}
 
 function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeId?: string) {
   const { session } = useAuth();
@@ -316,7 +334,7 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
       const accessToken = token();
       const [result, wanted] = await Promise.all([
         requestReview({ items, job: posting, spelling, skills: lists, accessToken, onChallenge }),
-        posting ? requestJobMatch({ job: posting, items: collectItems(sections), accessToken, onChallenge }) : null,
+        posting ? requestJobMatch({ job: posting, items: collectEvidence(sections), accessToken, onChallenge }) : null,
       ]);
       const text = new Map(items.map((item) => [item.id, item.text]));
       const byId = new Map(items.map((item) => [item.id, item]));
@@ -342,7 +360,14 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
         }))
       );
       setRead(new Set(items.map((item) => lineKey(item.text))));
-      setRequirements(wanted && wanted.map((r) => ({ ...r, lineText: (r.line && text.get(r.line)) || null })));
+      setRequirements(
+        wanted &&
+          wanted.map((r) => ({
+            ...r,
+            lineText: (r.line && text.get(r.line)) || null,
+            section: r.line ? { at: sectionOf(r.line), name: sections[sectionOf(r.line)]?.name ?? '' } : null,
+          }))
+      );
       setRun((n) => n + 1);
       setMessage('');
       setPhase('ready');
@@ -367,7 +392,7 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
     const key = lineKey(line);
     const items = reviewItems(sections);
     const item = items.find(({ text }) => lineKey(text) === key);
-    if (!item || refining.has(key) || phase === 'reading') return false;
+    if (!item || refining.has(key) || read.has(key) || phase === 'reading') return false;
     setRefining((current) => new Set([...current, key]));
     try {
       const found = await requestRefine({
@@ -376,8 +401,12 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
       });
       if (found) {
         setNote(key, toNote(found, item, items));
-        setSaid(({ n }) => ({ text: found.text ? 'AI suggestion ready under the line' : 'AI needs a detail for this line', n: n + 1 }));
-      } else toast('AI found nothing better. Your line stays as it is.', { id: 'refine' });
+        setSaid(({ n }) => ({ text: found.text ? 'AI suggestion ready under the line' : 'This line could say more. Add a detail under it', n: n + 1 }));
+      } else {
+        // Nothing beats it, so it gets the strong tick instead of another try
+        setRead((current) => new Set([...current, key]));
+        toast('This line already reads well.', { id: 'refine' });
+      }
       return !!found;
     } catch (error) {
       toast(explain(error), { id: 'refine' });
@@ -394,6 +423,23 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
     const text = items[0]?.text;
     if (!text) throw new Error('That answer did not give enough to write a line. Add a little more detail.');
     return bullet ? endLikeOthers(current, text) : text;
+  };
+
+  /** Turns an answer about a job's requirement into a line, and picks out the skills it names. */
+  const draft = async (item: { context?: string; answer: string; term: string }): Promise<Draft> => {
+    const lists = collectSkills(sections);
+    const current = reviewItems(sections);
+    const { items, skills: named } = await requestReview({
+      items: [{ id: '0', text: '', ...item }], samples: voice(current), spelling, skills: lists, accessToken: token(),
+    });
+    const text = items[0]?.text;
+    const target = lists.find(({ id }) => id === named[0]?.list);
+    if (!text && !target) throw new Error('That answer did not give enough to write a line. Add a little more detail.');
+    return {
+      line: text ? endLikeOthers(current, text) : null,
+      skills: target ? named.filter(({ list }) => list === target.id).map(({ name }) => name) : [],
+      list: target ? { section: target.id, list: target.name } : null,
+    };
   };
 
   const answer = async (line: string, said: string) => {
@@ -476,8 +522,12 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
     });
   }, [allSkills, sections]);
 
+  const addSkills = (list: { section: string; list: string }, names: string[], term: string) => {
+    if (commit({ kind: 'skill', action: 'add', ...list, names, term })) trackTailorApplied({ kind: 'gap', count: names.length });
+  };
+
   const changeSkill = ({ action, section, list, name }: SkillTip) => {
-    const made = commit({ kind: 'skill', action, section, list, name });
+    const made = commit({ kind: 'skill', action, section, list, names: [name] });
     if (made) trackTailorApplied({ kind: 'skill', count: 1 });
     return made;
   };
@@ -494,20 +544,39 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
   const goTo = (line: string) => {
     const el = lines.current.get(lineKey(line));
     if (!el) return;
-    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    const behavior = calm() ? 'auto' : 'smooth';
     // On a phone the line and its suggestion end just above the dock (scroll margin in CoachLine)
     if (innerWidth < 1024) (el.parentElement ?? el).scrollIntoView({ block: 'end', behavior });
     else el.scrollIntoView({ block: 'center', behavior });
     // The suggestion sits beside the field. A field would open the keyboard on a phone, so it comes last.
-    const target = el.parentElement?.querySelector<HTMLElement>('[data-coach-first]') ?? el.querySelector<HTMLElement>('button, .ProseMirror');
-    target?.focus({ preventScroll: true });
+    const target = el.parentElement?.querySelector<HTMLElement>('[data-coach-first]') ?? el.querySelector<HTMLElement>('button') ?? el;
+    if (target === el) el.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    pointOut(el);
+  };
+
+  /** Goes to what proves a requirement: its line, or the section when that is a list or a degree. */
+  const goToProof = ({ lineText, section }: Pick<Wanted, 'lineText' | 'section'>) => {
+    if (lineText && lines.current.has(lineKey(lineText))) return goTo(lineText);
+    if (!section) return;
+    // Sections can move after a review
+    const at = sections[section.at]?.name === section.name ? section.at : sections.findIndex(({ name }) => name === section.name);
+    const el = document.querySelector<HTMLElement>(`[data-section="${at}"]`);
+    if (!el) return;
+    scrollTo({ top: el.getBoundingClientRect().top + scrollY - chromeHeight() - 16, behavior: calm() ? 'auto' : 'smooth' });
+    el.tabIndex = -1;
+    el.focus({ preventScroll: true });
+    pointOut(el);
   };
 
   return {
     phase, message, run, notes, leads, fixes: liveFixes, skills, read, job, setJob, requirements, open, strong,
-    outline, improvable, refining, spelling, jobAsked, canRefine: (line: string) => typed.has(lineKey(line)),
+    outline, improvable, refining, spelling, jobAsked, /** A line the review called strong gets no rewrite button. */
+    canRefine: (line: string) => typed.has(lineKey(line)) && !read.has(lineKey(line)),
+    roleOf: (line: string) => reviewItems(sections).find(({ text }) => lineKey(text) === lineKey(line))?.role,
+    hasSkillList: collectSkills(sections).length > 0,
     history, kept, said: said.text, saidCount: said.n,
-    review, refine, write, answer, keep, undo, undoLine, redo, fix, lead, add, changeSkill, goTo,
+    review, refine, draft, answer, keep, undo, undoLine, redo, fix, lead, add, addSkills, changeSkill, goTo, goToProof,
     markJobAsked: () => {
       setJobAsked(true);
       store(() => sessionStorage, ASKED_KEY, '1');
@@ -522,7 +591,10 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
     dismissFix: (key: string) => setFixes((current) => new Map([...current].filter(([line]) => line !== key))),
     dismissSkill: (tip: SkillTip) => setSkills((current) => current.filter((other) => other !== tip)),
     dismiss: (line: string) => {
-      setNote(lineKey(line), null);
+      const key = lineKey(line);
+      // Turned down, not strong: it can be tried again
+      if (notes.has(key)) setRead((current) => new Set([...current].filter((other) => other !== key)));
+      setNote(key, null);
       setLeads((current) => new Map([...current].filter(([key]) => key !== lineKey(line))));
     },
     register: useCallback((key: string, el: HTMLElement | null) => {

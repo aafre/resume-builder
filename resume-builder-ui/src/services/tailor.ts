@@ -82,6 +82,8 @@ export interface Requirement {
   /** Id of the item that best shows it. */
   line: string | null;
   question: string | null;
+  /** Where proof of it belongs. */
+  place?: 'skills' | 'summary' | 'job';
 }
 
 interface Session {

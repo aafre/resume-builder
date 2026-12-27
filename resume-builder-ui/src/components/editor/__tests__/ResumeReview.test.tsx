@@ -119,7 +119,7 @@ async function addGapLine(props: Parameters<typeof Harness>[0] = {}) {
     items: [{ id: '0', verdict: 'rewrite', why: '', question: null, text: 'Planned rotas for 12 staff' }], fixes: [], leads: [], skills: [],
   });
   fireEvent.change(screen.getByLabelText('Have you planned rotas?'), { target: { value: '12 staff' } });
-  fireEvent.click(screen.getByText('Write a line'));
+  fireEvent.click(screen.getByText('Write it'));
   fireEvent.click(await screen.findByText('Add line'));
   return view;
 }
@@ -203,26 +203,60 @@ describe('reviewing a resume in the editor', () => {
     await waitFor(() => expect(screen.getByTestId('summary').textContent).toBe(SUMMARY));
   });
 
-  it('adds a line to a job created after the review', async () => {
+  /** Reviews against a post that wants one thing, and answers its question. */
+  async function answerGap(wanted: object, reply: object, props: Parameters<typeof Harness>[0] = {}) {
     vi.mocked(requestJobMatch).mockResolvedValue([
-      { term: 'Rotas', must: true, status: 'missing', line: null, question: 'Have you planned rotas?' },
+      { term: 'several languages', must: true, status: 'missing', line: null, question: 'Which ones?', ...wanted } as never,
     ]);
-    vi.mocked(requestReview).mockResolvedValue({
-      items: [], fixes: [], leads: [], skills: [],
-    });
-    render(<Harness jobs={[]} />);
+    vi.mocked(requestReview).mockResolvedValue({ items: [], fixes: [], leads: [], skills: [] });
+    render(<Harness {...props} />);
     press('Add a job post');
-    fireEvent.change(screen.getByLabelText('Job post you are applying for'), { target: { value: 'Rotas are essential. '.repeat(4) } });
+    fireEvent.change(screen.getByLabelText('Job post you are applying for'), { target: { value: 'Knows several languages. '.repeat(4) } });
     press('Review for this job');
-    await screen.findByText('Add a job first, then answer this.');
-    press('Add job');
+    const field = await screen.findByLabelText('Which ones?');
     vi.mocked(requestReview).mockResolvedValue({
-      items: [{ id: '0', verdict: 'rewrite', why: '', question: null, text: 'Planned rotas' }], fixes: [], leads: [], skills: [],
+      items: [{ id: '0', verdict: 'rewrite', why: '', question: null, text: 'Used Python and Go' }], fixes: [], leads: [], skills: [], ...reply,
     });
-    fireEvent.change(screen.getByLabelText('Have you planned rotas?'), { target: { value: 'yes' } });
-    fireEvent.click(screen.getByText('Write a line'));
-    fireEvent.click(await screen.findByText('Add line'));
-    expect(texts()).toEqual(['Planned rotas']);
+    fireEvent.change(field, { target: { value: 'Python and Go' } });
+    fireEvent.click(screen.getByText('Write it'));
+    return (await screen.findByLabelText('Add to')) as HTMLSelectElement;
+  }
+  const picked = (select: HTMLSelectElement) => select.selectedOptions[0].textContent;
+
+  it('suggests the skill list for skills, adds them in one press and undoes them in one', async () => {
+    const add = (name: string) => ({ action: 'add', list: '2', name, line: '0', same: null, why: '' }) as never;
+    const select = await answerGap({ place: 'skills' }, { skills: [add('Python'), add('Go')] });
+    expect(picked(select)).toBe('Skills (suggested)');
+    press('Add 2 skills');
+    expect(screen.getByTestId('skills')).toHaveTextContent('Microsoft Excel, MS Excel, SQL, Python, Go');
+    expect(screen.getByText('Added to your resume.')).toBeInTheDocument();
+    press('Undo: added 2 skills');
+    expect(screen.getByTestId('skills')).toHaveTextContent(/SQL$/);
+  });
+
+  it('lets someone with no jobs answer, and lists a job added later', async () => {
+    const select = await answerGap({ place: 'job' }, {}, { jobs: [] });
+    expect(picked(select)).toBe('Summary (suggested)');
+    press('Add job');
+    fireEvent.change(select, { target: { value: '0.0' } });
+    fireEvent.click(screen.getByText('Add line'));
+    expect(texts()).toEqual(['Used Python and Go']);
+  });
+
+  it('names the section when a list proves a requirement, not a line', async () => {
+    vi.mocked(requestJobMatch).mockResolvedValue([
+      { term: 'SQL', must: true, status: 'shown', line: 'fact.2.0', question: null, place: 'skills' },
+      { term: 'Stock', must: true, status: 'shown', line: '0.0.2', question: null, place: 'job' },
+    ]);
+    render(<Harness />);
+    press('Add a job post');
+    fireEvent.change(screen.getByLabelText('Job post you are applying for'), { target: { value: 'SQL is essential. '.repeat(4) } });
+    press('Review for this job');
+    expect(await screen.findByRole('button', { name: 'See Skills', hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'See line', hidden: true })).toBeInTheDocument();
+    const items = vi.mocked(requestJobMatch).mock.lastCall![0].items.map(({ text }) => text);
+    expect(items).toContain(SKILLS.join(', '));
+    expect(JSON.stringify(items)).not.toContain('Acme');
   });
 
   it('turns an answer into a line to accept', async () => {
@@ -259,7 +293,7 @@ describe('reviewing a resume in the editor', () => {
     });
     const gap = screen.getByText('Rota planning').closest('li')!;
     fireEvent.change(within(gap).getByLabelText('Have you planned rotas?'), { target: { value: '12 staff' } });
-    fireEvent.click(within(gap).getByText('Write a line'));
+    fireEvent.click(within(gap).getByText('Write it'));
     fireEvent.click(await within(gap).findByText('Add line'));
     expect(texts().at(-1)).toBe('Planned rotas for 12 staff');
     expect(JSON.stringify(vi.mocked(requestReview).mock.calls)).not.toContain('Acme');
@@ -275,7 +309,7 @@ describe('reviewing a resume in the editor', () => {
   });
 });
 
-const AI_BUTTON = /^(Rewrite this line with AI|Strong line)/;
+const AI_BUTTON = 'Rewrite this line with AI';
 const refineLine = (line: number) =>
   fireEvent.click(within(screen.getAllByRole('listitem').find((li) => within(li).queryByLabelText(`Type line ${line}`))!).getByRole('button', { name: AI_BUTTON }));
 
@@ -303,9 +337,11 @@ describe('rewriting one line', () => {
     vi.mocked(requestRefine).mockResolvedValue(null);
     render(<Harness />);
     refineLine(4);
-    await waitFor(() => expect(toast).toHaveBeenCalledWith('AI found nothing better. Your line stays as it is.', expect.anything()));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('This line already reads well.', expect.anything()));
     vi.mocked(requestRefine).mockRejectedValue(new TailorError('limit_user', 'Try again tomorrow.'));
-    refineLine(4);
+    // A line AI cannot beat counts as strong and gets no second button
+    expect(screen.getAllByRole('button', { name: AI_BUTTON })).toHaveLength(3);
+    refineLine(3);
     await waitFor(() => expect(toast).toHaveBeenCalledWith('Try again tomorrow.', expect.anything()));
     expect(texts()).toEqual(START);
   });
@@ -318,7 +354,9 @@ describe('rewriting one line', () => {
     });
     start();
     await screen.findByRole('button', { name: 'Use this' });
-    expect(screen.getAllByRole('button', { name: AI_BUTTON })).toHaveLength(2);
+    // The rest came back strong
+    expect(screen.queryAllByRole('button', { name: AI_BUTTON })).toHaveLength(0);
+    expect(screen.getAllByText('Strong line')).toHaveLength(2);
   });
 });
 

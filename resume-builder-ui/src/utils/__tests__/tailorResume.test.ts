@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyEdits, collectItems, collectSkills } from '../tailorResume';
+import { applyEdits, collectEvidence, collectItems, collectSkills } from '../tailorResume';
 import type { ExperienceSection, Section } from '../../types';
 
 const sections: Section[] = [
@@ -85,13 +85,29 @@ describe('collectItems', () => {
     expect(collectItems(bullets(['SAM@EXAMPLE.COM', 'SEE HTTPS://SAM.EXAMPLE']))).toEqual([]);
   });
 
-  it('keeps to 600 chars an item, 80 items and 15000 chars in total', () => {
-    expect(collectItems(bullets(['x'.repeat(601), 'y'.repeat(600)])).map((i) => i.id)).toEqual(['0.1']);
+  it('keeps to 1000 chars an item, 80 items and 15000 chars in total', () => {
+    expect(collectItems(bullets(['x'.repeat(1001), 'y'.repeat(1000)])).map((i) => i.id)).toEqual(['0.1']);
     expect(collectItems(bullets(Array(90).fill('Did a thing')))).toHaveLength(80);
     const long = collectItems(bullets([...Array(30).fill('z'.repeat(599)), 'short']));
     expect(long.reduce((n, i) => n + i.text.length, 0)).toBeLessThanOrEqual(15000);
     expect(long.map((i) => i.id)).toContain('0.30');
     expect(long).toHaveLength(26);
+  });
+});
+
+describe('collectEvidence', () => {
+  it('adds skills, degrees, certificates and years to the lines, and no employer, school or hobby', () => {
+    const hobbies = { name: 'Interests', type: 'inline-list', content: ['Chess'] } as Section;
+    const sent = collectEvidence([...sections, hobbies]);
+    expect(sent.map(({ id, text }) => [id, text])).toEqual([
+      ['fact.1.0', 'Work history spans about 4 years'],
+      ['fact.2.0', 'BSc'],
+      ['fact.4.0', 'Zendesk'],
+      ['fact.5.0', 'Star'],
+      ['fact.6.0', 'French, Spanish'],
+      ...collectItems(sections).map(({ id, text }) => [id, text]),
+    ]);
+    expect(JSON.stringify(sent)).not.toMatch(/Acme|Hill University|Chess/);
   });
 });
 

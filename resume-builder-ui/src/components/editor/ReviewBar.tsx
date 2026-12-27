@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, Check, ChevronDown, CircleDashed, ClipboardList, Plus, Redo2, RotateCcw, SkipForward, SpellCheck, Undo2, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useResumeCoach, type LineFix, type ResumeCoach } from '../../hooks/useResumeCoach';
+import { useResumeCoach, type Draft, type LineFix, type ResumeCoach } from '../../hooks/useResumeCoach';
 import type { Section } from '../../types';
-import { changedWords, describeChange, listRoles, type Change } from '../../utils/resumeReview';
+import { changedWords, describeChange, listPlaces, type Change } from '../../utils/resumeReview';
 import { toastUndo } from '../../utils/undoToast';
 import AiMark from '../icons/AiMark';
 import Tip from '../shared/Tip';
@@ -129,58 +129,78 @@ function Skills({ coach }: { coach: ResumeCoach }) {
 }
 
 /** One thing the job asks for that the resume does not prove yet. */
-function Gap({ term, question, sections, coach }: { term: string; question: string; sections: Section[]; coach: ResumeCoach }) {
-  const roles = listRoles(sections);
+function Gap({ wanted, sections, coach }: { wanted: Requirement; sections: Section[]; coach: ResumeCoach }) {
+  const { term, question, place = 'job', lineText } = wanted;
+  const places = listPlaces(sections);
   const id = useId();
-  const [picked, setRole] = useState('');
-  // Jobs can come and go after the review
-  const role = roles.some((r) => r.id === picked) ? picked : (roles[0]?.id ?? '');
-  const [line, setLine] = useState<string | null>(null);
+  const [picked, setPicked] = useState('');
+  const [draft, setDraft] = useState<Draft | null>(null);
   // From the history, so an undo brings the line back to be added again
-  const added = coach.history.done.some((change) => change.kind === 'add' && change.term === term);
+  const added = coach.history.done.some((change) => (change.kind === 'add' || change.kind === 'skill') && change.term === term);
+
+  // Best home first: the summary for years, the job that came close, then any job or list such as projects
+  const near = lineText ? coach.roleOf(lineText) : undefined;
+  const best =
+    (place === 'summary' && places.find(({ kind }) => kind === 'text')) || places.find((p) => p.id === near) || places[0];
 
   if (added) return <p className="text-sm text-accent">Added to your resume.</p>;
-  if (!roles.length) return <p className="text-sm text-white/70">Add a job first, then answer this.</p>;
-  if (line === null) {
+  if (!places.length && !coach.hasSkillList) {
+    return <p className="text-sm text-white/70">Add a job, a project list or a skills section first, then answer this.</p>;
+  }
+  if (!draft) {
     return (
       <AnswerForm
-        question={question}
-        submitLabel="Write a line"
+        question={question ?? `Where have you used ${term}?`}
+        submitLabel="Write it"
         onSubmit={async (said) => {
-          const title = roles.find((r) => r.id === role)?.title.slice(0, 120);
-          setLine(await coach.write({ text: '', context: title, answer: said, term }));
+          setDraft(await coach.draft({ context: best?.title.slice(0, 120), answer: said, term }));
+          setPicked('');
         }}
       />
     );
   }
+
+  const { line, skills, list } = draft;
+  const options = [
+    ...(list && skills.length ? [{ id: SKILLS, label: list.list || 'Skills' }] : []),
+    // Sections can come and go after the review
+    ...(line ? places : []),
+  ];
+  const suggested = (place === 'skills' && list) || !line ? SKILLS : best?.id;
+  const chosen = [picked, suggested, options[0]?.id].find((value) => options.some((option) => option.id === value));
+  const asSkills = chosen === SKILLS;
   return (
     <div className="space-y-edit-field">
-      <p className="max-w-[70ch] text-base">{line}</p>
+      <p className="max-w-[70ch] text-base">{asSkills ? skills.join(', ') : line}</p>
       <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor={id} className="text-sm text-white/70">
-          Add to
-        </label>
-        <select
-          id={id}
-          value={role}
-          onChange={(event) => setRole(event.target.value)}
-          className="min-h-11 min-w-0 max-w-full flex-[1_1_12rem] rounded-lg border border-gray-300 bg-white px-3 text-base text-ink focus:outline-none focus:ring-2 focus:ring-accent-text lg:text-sm"
-        >
-          {roles.map(({ id: value, label }) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          onClick={() => coach.add(role, line, term)}
-          className="btn-primary gap-2 px-4 text-sm"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Add line
-        </button>
-        <button type="button" onClick={() => setLine(null)} className="btn-on-ink">
+        {chosen !== undefined && (
+          <>
+            <label htmlFor={id} className="text-sm text-white/70">
+              Add to
+            </label>
+            <select
+              id={id}
+              value={chosen}
+              onChange={(event) => setPicked(event.target.value)}
+              className="min-h-11 min-w-0 max-w-full flex-[1_1_12rem] rounded-lg border border-gray-300 bg-white px-3 text-base text-ink focus:outline-none focus:ring-2 focus:ring-accent-text lg:text-sm"
+            >
+              {options.map(({ id: value, label }) => (
+                <option key={value} value={value}>
+                  {value === suggested ? `${label} (suggested)` : label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => (asSkills ? coach.addSkills(list!, skills, term) : coach.add(chosen, line!, term))}
+              className="btn-primary gap-2 px-4 text-sm"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {asSkills ? `Add ${skills.length === 1 ? 'skill' : `${skills.length} skills`}` : 'Add line'}
+            </button>
+          </>
+        )}
+        <button type="button" onClick={() => setDraft(null)} className="btn-on-ink">
           <RotateCcw className="h-4 w-4" aria-hidden="true" />
           Try again
         </button>
@@ -189,10 +209,14 @@ function Gap({ term, question, sections, coach }: { term: string; question: stri
   );
 }
 
+/** The option for a skill list, next to the ids of jobs and sections. */
+const SKILLS = 'skills';
+type Requirement = NonNullable<ResumeCoach['requirements']>[number];
+
 const STATUS = { shown: 'Shown', partly: 'Partly shown', missing: 'Not found' } as const;
 const MEANING = {
-  shown: 'A line on your resume proves this.',
-  partly: 'A line comes close but does not prove it.',
+  shown: 'Your resume proves this.',
+  partly: 'Your resume comes close but does not prove it.',
   missing: 'Nothing on your resume shows this yet.',
 } as const;
 
@@ -209,7 +233,15 @@ function JobMatch({ coach, sections }: { coach: ResumeCoach; sections: Section[]
             : 'Every must-have shows up on your resume'}
       </h3>
       <ul className="ph-no-capture mt-edit-field divide-y divide-white/15">
-        {wanted.map(({ term, must, status, lineText, question }) => (
+        {wanted.map((requirement) => {
+          const { term, must, status, lineText, section } = requirement;
+          const see = section && (
+            <button type="button" onClick={() => coach.goToProof(requirement)} className="btn-on-ink ml-auto">
+              {lineText ? 'See line' : `See ${section.name || 'section'}`}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          );
+          return (
           <li key={term}>
             {status === 'shown' ? (
               <div className="flex min-h-11 flex-wrap items-center gap-x-3 py-1 text-sm">
@@ -224,12 +256,7 @@ function JobMatch({ coach, sections }: { coach: ResumeCoach; sections: Section[]
                     <span className="text-white/70">{STATUS[status]}</span>
                   </button>
                 </Tip>
-                {lineText && (
-                  <button type="button" onClick={() => coach.goTo(lineText)} className="btn-on-ink ml-auto">
-                    See line
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                )}
+                {see}
               </div>
             ) : (
               <details className="group">
@@ -250,13 +277,17 @@ function JobMatch({ coach, sections }: { coach: ResumeCoach; sections: Section[]
                   </span>
                 </summary>
                 <div className="space-y-edit-field pb-edit-group pl-7 pt-1">
-                  <p className="text-sm text-white/70">{MEANING[status]}</p>
-                  <Gap term={term} question={question ?? `Where have you used ${term}?`} sections={sections} coach={coach} />
+                  <div className="flex flex-wrap items-center gap-x-3 text-sm text-white/70">
+                    <p>{MEANING[status]}</p>
+                    {see}
+                  </div>
+                  <Gap wanted={requirement} sections={sections} coach={coach} />
                 </div>
               </details>
             )}
           </li>
-        ))}
+          );
+        })}
       </ul>
     </div>
   );

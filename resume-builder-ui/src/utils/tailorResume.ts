@@ -1,6 +1,7 @@
 /** Which resume strings go to the AI, and how its rewrites go back. */
 import type { SkillList } from '../services/tailor';
-import type { ExperienceItem, Section } from '../types';
+import type { EducationItem, ExperienceItem, IconListItem, Section } from '../types';
+import { estimateYearsExperience } from './resumeDataExtractor';
 import { isEducationSection, isExperienceSection } from './sectionTypeChecker';
 
 export interface TailorItem {
@@ -56,12 +57,12 @@ function mapProse(sections: Section[], visit: (id: string, text: string, context
   });
 }
 
-/** The strings to send, within the request caps: 80 items, 600 chars each, 15000 in total. */
+/** The strings to send, within the request caps: 80 items, 1000 chars each, 15000 in total. */
 export function collectItems(sections: Section[]): TailorItem[] {
   const items: TailorItem[] = [];
   let total = 0;
   mapProse(sections, (id, text, context) => {
-    const fits = items.length < 80 && text.length <= 600 && total + text.length <= 15000;
+    const fits = items.length < 80 && text.length <= 1000 && total + text.length <= 15000;
     if (fits && text.trim() && !CONTACT.test(text) && !BARE_DOMAIN.test(text)) {
       total += text.length;
       items.push({ id, text, ...(context && { context: context.slice(0, 120) }) });
@@ -71,8 +72,11 @@ export function collectItems(sections: Section[]): TailorItem[] {
   return items;
 }
 
+const HOBBY = /hobb|interest|pastime/i;
 const isSkillList = ({ type, name, content }: Section) =>
-  (type === 'inline-list' || type === 'dynamic-column-list') && Array.isArray(content) && !/hobb|interest|pastime/i.test(name);
+  (type === 'inline-list' || type === 'dynamic-column-list') && Array.isArray(content) && !HOBBY.test(name);
+const sendable = (text: unknown): text is string =>
+  typeof text === 'string' && !!text.trim() && !CONTACT.test(text) && !BARE_DOMAIN.test(text);
 
 /** The skill lists to send, within the request caps: 10 lists of 60 skills, 120 characters each. */
 export function collectSkills(sections: Section[]): SkillList[] {
@@ -80,13 +84,45 @@ export function collectSkills(sections: Section[]): SkillList[] {
     .flatMap((section, i) => {
       if (!isSkillList(section)) return [];
       const skills = (section.content as unknown[]).filter(
-        (s): s is string => typeof s === 'string' && !!s.trim() && s.length <= 120 && !CONTACT.test(s) && !BARE_DOMAIN.test(s)
+        (s): s is string => sendable(s) && s.length <= 120
       );
       // Empty ones too: they can still be added to
       return [{ id: `${i}`, name: (section.name ?? '').slice(0, 120), skills: skills.slice(0, 60) }];
     })
     .slice(0, 10);
 }
+
+/**
+ * Everything that can prove a job's requirement: the prose, plus skill lists, degrees,
+ * certificates and how long they have worked. Never an employer, a school or an issuer.
+ */
+export function collectEvidence(sections: Section[]): TailorItem[] {
+  const facts = sections.flatMap((section, i): TailorItem[] => {
+    const { type, name, content } = section;
+    if (!Array.isArray(content) || HOBBY.test(name)) return [];
+    const fact = (texts: string[]) =>
+      texts.map((text, n) => ({ id: `fact.${i}.${n}`, text: text.slice(0, 1000), ...(name && { context: name.slice(0, 120) }) }));
+    if (isExperienceSection(section)) {
+      const years = estimateYearsExperience(content as ExperienceItem[]);
+      return years ? fact([`Work history spans about ${years} years`]) : [];
+    }
+    if (isEducationSection(section)) {
+      return fact(
+        (content as EducationItem[]).map((e) => [e?.degree, e?.field_of_study].filter(sendable).join(', ')).filter(Boolean)
+      );
+    }
+    if (type === 'icon-list') return fact((content as IconListItem[]).map((c) => c?.certification).filter(sendable));
+    // Longer entries of an untyped list already count as prose
+    const listed = isSkillList(section) ? content : type ? [] : content.filter((s) => typeof s === 'string' && s.trim().split(/\s+/).length < 4);
+    const skills = (listed as unknown[]).filter(sendable);
+    return skills.length ? fact([skills.join(', ')]) : [];
+  });
+  let total = 0;
+  return [...facts, ...collectItems(sections)].filter(({ text }) => (total += text.length) <= 15000).slice(0, 80);
+}
+
+/** The section an item came from. */
+export const sectionOf = (id: string) => Number(id.replace('fact.', '').split('.')[0]);
 
 /** The list where it was, or by name once sections have moved. Two lists can share a name. */
 export function findSkillList(sections: Section[], { section, list }: { section: string; list: string }): SkillList | undefined {
