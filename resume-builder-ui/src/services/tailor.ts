@@ -21,6 +21,9 @@ export class TailorError extends Error {
  */
 export type ReviewItem = TailorItem & { current?: boolean; role?: string; answer?: string; term?: string };
 
+/** The English the person wants. Left out, the AI follows what most of the resume uses. */
+export type Spelling = 'UK' | 'US';
+
 /** A line with no suggestion is a strong one. */
 export interface Suggestion {
   id: string;
@@ -71,7 +74,7 @@ const filled = (value: unknown) => typeof value === 'string' && !!value.trim();
 
 /** Resolves with the usable entries of each list named in `usable`. Rejects with a `TailorError`. */
 async function post<T>(
-  body: { task: 'review' | 'job'; job?: string; samples?: string[]; items: ReviewItem[] },
+  body: { task: 'review' | 'refine' | 'job'; job?: string; samples?: string[]; spelling?: Spelling; items: ReviewItem[] },
   usable: { [K in keyof T]: T[K] extends (infer E)[] ? (entry: E) => boolean : never },
   { accessToken, onChallenge }: Session
 ): Promise<T> {
@@ -110,6 +113,29 @@ async function post<T>(
   );
 }
 
+const isSuggestion = (sent: Set<string>) => (s: Suggestion) =>
+  sent.has(s?.id) && ((s.verdict === 'rewrite' && filled(s.text)) || (s.verdict === 'ask' && filled(s.question)));
+
+/** Tries to improve one line, strong or not. Null when there is nothing better to offer. */
+export async function requestRefine({
+  item,
+  samples,
+  spelling,
+  ...session
+}: Session & { item: ReviewItem; samples?: string[]; spelling?: Spelling }): Promise<Suggestion | null> {
+  const { items } = await post<{ items: Suggestion[] }>(
+    {
+      task: 'refine',
+      samples: samples?.slice(0, 3).map((sample) => sample.slice(0, 600)),
+      spelling,
+      items: [{ ...item, role: item.role?.slice(0, 120) }],
+    },
+    { items: isSuggestion(new Set([item.id])) },
+    session
+  );
+  return items[0] ?? null;
+}
+
 /**
  * Rewrites and questions for the weak lines, small fixes and the best first line of each job
  * (each may be none). With an answer on any item, only the rewrites come back.
@@ -118,14 +144,16 @@ export function requestReview({
   items,
   job,
   samples,
+  spelling,
   ...session
-}: Session & { items: ReviewItem[]; job?: string; samples?: string[] }): Promise<Review> {
+}: Session & { items: ReviewItem[]; job?: string; samples?: string[]; spelling?: Spelling }): Promise<Review> {
   const sent = new Set(items.map((item) => item.id));
   return post<Review>(
     {
       task: 'review',
       job: job?.trim().slice(0, 8000) || undefined,
       samples: samples?.slice(0, 3).map((sample) => sample.slice(0, 600)),
+      spelling,
       items: items.map((item) => ({
         ...item,
         role: item.role?.slice(0, 120),
@@ -134,9 +162,7 @@ export function requestReview({
       })),
     },
     {
-      items: (s) =>
-        sent.has(s?.id) &&
-        ((s.verdict === 'rewrite' && filled(s.text)) || (s.verdict === 'ask' && filled(s.question))),
+      items: isSuggestion(sent),
       fixes: (f) => sent.has(f?.id) && FIX_KINDS.includes(f.kind) && filled(f.text),
       leads: (l) => sent.has(l?.line) && typeof l.why === 'string',
     },

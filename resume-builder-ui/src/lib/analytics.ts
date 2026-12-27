@@ -237,12 +237,12 @@ export function trackWordDownloaded(props: { template_id: string }): void {
 // ─── Resume review and job match ─────────────────────────────────────
 // Counts and codes only: never resume or job text.
 
-export function trackTailorRequested(props: { task: 'review' | 'job'; items: number }): void {
+export function trackTailorRequested(props: { task: 'review' | 'refine' | 'job'; items: number }): void {
   run((ph) => ph.capture('tailor_requested', props));
 }
 
 export function trackTailorCompleted(props: {
-  task: 'review' | 'job';
+  task: 'review' | 'refine' | 'job';
   results: number;
   success: boolean;
   code?: TailorErrorCode;

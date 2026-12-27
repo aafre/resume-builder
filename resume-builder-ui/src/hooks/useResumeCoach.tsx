@@ -3,11 +3,13 @@ import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
 import { trackTailorApplied } from '../lib/analytics';
-import { requestJobMatch, requestReview, TailorError, type Fix, type Requirement } from '../services/tailor';
+import {
+  requestJobMatch, requestRefine, requestReview, TailorError, type Fix, type Requirement, type Spelling, type Suggestion,
+} from '../services/tailor';
 import type { Section } from '../types';
 import {
   applyChange, describeChange, endLikeOthers, evenStops, lineKey, placeInRole, REVIEW_KEY, reviewItems,
-  type Change, type History,
+  type Change, type History, type LineSwap,
 } from '../utils/resumeReview';
 import { collectItems } from '../utils/tailorResume';
 import { readWords } from '../utils/wordMorph';
@@ -28,6 +30,8 @@ type Wanted = Requirement & { lineText: string | null };
 /** What outlives a refresh, per resume and per tab. */
 interface Saved {
   v: 1;
+  /** False when only single lines were rewritten. */
+  reviewed: boolean;
   notes: [string, Note][];
   leads: [string, string][];
   fixes: [string, LineFix][];
@@ -55,6 +59,7 @@ const isChange = (c: any) => {
 
 const isSaved = (s: any): s is Saved =>
   s?.v === 1 &&
+  typeof s.reviewed === 'boolean' &&
   isPairs(s.notes, (n) =>
     mayBeText(n?.why) &&
     ((n?.kind === 'rewrite' && isText(n.text)) || (n?.kind === 'ask' && isText(n.question) && mayBeText(n.text)))
@@ -81,12 +86,36 @@ function loadReview(resumeId: string | undefined): Saved | null {
   }
 }
 
+const ASKED_KEY = `${REVIEW_KEY}job-asked`;
+const SPELLING_KEY = 'efr-spelling';
+
+function stored(storage: () => Storage, key: string): string | null {
+  try {
+    return storage().getItem(key);
+  } catch {
+    return null; // storage blocked
+  }
+}
+
+function store(storage: () => Storage, key: string, value: string) {
+  try {
+    storage().setItem(key, value);
+  } catch {
+    // storage full or blocked: it lasts until the page closes
+  }
+}
+
+const loadSpelling = (): Spelling | undefined => {
+  const value = stored(() => localStorage, SPELLING_KEY);
+  return value === 'UK' || value === 'US' ? value : undefined;
+};
+
 function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeId?: string) {
   const { session } = useAuth();
   const [saved] = useState(() => loadReview(resumeId));
-  const [phase, setPhase] = useState<Phase>(saved ? 'ready' : 'idle');
+  const [phase, setPhase] = useState<Phase>(saved?.reviewed ? 'ready' : 'idle');
   const [message, setMessage] = useState('');
-  const [run, setRun] = useState(saved ? 1 : 0);
+  const [run, setRun] = useState(saved?.reviewed ? 1 : 0);
   const [notes, setNotes] = useState<ReadonlyMap<string, Note>>(() => new Map(saved?.notes));
   const [allLeads, setLeads] = useState<ReadonlyMap<string, string>>(() => new Map(saved?.leads));
   const [fixes, setFixes] = useState<ReadonlyMap<string, LineFix>>(() => new Map(saved?.fixes));
@@ -94,6 +123,11 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
   const [job, setJob] = useState(saved?.job ?? '');
   const [requirements, setRequirements] = useState<Wanted[] | null>(saved?.requirements ?? null);
   const [history, setHistory] = useState<History>(saved?.history ?? { done: [], undone: [] });
+  const [spelling, setSpelling] = useState(loadSpelling);
+  /** Whether they have been offered the job post step in this tab. */
+  const [jobAsked, setJobAsked] = useState(() => stored(() => sessionStorage, ASKED_KEY) !== null);
+  /** Single lines being rewritten now. */
+  const [refining, setRefining] = useState<ReadonlySet<string>>(new Set());
   /** The last undo or redo, for screen readers. `n` makes a repeat count as news. */
   const [said, setSaid] = useState({ text: '', n: 0 });
   const lines = useRef(new Map<string, HTMLElement>());
@@ -105,15 +139,14 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
   });
 
   useEffect(() => {
-    if (!resumeId || !run) return;
+    if (!resumeId) return;
+    const key = REVIEW_KEY + resumeId;
     const review: Saved = {
-      v: 1, notes: [...notes], leads: [...allLeads], fixes: [...fixes], read: [...read], job, requirements, history,
+      v: 1, reviewed: run > 0, notes: [...notes], leads: [...allLeads], fixes: [...fixes], read: [...read], job, requirements, history,
     };
-    try {
-      sessionStorage.setItem(REVIEW_KEY + resumeId, JSON.stringify(review));
-    } catch {
-      // storage full or blocked: the review lasts until the page closes
-    }
+    // A first line rewritten and then dismissed must not come back
+    const blank = !run && !notes.size && !history.done.length && !history.undone.length;
+    if (!blank || stored(() => sessionStorage, key)) store(() => sessionStorage, key, JSON.stringify(review));
   }, [resumeId, run, notes, allLeads, fixes, read, job, requirements, history]);
 
   const token = useCallback(() => {
@@ -209,6 +242,19 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
     setSaid(({ n }) => ({ text: `${back ? 'Undone' : 'Redone'}: ${describeChange(made)}`, n: n + 1 }));
   };
   const undo = (change?: Change) => step(true, change);
+  /** Takes back one line, even when it was changed together with others. */
+  const undoLine = (line: string) => {
+    const change = kept.get(lineKey(line));
+    const { done, undone } = latest.current.history;
+    const at = change ? done.lastIndexOf(change) : -1;
+    if (at < 0 || change?.kind !== 'rewrite') return;
+    const mine = (swap: LineSwap) => lineKey(swap.after) === lineKey(line);
+    const rest = change.lines.filter((swap) => !mine(swap));
+    if (!rest.length) return step(true, change);
+    const one: Change = { ...change, lines: change.lines.filter(mine) };
+    latest.current.history = { done: [...done.slice(0, at), { ...change, lines: rest }, one, ...done.slice(at + 1)], undone };
+    step(true, one);
+  };
   const redo = () => step(false);
 
   // Text fields keep their own undo, so these only act outside them
@@ -239,6 +285,13 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
       return next;
     });
 
+  type Item = ReturnType<typeof reviewItems>[number];
+  const toNote = ({ verdict, why, question, text }: Suggestion, item: Item, all: Item[]): Note => {
+    // Only a job's bullets follow each other's full stops
+    const ended = text && item.role ? endLikeOthers(all, text) : text;
+    return verdict === 'ask' ? { kind: 'ask', why, question: question!, text: ended } : { kind: 'rewrite', why, text: ended! };
+  };
+
   const review = async (jobText = job) => {
     if (phase === 'reading') return;
     const items = reviewItems(sections);
@@ -249,20 +302,14 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
     try {
       const accessToken = token();
       const [result, wanted] = await Promise.all([
-        requestReview({ items, job: posting, accessToken, onChallenge }),
+        requestReview({ items, job: posting, spelling, accessToken, onChallenge }),
         posting ? requestJobMatch({ job: posting, items: collectItems(sections), accessToken, onChallenge }) : null,
       ]);
       const text = new Map(items.map((item) => [item.id, item.text]));
-      const bullets = new Set(items.filter((item) => item.role).map((item) => item.id));
-      const ended = (id: string, line: string) => (bullets.has(id) ? endLikeOthers(items, line) : line);
+      const byId = new Map(items.map((item) => [item.id, item]));
       setNotes(
         new Map(
-          result.items.map(({ id, verdict, why, question, text: better }): [string, Note] => [
-            lineKey(text.get(id)!),
-            verdict === 'ask'
-              ? { kind: 'ask', why, question: question!, text: better && ended(id, better) }
-              : { kind: 'rewrite', why, text: ended(id, better!) },
-          ])
+          result.items.map((found) => [lineKey(text.get(found.id)!), toNote(found, byId.get(found.id)!, items)] as const)
         )
       );
       const slips = new Map(result.fixes.map((fix) => [lineKey(text.get(fix.id)!), fix]));
@@ -287,14 +334,45 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
     }
   };
 
+  /** Strong lines in the person's own words, for the AI to match. */
+  const voice = (items: Item[], but = '') =>
+    items
+      .filter(({ role, text }) => {
+        const key = lineKey(text);
+        return role && key !== but && read.has(key) && !notes.has(key) && !kept.has(key);
+      })
+      .slice(0, 3)
+      .map(({ text }) => text);
+
+  /** Tries to improve one line, strong or not. The result waits under it like any suggestion. False when there is none. */
+  const refine = async (line: string): Promise<boolean> => {
+    const key = lineKey(line);
+    const items = reviewItems(sections);
+    const item = items.find(({ text }) => lineKey(text) === key);
+    if (!item || refining.has(key) || phase === 'reading') return false;
+    setRefining((current) => new Set([...current, key]));
+    try {
+      const found = await requestRefine({
+        item, samples: voice(items, key), spelling, accessToken: token(),
+        onChallenge: () => toast('Quick check: tick the box at the bottom of the screen.', { id: 'refine' }),
+      });
+      if (found) {
+        setNote(key, toNote(found, item, items));
+        setSaid(({ n }) => ({ text: found.text ? 'AI suggestion ready under the line' : 'AI needs a detail for this line', n: n + 1 }));
+      } else toast('AI found nothing better. Your line stays as it is.', { id: 'refine' });
+      return !!found;
+    } catch (error) {
+      toast(explain(error), { id: 'refine' });
+      return false;
+    } finally {
+      setRefining((current) => new Set([...current].filter((other) => other !== key)));
+    }
+  };
+
   /** Writes a line from what the person said. Rejects with a readable message. */
   const write = async (item: { text: string; context?: string; answer: string; term?: string }, bullet = true): Promise<string> => {
     const current = reviewItems(sections);
-    const samples = current
-      .filter(({ role, text }) => role && read.has(lineKey(text)) && !notes.has(lineKey(text)) && !kept.has(lineKey(text)))
-      .slice(0, 3)
-      .map(({ text }) => text);
-    const { items } = await requestReview({ items: [{ id: '0', ...item }], samples, accessToken: token() });
+    const { items } = await requestReview({ items: [{ id: '0', ...item }], samples: voice(current), spelling, accessToken: token() });
     const text = items[0]?.text;
     if (!text) throw new Error('That answer did not give enough to write a line. Add a little more detail.');
     return bullet ? endLikeOthers(current, text) : text;
@@ -307,18 +385,21 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
     setNote(lineKey(line), { kind: 'rewrite', why: 'Written from your answer', text });
   };
 
-  const keep = (line: string) => {
-    const key = lineKey(line);
-    const better = notes.get(key)?.text;
-    if (!better) return;
-    const swaps = collectItems(latest.current.sections).flatMap(({ id, text }) =>
-      lineKey(text) === key ? [{ id, before: text, after: better }] : []
-    );
-    if (!commit({ kind: 'rewrite', lines: swaps })) return;
+  /** Takes the suggestions for these lines, as one change. */
+  const keep = (keys: string[]) => {
+    const swaps = collectItems(latest.current.sections).flatMap(({ id, text }) => {
+      const better = keys.includes(lineKey(text)) ? notes.get(lineKey(text))?.text : null;
+      return better ? [{ id, before: text, after: better }] : [];
+    });
+    const made = swaps.length ? commit({ kind: 'rewrite', lines: swaps }) : null;
+    if (!made) return null;
     // Anything already filed under the new wording is out of date
-    setNote(lineKey(better), null);
-    setFixes((current) => new Map([...current].filter(([before]) => before !== lineKey(better))));
-    trackTailorApplied({ kind: 'rewrite', count: 1 });
+    const written = new Set(swaps.map(({ after }) => lineKey(after)));
+    const drop = <T,>(current: ReadonlyMap<string, T>) => new Map([...current].filter(([key]) => !written.has(key)));
+    setNotes(drop);
+    setFixes(drop);
+    trackTailorApplied({ kind: 'rewrite', count: keys.length });
+    return made;
   };
 
   /** Lines that read as AI wrote them, each with the change that did it. */
@@ -366,6 +447,7 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
   };
 
   const open = useMemo(() => [...typed.keys()].filter((key) => leads.has(key) || notes.has(key)), [typed, notes, leads]);
+  const improvable = useMemo(() => [...typed.keys()].filter((key) => notes.get(key)?.text), [typed, notes]);
   const strong = useMemo(
     () => [...typed.keys()].filter((key) => read.has(key) && !notes.has(key)).length,
     [typed, read, notes]
@@ -380,8 +462,20 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
 
   return {
     phase, message, run, notes, leads, fixes: liveFixes, read, job, setJob, requirements, open, strong,
+    improvable, refining, spelling, jobAsked, canRefine: (line: string) => typed.has(lineKey(line)),
     history, kept, said: said.text, saidCount: said.n,
-    review, write, answer, keep, undo, redo, fix, lead, add, goTo,
+    review, refine, write, answer, keep, undo, undoLine, redo, fix, lead, add, goTo,
+    markJobAsked: () => {
+      setJobAsked(true);
+      store(() => sessionStorage, ASKED_KEY, '1');
+    },
+    chooseSpelling: (next: Spelling | undefined) => {
+      setSpelling(next);
+      store(() => localStorage, SPELLING_KEY, next ?? '');
+      // They follow the old choice
+      setFixes((current) => new Map([...current].filter(([, { kinds }]) => !kinds.includes('spelling'))));
+      if (run) setMessage('Press Review again to use this spelling across your resume.');
+    },
     dismissFix: (key: string) => setFixes((current) => new Map([...current].filter(([line]) => line !== key))),
     dismiss: (line: string) => {
       setNote(lineKey(line), null);

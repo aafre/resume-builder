@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { requestJobMatch, requestReview, TailorError } from '../tailor';
+import { requestJobMatch, requestRefine, requestReview, TailorError } from '../tailor';
 import * as analytics from '../../lib/analytics';
 
 vi.mock('../../lib/analytics');
@@ -20,6 +20,22 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
 });
 afterEach(() => vi.unstubAllGlobals());
+
+describe('requestRefine', () => {
+  const refine = () => requestRefine({ item: items[0], samples: ['Led a team'], spelling: 'UK', accessToken: 'session-token' });
+  const better = { id: '0', verdict: 'rewrite', why: '', question: null, text: 'Resolved tickets' };
+
+  it('sends one line and returns its suggestion', async () => {
+    reply(200, { success: true, items: [{ ...better, id: 'other' }, better] });
+    await expect(refine()).resolves.toEqual(better);
+    expect(sentBody()).toEqual({ task: 'refine', items, samples: ['Led a team'], spelling: 'UK', turnstile_token: 'bot-token' });
+  });
+
+  it('returns null when nothing usable came back', async () => {
+    reply(200, { success: true, items: [{ ...better, text: ' ' }] });
+    await expect(refine()).resolves.toBeNull();
+  });
+});
 
 describe('requestReview', () => {
   it('posts the items with the session and bot-check tokens, answers and terms capped', async () => {

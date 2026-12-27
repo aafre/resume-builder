@@ -148,7 +148,7 @@ function Suggestion({ text, coach }: { text: string; coach: ResumeCoach }) {
     tip = TIPS.kept;
     aside = (
       <Tip text="Undo" align="right" className="-my-2 ml-auto">
-        <button type="button" aria-label="Undo" onClick={() => coach.undo(kept)} className="btn-on-ink w-11 px-0">
+        <button type="button" aria-label="Undo" onClick={() => coach.undoLine(text)} className="btn-on-ink w-11 px-0">
           <Undo2 className="h-4 w-4" aria-hidden="true" />
         </button>
       </Tip>
@@ -180,7 +180,7 @@ function Suggestion({ text, coach }: { text: string; coach: ResumeCoach }) {
         )}
         <div className="flex flex-wrap gap-2">
           {note.text && (
-            <button type="button" data-coach-first onClick={() => coach.keep(text)} className="btn-primary gap-2 px-4 text-sm">
+            <button type="button" data-coach-first onClick={() => coach.keep([key])} className="btn-primary gap-2 px-4 text-sm">
               <Check className="h-4 w-4" aria-hidden="true" />
               Use this
             </button>
@@ -239,6 +239,8 @@ function Suggestion({ text, coach }: { text: string; coach: ResumeCoach }) {
 export default function CoachLine({ text, children }: { text: string; children: ReactNode }) {
   const coach = useResumeCoach();
   const ref = useRef<HTMLDivElement>(null);
+  const noteRef = useRef<HTMLDivElement>(null);
+  const waiting = useRef(false);
   const key = lineKey(typeof text === 'string' ? text : '');
   const register = coach?.register;
   const takeSnapshot = coach?.takeSnapshot;
@@ -255,29 +257,53 @@ export default function CoachLine({ text, children }: { text: string; children: 
     if (snapshot && ref.current) morphWords(ref.current, snapshot.words, snapshot.delay);
   }, [key, takeSnapshot]);
 
+  // The button goes once its suggestion is here, so focus follows, unless the person has moved on
+  const note = coach?.notes.get(key);
+  useEffect(() => {
+    if (!note || !waiting.current) return;
+    waiting.current = false;
+    if (document.activeElement === document.body) {
+      noteRef.current?.querySelector<HTMLElement>('[data-coach-first]')?.focus({ preventScroll: true });
+    }
+  }, [note]);
+
   if (!coach || !key) return <>{children}</>;
 
   const has = coach.notes.has(key) || coach.kept.has(key) || coach.leads.has(key);
   const strong = coach.phase === 'ready' && !has && coach.read.has(key) && !coach.fixes.has(key);
+  const busy = coach.refining.has(key);
+  const reading = coach.phase === 'reading';
+  const canRefine = !note && coach.canRefine(text);
+  const label = busy ? 'AI is rewriting this line' : strong ? 'Strong line. Rewrite it with AI anyway' : 'Rewrite this line with AI';
   return (
     // ph-no-capture: resume text and answers stay out of analytics
     <div className="ph-no-capture">
-      <div ref={ref} className={`relative ${coach.phase === 'reading' ? 'coach-reading' : ''} ${strong ? 'coach-strong' : ''}`}>
+      <div ref={ref} className={`relative ${reading || busy ? 'coach-reading' : ''} ${canRefine ? 'coach-room' : ''}`}>
         {children}
-        {strong && (
-          <Tip info text="Strong line. AI would leave it as it is." align="right" className="!absolute right-0 top-1/2 -translate-y-1/2">
+        {canRefine && (
+          <Tip text={label} align="right" className="!absolute right-0 top-1/2 -translate-y-1/2">
             <button
               type="button"
-              aria-label="Strong line. AI would leave it as it is."
-              className="inline-flex h-11 w-11 cursor-help items-center justify-center rounded-lg text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
+              aria-label={label}
+              aria-disabled={busy || reading}
+              onClick={async () => {
+                waiting.current = true;
+                if (!(await coach.refine(text))) waiting.current = false;
+              }}
+              className="relative inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink transition-colors duration-150 hover:bg-chalk-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text aria-disabled:opacity-50"
             >
-              <Check className="h-4 w-4" aria-hidden="true" />
+              <AiMark />
+              {strong && (
+                <span className="absolute bottom-1 right-1 rounded-full bg-white text-accent-text">
+                  <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
+                </span>
+              )}
             </button>
           </Tip>
         )}
       </div>
       {has && (
-        <div className="coach-note pt-2">
+        <div ref={noteRef} className="coach-note pt-2">
           <Suggestion key={key} text={text} coach={coach} />
         </div>
       )}

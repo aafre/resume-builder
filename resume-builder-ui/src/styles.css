@@ -192,8 +192,8 @@
   to { background-position: -60% 0; }
 }
 
-/* Room for the tick that marks a strong line */
-.coach-strong .ProseMirror {
+/* Room for the AI button at the end of a line */
+.coach-room .ProseMirror {
   padding-right: 2.25rem;
 }
 

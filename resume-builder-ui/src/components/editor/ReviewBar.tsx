@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { ArrowDown, ArrowRight, Check, CircleDashed, ClipboardList, Plus, Redo2, RotateCcw, SpellCheck, Undo2, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, Check, CircleDashed, ClipboardList, Plus, Redo2, RotateCcw, SkipForward, SpellCheck, Undo2, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useResumeCoach, type LineFix, type ResumeCoach } from '../../hooks/useResumeCoach';
 import type { Section } from '../../types';
@@ -19,9 +19,12 @@ const REASONS: Record<Exclude<LineFix['kinds'][number], 'stop'>, string> = {
   name: 'The usual way to write this name',
 };
 
-const reasonFor = ({ text, kinds }: LineFix) =>
+const reasonFor = ({ text, kinds }: LineFix, spelling?: string) =>
   kinds
-    .map((kind) => (kind === 'stop' ? `${text.endsWith('.') ? 'Full stop' : 'No full stop'}, like most of your lines` : REASONS[kind]))
+    .map((kind) => {
+      if (kind === 'stop') return `${text.endsWith('.') ? 'Full stop' : 'No full stop'}, like most of your lines`;
+      return kind === 'spelling' && spelling ? `${spelling} spelling, as you chose` : REASONS[kind];
+    })
     .join('. ');
 
 function Fixes({ coach }: { coach: ResumeCoach }) {
@@ -54,7 +57,7 @@ function Fixes({ coach }: { coach: ResumeCoach }) {
                     <ins className="font-semibold text-accent no-underline">{to || 'removed'}</ins>
                   </span>
                 ))}
-                <p className="text-[13px] text-white/70">{reasonFor(fix)}</p>
+                <p className="text-[13px] text-white/70">{reasonFor(fix, coach.spelling)}</p>
               </div>
               <Tip text="Fix this" align="right">
                 <button type="button" aria-label={`Fix ${name}`} onClick={() => apply([line])} className="btn-on-ink w-11 px-0">
@@ -237,6 +240,8 @@ export default function ReviewBar({ sections, jobOpen, onJobOpenChange }: Review
   const coach = useResumeCoach()!;
   const id = useId();
   const jobRef = useRef<HTMLTextAreaElement>(null);
+  const reviewRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(jobOpen);
   const cursor = useRef(-1);
   const reading = coach.phase === 'reading';
   const ready = coach.phase === 'ready';
@@ -246,7 +251,29 @@ export default function ReviewBar({ sections, jobOpen, onJobOpenChange }: Review
 
   useEffect(() => {
     if (jobOpen) jobRef.current?.focus();
+    // The button that closed the step went with it
+    else if (wasOpen.current) reviewRef.current?.focus({ preventScroll: true });
+    wasOpen.current = jobOpen;
   }, [jobOpen]);
+
+  const askForJob = jobOpen && !reading;
+  const start = () => {
+    if (reading) return;
+    if (!job && !coach.jobAsked) return onJobOpenChange(true);
+    void coach.review();
+  };
+  /** Leaves the job post step, with the post or without. */
+  const leaveStep = (post: string, andReview: boolean) => {
+    coach.markJobAsked();
+    coach.setJob(post);
+    onJobOpenChange(false);
+    if (andReview) void coach.review(post);
+  };
+  const improveAll = () => {
+    const total = coach.improvable.length;
+    const made = coach.keep(coach.improvable);
+    if (made) toastUndo(`Improved ${count(total, 'line')}`, () => coach.undo(made));
+  };
 
   const next = () => {
     // Page order, which is the order the lines are collected in
@@ -257,20 +284,24 @@ export default function ReviewBar({ sections, jobOpen, onJobOpenChange }: Review
   const weak = coach.open.filter((key) => coach.notes.has(key)).length;
   const title = reading
     ? 'Reading your resume'
-    : !ready
-      ? 'Optimize your resume'
-      : weak
-        ? `${count(coach.strong, 'strong line')}. ${weak} can be sharper.`
-        : left
-          ? `${count(left, 'line')} should move up`
-          : coach.fixes.size
-            ? 'Only small slips left'
-            : 'Every line looks strong';
+    : askForJob
+      ? 'Applying for a job?'
+      : !ready
+        ? 'Optimize your resume'
+        : weak
+          ? `${count(coach.strong, 'strong line')}. ${weak} can be sharper.`
+          : left
+            ? `${count(left, 'line')} should move up`
+            : coach.fixes.size
+              ? 'Only small slips left'
+              : 'Every line looks strong';
   const about = reading
     ? 'This takes about ten seconds. You can keep scrolling.'
-    : !ready
-      ? 'Weak lines, rewritten in seconds. You approve every change.'
-      : '';
+    : askForJob
+      ? 'Align your skills with the role and give yourself the best chance.'
+      : !ready
+        ? 'Weak lines, rewritten in seconds. You approve every change.'
+        : '';
 
   return (
     <>
@@ -286,26 +317,35 @@ export default function ReviewBar({ sections, jobOpen, onJobOpenChange }: Review
             </h2>
             {about && <p className="mt-1 max-w-[60ch] text-sm text-white/70">{about}</p>}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => void coach.review()}
-              aria-disabled={reading}
-              className={`${ready ? 'btn-on-ink border border-white/25' : 'btn-primary gap-2 px-5'} aria-disabled:opacity-60`}
-            >
-              {ready ? <RotateCcw className="h-4 w-4" aria-hidden="true" /> : <AiMark />}
-              {reading ? 'Reading...' : ready ? 'Review again' : 'Review my resume'}
-            </button>
-            {!jobOpen && (
-              <button type="button" onClick={() => onJobOpenChange(true)} className="btn-on-ink">
-                <ClipboardList className="h-4 w-4" aria-hidden="true" />
-                {coach.requirements ? 'Change job post' : 'Add a job post'}
+          {!askForJob && (
+            <div className="flex flex-wrap items-center gap-2">
+              {ready && coach.improvable.length > 1 && (
+                <button type="button" onClick={improveAll} className="btn-primary gap-2 px-5">
+                  <AiMark />
+                  Improve all {coach.improvable.length}
+                </button>
+              )}
+              <button
+                ref={reviewRef}
+                type="button"
+                onClick={start}
+                aria-disabled={reading}
+                className={`${ready ? 'btn-on-ink border border-white/25' : 'btn-primary gap-2 px-5'} aria-disabled:opacity-60`}
+              >
+                {ready ? <RotateCcw className="h-4 w-4" aria-hidden="true" /> : <AiMark />}
+                {reading ? 'Reading...' : ready ? 'Review again' : 'Review my resume'}
               </button>
-            )}
-          </div>
+              {!reading && (
+                <button type="button" onClick={() => onJobOpenChange(true)} className="btn-on-ink">
+                  <ClipboardList className="h-4 w-4" aria-hidden="true" />
+                  {job ? 'Change job post' : 'Add a job post'}
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
-        {jobOpen && (
+        {askForJob && (
           <div>
             <label htmlFor={`${id}-job`} className="mb-edit-field block text-sm font-semibold">
               Job post you are applying for
@@ -318,25 +358,34 @@ export default function ReviewBar({ sections, jobOpen, onJobOpenChange }: Review
               placeholder="Paste the full job post"
               className="ph-no-capture h-32 w-full resize-y rounded-lg border border-gray-300 bg-white p-3 text-base text-ink placeholder:text-ink/60 focus:outline-none focus:ring-2 focus:ring-accent-text sm:text-sm"
             />
-            <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-white/70">
-                {job && job.length < 50
-                  ? 'Paste a little more, at least 50 characters.'
-                  : job.length > 8000
-                    ? 'Only the first 8,000 characters are read.'
-                    : 'Align your skills with the role and give yourself the best chance.'}
-              </p>
+            <p role="status" className="mt-1 text-sm text-white/70 empty:hidden">
+              {job && job.length < 50
+                ? 'Paste a little more, at least 50 characters.'
+                : job.length > 8000
+                  ? 'Only the first 8,000 characters are read.'
+                  : ''}
+            </p>
+            <div className="mt-edit-field flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  coach.setJob('');
-                  onJobOpenChange(false);
-                }}
-                className="btn-on-ink"
+                aria-disabled={job.length < 50}
+                onClick={() => job.length >= 50 && leaveStep(coach.job, true)}
+                className="btn-primary gap-2 px-5 aria-disabled:opacity-60"
               >
-                <X className="h-4 w-4" aria-hidden="true" />
-                Remove job
+                <AiMark />
+                Review for this job
               </button>
+              {ready ? (
+                <button type="button" onClick={() => leaveStep('', false)} className="btn-on-ink border border-white/25">
+                  <X className="h-4 w-4" aria-hidden="true" />
+                  {job ? 'Remove job' : 'Cancel'}
+                </button>
+              ) : (
+                <button type="button" onClick={() => leaveStep('', true)} className="btn-on-ink border border-white/25">
+                  <SkipForward className="h-4 w-4" aria-hidden="true" />
+                  Skip, just review
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -348,16 +397,34 @@ export default function ReviewBar({ sections, jobOpen, onJobOpenChange }: Review
         {ready && coach.fixes.size > 0 && <Fixes key={coach.run} coach={coach} />}
         {ready && coach.requirements && <JobMatch key={`job-${coach.run}`} coach={coach} sections={sections} />}
 
-        <Link to="/privacy-policy#third-party" target="_blank" className="btn-on-ink -mb-2 -ml-3 text-white/70">
-          Privacy
-        </Link>
+        <div className="-mb-2 flex flex-wrap items-center justify-between gap-x-edit-group">
+          <div className="flex items-center gap-2">
+            <label htmlFor={`${id}-spelling`} className="text-sm text-white/70">
+              Spelling
+            </label>
+            <select
+              id={`${id}-spelling`}
+              value={coach.spelling ?? ''}
+              disabled={reading}
+              onChange={({ target: { value } }) => coach.chooseSpelling(value === 'UK' || value === 'US' ? value : undefined)}
+              className="min-h-11 rounded-lg border border-white/25 bg-ink px-3 text-base text-white focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-60 sm:text-sm"
+            >
+              <option value="">As I write it</option>
+              <option value="UK">UK</option>
+              <option value="US">US</option>
+            </select>
+          </div>
+          <Link to="/privacy-policy#third-party" target="_blank" className="btn-on-ink -mr-3 text-white/70">
+            Privacy
+          </Link>
+        </div>
       </section>
 
       <p role="status" className="sr-only">
         <span key={coach.saidCount}>{coach.said}</span>
       </p>
 
-      {ready && (left > 0 || done.length > 0 || undone.length > 0) && (
+      {!reading && (left > 0 || done.length > 0 || undone.length > 0) && (
         <div className="pointer-events-none sticky top-[calc(var(--header-height-mobile)+0.5rem)] z-20 mb-edit-group flex justify-end lg:top-[calc(var(--header-height-desktop)+0.5rem)]">
           <div className="pointer-events-auto inline-flex items-center rounded-lg bg-ink text-white shadow-xl ring-1 ring-white/25">
             <StepButton verb="Undo" change={done[done.length - 1]} Icon={Undo2} onClick={() => coach.undo()} />

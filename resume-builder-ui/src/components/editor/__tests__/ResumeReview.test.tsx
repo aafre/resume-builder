@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ResumeCoachProvider } from '../../../hooks/useResumeCoach';
-import { requestJobMatch, requestReview, TailorError } from '../../../services/tailor';
+import { requestJobMatch, requestRefine, requestReview, TailorError } from '../../../services/tailor';
 import type { Section } from '../../../types';
 import CoachLine from '../CoachLine';
 import ReviewBar from '../ReviewBar';
@@ -12,6 +12,7 @@ vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ session: { a
 vi.mock('../../../services/tailor', async (actual) => ({
   ...(await actual<object>()),
   requestReview: vi.fn(),
+  requestRefine: vi.fn(),
   requestJobMatch: vi.fn(),
 }));
 const undoToast = vi.hoisted(() => vi.fn());
@@ -61,10 +62,16 @@ function Harness({ jobs = JOB, resumeId }: { jobs?: typeof JOB; resumeId?: strin
 
 const texts = () => screen.getAllByTestId('line').map((line) => line.textContent);
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
+/** Starts a review without a job post. */
+const start = () => {
+  press('Review my resume');
+  press('Skip, just review');
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
   sessionStorage.clear();
+  localStorage.clear();
   // jsdom has no layout
   Element.prototype.scrollIntoView = vi.fn();
   Range.prototype.getBoundingClientRect = () => new DOMRect();
@@ -80,7 +87,7 @@ beforeEach(() => {
 
 async function review(props: Parameters<typeof Harness>[0] = {}) {
   const view = render(<Harness {...props} />);
-  press('Review my resume');
+  start();
   await screen.findByRole('button', { name: 'Review again' });
   return view;
 }
@@ -101,7 +108,7 @@ async function addGapLine(props: Parameters<typeof Harness>[0] = {}) {
   const view = render(<Harness {...props} />);
   press('Add a job post');
   fireEvent.change(screen.getByLabelText('Job post you are applying for'), { target: { value: 'Rota planning is essential. '.repeat(3) } });
-  press('Review my resume');
+  press('Review for this job');
   await screen.findByText('1 must-have not found on your resume');
   vi.mocked(requestReview).mockResolvedValue({
     items: [{ id: '0', verdict: 'rewrite', why: '', question: null, text: 'Planned rotas for 12 staff' }], fixes: [], leads: [],
@@ -160,7 +167,7 @@ describe('reviewing a resume in the editor', () => {
     vi.mocked(requestReview).mockResolvedValue({ items: [], fixes: [], leads: [] });
     const lines = ['Ran the depot.', 'Cut delays', 'Led the shift.', 'Trained staff.'];
     render(<Harness jobs={[{ ...JOB[0], description: lines }]} />);
-    press('Review my resume');
+    start();
     expect(await screen.findByText('Full stop, like most of your lines')).toBeInTheDocument();
     press(/^Fix /);
     expect(texts()[1]).toBe('Cut delays.');
@@ -201,7 +208,7 @@ describe('reviewing a resume in the editor', () => {
     render(<Harness jobs={[]} />);
     press('Add a job post');
     fireEvent.change(screen.getByLabelText('Job post you are applying for'), { target: { value: 'Rotas are essential. '.repeat(4) } });
-    press('Review my resume');
+    press('Review for this job');
     await screen.findByText('Add a job first, then answer this.');
     press('Add job');
     vi.mocked(requestReview).mockResolvedValue({
@@ -240,7 +247,7 @@ describe('reviewing a resume in the editor', () => {
     render(<Harness />);
     press('Add a job post');
     fireEvent.change(screen.getByLabelText('Job post you are applying for'), { target: { value: 'Rota planning is essential. '.repeat(3) } });
-    press('Review my resume');
+    press('Review for this job');
     await screen.findByText('1 must-have not found on your resume');
     vi.mocked(requestReview).mockResolvedValue({
       items: [{ id: '0', verdict: 'rewrite', why: '', question: null, text: 'Planned rotas for 12 staff' }], fixes: [], leads: [],
@@ -256,11 +263,135 @@ describe('reviewing a resume in the editor', () => {
   it('says why a review failed and lets the person try again', async () => {
     vi.mocked(requestReview).mockRejectedValue(new TailorError('busy', 'Try again later.'));
     render(<Harness />);
-    press('Review my resume');
+    start();
     await screen.findByText('Try again later.');
     expect(screen.getByRole('button', { name: 'Review my resume' })).toBeEnabled();
     expect(texts()).toEqual(START);
   });
+});
+
+const AI_BUTTON = /^(Rewrite this line with AI|Strong line)/;
+const refineLine = (line: number) =>
+  fireEvent.click(within(screen.getAllByRole('listitem').find((li) => within(li).queryByLabelText(`Type line ${line}`))!).getByRole('button', { name: AI_BUTTON }));
+
+describe('rewriting one line', () => {
+  it('works before any review, and survives a refresh', async () => {
+    vi.mocked(requestRefine).mockResolvedValue({ id: '0.0.1', verdict: 'rewrite', why: 'Hides the action', question: null, text: 'Trained staff' });
+    const view = render(<Harness resumeId="r1" />);
+    refineLine(2);
+    expect(screen.getByRole('button', { name: 'AI is rewriting this line' })).toHaveAttribute('aria-disabled', 'true');
+    expect(await screen.findByRole('button', { name: 'Use this' })).toHaveFocus();
+    expect(texts()).toEqual(START);
+    expect(vi.mocked(requestRefine).mock.lastCall![0].item).toMatchObject({ text: START[1], context: 'Planner' });
+    press('Use this');
+    expect(texts()[1]).toBe('Trained staff');
+    const after = texts() as string[];
+    view.unmount();
+
+    render(<Harness resumeId="r1" jobs={[{ ...JOB[0], description: after }]} />);
+    expect(screen.getByRole('button', { name: 'Review my resume' })).toBeInTheDocument();
+    press('Undo: rewrote a line');
+    expect(texts()).toEqual(START);
+  });
+
+  it('says so when there is nothing better, or when it fails', async () => {
+    vi.mocked(requestRefine).mockResolvedValue(null);
+    render(<Harness />);
+    refineLine(4);
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('AI found nothing better. Your line stays as it is.', expect.anything()));
+    vi.mocked(requestRefine).mockRejectedValue(new TailorError('limit_user', 'Try again tomorrow.'));
+    refineLine(4);
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Try again tomorrow.', expect.anything()));
+    expect(texts()).toEqual(START);
+  });
+
+  it('offers nothing on a line that is never sent, or one with a suggestion waiting', async () => {
+    render(<Harness jobs={[{ ...JOB[0], description: ['Reach me at sam@example.com', ...START.slice(1)] }]} />);
+    expect(screen.getAllByRole('button', { name: AI_BUTTON })).toHaveLength(3);
+    vi.mocked(requestReview).mockResolvedValue({
+      items: [{ id: '0.0.1', verdict: 'rewrite', why: '', question: null, text: 'Trained staff' }], fixes: [], leads: [],
+    });
+    start();
+    await screen.findByRole('button', { name: 'Use this' });
+    expect(screen.getAllByRole('button', { name: AI_BUTTON })).toHaveLength(2);
+  });
+});
+
+describe('improving every flagged line', () => {
+  const flag = () =>
+    vi.mocked(requestReview).mockResolvedValue({
+      items: [
+        { id: '0.0.1', verdict: 'rewrite', why: '', question: null, text: 'Trained staff' },
+        { id: '0.0.2', verdict: 'ask', why: '', question: 'What got better?', text: 'Tightened stock checks' },
+        { id: '0.0.3', verdict: 'ask', why: '', question: 'How?', text: null },
+      ],
+      fixes: [], leads: [],
+    });
+  const IMPROVED = [START[0], 'Trained staff', 'Tightened stock checks', START[3]];
+
+  it('changes them in one press and one undo, and leaves the rest', async () => {
+    flag();
+    await review();
+    press('Improve all 2');
+    expect(texts()).toEqual(IMPROVED);
+    press('Undo: rewrote 2 lines');
+    expect(texts()).toEqual(START);
+    expect(screen.getByRole('button', { name: 'Improve all 2' })).toBeInTheDocument();
+  });
+
+  it('takes back one of them from its own line', async () => {
+    flag();
+    await review();
+    press('Improve all 2');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Undo' })[0]);
+    expect(texts()).toEqual([START[0], START[1], 'Tightened stock checks', START[3]]);
+    press('Undo: rewrote a line');
+    expect(texts()).toEqual(START);
+    press('Redo: rewrote a line');
+    press('Redo: rewrote a line');
+    expect(texts()).toEqual(IMPROVED);
+  });
+});
+
+describe('the job post step', () => {
+  it('asks once, and not again after a skip', async () => {
+    const view = render(<Harness />);
+    press('Review my resume');
+    expect(screen.getByLabelText('Job post you are applying for')).toHaveFocus();
+    expect(requestReview).not.toHaveBeenCalled();
+    press('Skip, just review');
+    await screen.findByRole('button', { name: 'Review again' });
+    expect(requestJobMatch).not.toHaveBeenCalled();
+    press('Review again');
+    await waitFor(() => expect(requestReview).toHaveBeenCalledTimes(2));
+    view.unmount();
+    render(<Harness />);
+    press('Review my resume');
+    await waitFor(() => expect(requestReview).toHaveBeenCalledTimes(3));
+  });
+
+  it('waits for enough of a post', () => {
+    render(<Harness />);
+    press('Review my resume');
+    fireEvent.change(screen.getByLabelText('Job post you are applying for'), { target: { value: 'Planner' } });
+    press('Review for this job');
+    expect(screen.getByText('Paste a little more, at least 50 characters.')).toBeInTheDocument();
+    expect(requestReview).not.toHaveBeenCalled();
+  });
+});
+
+it('sends the chosen spelling, remembers it, and names it as the reason', async () => {
+  vi.mocked(requestReview).mockResolvedValue({ items: [], fixes: [{ id: '0.0.0', kind: 'spelling', text: 'Plan the routes' }], leads: [] });
+  const view = render(<Harness />);
+  fireEvent.change(screen.getByLabelText('Spelling'), { target: { value: 'UK' } });
+  start();
+  await screen.findByText('UK spelling, as you chose');
+  expect(vi.mocked(requestReview).mock.lastCall![0].spelling).toBe('UK');
+  fireEvent.change(screen.getByLabelText('Spelling'), { target: { value: 'US' } });
+  expect(screen.queryByText(/spelling, as you chose/)).not.toBeInTheDocument();
+  view.unmount();
+  render(<Harness />);
+  expect(screen.getByLabelText('Spelling')).toHaveValue('US');
 });
 
 describe('undo and redo of review changes', () => {
