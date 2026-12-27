@@ -116,7 +116,8 @@ export default function HeroFan() {
           <img
             // Must precede src: React sets attributes in order, and a src set
             // first starts the download even for the sheets phones never show.
-            loading={i === MID ? "eager" : "lazy"}
+            // The outer pair is hidden on phones; any other sheet can be the LCP.
+            loading={Math.abs(i - MID) === MID ? "lazy" : "eager"}
             src={`/hero/fan/${slug}-400.webp`}
             srcSet={`/hero/fan/${slug}-400.webp 400w, /hero/fan/${slug}-540.webp 540w`}
             sizes="(min-width: 768px) 270px, 150px"
@@ -126,7 +127,7 @@ export default function HeroFan() {
             decoding="async"
             className="w-full h-auto rounded-xl"
             // React 18.3 drops the camelCase prop, so the hint must be lowercase.
-            {...({ fetchpriority: i === MID ? "high" : "low" } as unknown as React.ImgHTMLAttributes<HTMLImageElement>)}
+            {...({ fetchpriority: Math.abs(i - MID) === MID ? "low" : "high" } as unknown as React.ImgHTMLAttributes<HTMLImageElement>)}
           />
           <span
             data-label
