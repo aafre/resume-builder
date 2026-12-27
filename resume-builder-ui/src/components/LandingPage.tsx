@@ -226,21 +226,21 @@ const LandingPage: React.FC = () => {
             Build your resume for free online with ATS-friendly templates. Download as PDF instantly — no sign up, no payment, no watermarks.
           </p>
           <div className="flex flex-wrap justify-center gap-4 mb-5">
-          <button
-            type="button"
-            className="btn-primary group px-7 text-base font-display"
-            onClick={() => navigate(hasResumes ? "/my-resumes" : "/templates")}
-          >
-            {hasResumes ? "My Resumes" : "Build My Free Resume"}
-            <ArrowRightIcon className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform duration-200" />
-          </button>
-          <button
-            type="button"
-            className="btn-secondary group px-7 text-base font-display"
-            onClick={() => navigate("/templates")}
-          >
-            View Templates
-          </button>
+            <button
+              type="button"
+              className="btn-primary group px-7 text-base font-display"
+              onClick={() => navigate(hasResumes ? "/my-resumes" : "/templates")}
+            >
+              {hasResumes ? "My Resumes" : "Build My Free Resume"}
+              <ArrowRightIcon className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform duration-200" />
+            </button>
+            <button
+              type="button"
+              className="btn-secondary group px-7 text-base font-display"
+              onClick={() => navigate("/templates")}
+            >
+              View Templates
+            </button>
           </div>
           <p className="font-mono text-xs tracking-wide text-ink/60">
             100% free · No sign-up · No paywall
