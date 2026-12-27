@@ -345,6 +345,10 @@ describe('improving every flagged line', () => {
     press('Improve all 2');
     fireEvent.click(screen.getAllByRole('button', { name: 'Undo' })[0]);
     expect(texts()).toEqual([START[0], START[1], 'Tightened stock checks', START[3]]);
+    // The message that came with "Improve all" still takes back the rest
+    act(() => undoToast.mock.calls[0][1]());
+    expect(texts()).toEqual(START);
+    press('Redo: rewrote a line');
     press('Undo: rewrote a line');
     expect(texts()).toEqual(START);
     press('Redo: rewrote a line');

@@ -227,9 +227,13 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
   const step = (back: boolean, target?: Change) => {
     const { done, undone } = latest.current.history;
     const from = back ? done : undone;
-    const change = target ?? from[from.length - 1];
-    const at = from.lastIndexOf(change);
+    let at = target ? from.lastIndexOf(target) : from.length - 1;
+    if (at < 0 && target?.kind === 'rewrite') {
+      // Undoing one of its lines split it; the rest still holds the same line objects
+      at = from.findIndex((c) => c.kind === 'rewrite' && c.lines.every((line) => target.lines.includes(line)));
+    }
     if (at < 0) return;
+    const change = from[at];
     const made = perform(change, back, true);
     const rest = from.filter((_, i) => i !== at);
     if (!made) {
