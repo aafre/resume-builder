@@ -72,7 +72,7 @@ describe('parseRequest', () => {
 
   it.each([
     ['80 items', { items: items(80, 1) }],
-    ['text of 600', { items: items(1, 600) }],
+    ['text of 1000', { items: items(1, 1000) }],
     ['15000 characters in total', { items: items(25, 600) }],
     ['context of 120', one({ context: 'c'.repeat(120) })],
     ['answer of 300', one({ answer: 'a'.repeat(300) })],
@@ -109,7 +109,7 @@ describe('parseRequest', () => {
     ['an unknown task', { task: 'tailor', job: JOB }],
     ['no items', { items: [] }],
     ['81 items', { items: items(81, 1) }],
-    ['text of 601', { items: items(1, 601) }],
+    ['text of 1001', { items: items(1, 1001) }],
     ['blank text', one({ text: '  ' })],
     ['numeric text', one({ text: 1 })],
     ['15001 characters in total', { items: [...items(25, 600), { id: 'z', text: 'x' }] }],
@@ -175,8 +175,8 @@ describe('cleanReview', () => {
   });
 
   it('drops a rewrite too long to send back', () => {
-    expect(keeps('', 'a'.repeat(600), { answer: 'x' })).toBe(true);
-    expect(keeps('', 'a'.repeat(601), { answer: 'x' })).toBe(false);
+    expect(keeps('', 'a'.repeat(1000), { answer: 'x' })).toBe(true);
+    expect(keeps('', 'a'.repeat(1001), { answer: 'x' })).toBe(false);
   });
 
   it.each([
@@ -269,14 +269,15 @@ describe('cleanRequirements', () => {
     status: 'missing',
     line: null,
     question: 'Have you done this?',
+    place: 'job',
     ...over,
   });
   const clean = (...raw: unknown[]) => cleanRequirements(raw, { job, items: lines });
 
   it('keeps a term the job names, whatever its case or spacing', () => {
-    expect(clean(need(' nmc registration '), need('Clear Handover'), need('news2'))).toEqual([
-      need('nmc registration'),
-      need('Clear Handover'),
+    expect(clean(need(' nmc registration ', { place: 'summary' }), need('Clear Handover', { place: 'skills' }), need('news2', { place: 'nowhere' }))).toEqual([
+      need('nmc registration', { place: 'summary' }),
+      need('Clear Handover', { place: 'skills' }),
       need('news2'),
     ]);
   });
@@ -355,8 +356,8 @@ describe('cleanFixes', () => {
   });
 
   it('drops a fix too long to send back', () => {
-    expect(fixed('x'.repeat(599), 'x'.repeat(600))).toBe('x'.repeat(600));
-    expect(fixed('x'.repeat(600), 'x'.repeat(601))).toBeUndefined();
+    expect(fixed('x'.repeat(999), 'x'.repeat(1000))).toBe('x'.repeat(1000));
+    expect(fixed('x'.repeat(1000), 'x'.repeat(1001))).toBeUndefined();
   });
 
   it('takes one known kind of fix per known line, and none for a rewritten line', () => {
@@ -420,7 +421,9 @@ describe('runTask', () => {
     ],
     lead: [{ role: '0', line: 'b', why: 'A real result' }],
   };
-  const model = () => vi.fn(async (prompt: string, _data: object) => replies[prompt]);
+  /** Picks the new line of every pair, wherever it stands. */
+  const newWins = (data: object) => (data as { pairs: { id: string }[] }).pairs.map(({ id }, i) => ({ id, better: i % 2 ? 'a' : 'b' }));
+  const model = () => vi.fn(async (prompt: string, data: object) => (prompt === 'compare' ? newWins(data) : replies[prompt]));
   const sent = (ask: ReturnType<typeof model>) => Object.fromEntries(ask.mock.calls);
 
   it('reviews, proofreads and picks first lines, each with only what its prompt reads', async () => {
@@ -433,6 +436,7 @@ describe('runTask', () => {
     });
     expect(sent(ask)).toEqual({
       review: { items: sentLines },
+      compare: { pairs: [{ id: 'a', context: 'Coordinator', a: lines[0].text, b: 'Planned delivery routes' }] },
       fix: { items: lines.map(({ id, text, context, current }) => ({ id, text, context, current })) },
       lead: { roles: [{ id: '0', title: 'Coordinator', lines: lines.map(({ id, text }) => ({ id, text })) }], job: JOB },
     });
@@ -454,14 +458,14 @@ describe('runTask', () => {
   it('asks for no first line when no job has two lines', async () => {
     const ask = model();
     await runTask(review([lines[0], { ...lines[1], role: undefined }]), ask);
-    expect(Object.keys(sent(ask))).toEqual(['review', 'fix']);
+    expect(Object.keys(sent(ask))).toEqual(['review', 'fix', 'compare']);
   });
 
   it('keeps the rest when a fix or lead call fails, and logs no text', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     const failing = (bad: string) => async (prompt: string) => {
       if (prompt === bad) throw Object.assign(new Error('quoted resume text'), { status: 429 });
-      return replies[prompt];
+      return replies[prompt] ?? [];
     };
 
     const noFixes = await runTask(review(), failing('fix'));
@@ -492,12 +496,45 @@ describe('runTask', () => {
   it('asks at most five questions, and keeps the tighter line of the rest', async () => {
     const vague = Array.from({ length: 7 }, (_, i) => ({ id: `${i}`, text: 'Was responsible for looking after the stock room every day' }));
     const reply = vague.map(({ id }) => ({ id, verdict: 'ask', why: '', question: 'What changed?', text: id === '6' ? 'Ran the stock room' : null }));
-    const { items } = (await runTask(review(vague), async (prompt) => (prompt === 'review' ? reply : []))) as { items: { id: string; verdict: string }[] };
+    const { items } = (await runTask(review(vague), async (prompt, data) => (prompt === 'review' ? reply : prompt === 'compare' ? newWins(data) : []))) as { items: { id: string; verdict: string }[] };
     expect(items.map(({ id, verdict }) => `${id} ${verdict}`)).toEqual(['0 ask', '1 ask', '2 ask', '3 ask', '4 ask', '6 rewrite']);
   });
 
-  it('refines with one prompt and drops an invented figure', async () => {
-    const ask = vi.fn(async () => [
+  it('drops a rewrite that does not beat the old line, and keeps a question without its tighter line', async () => {
+    const old = ['Was responsible for looking after the stock room', 'Was in charge of training for all of the new starters', 'Was responsible for the running of weekly stock counts'];
+    const items = old.map((text, i) => ({ id: `${i}`, text }));
+    const list = [
+      { id: '0', verdict: 'rewrite', why: '', question: null, text: 'Ran the stock room' },
+      { id: '1', verdict: 'rewrite', why: '', question: null, text: 'Trained new starters' },
+      { id: '2', verdict: 'ask', why: '', question: 'What changed?', text: 'Ran weekly stock counts' },
+    ];
+    const run = (compare: object[]) =>
+      runTask({ task: 'refine', items, turnstile_token: null }, async (prompt) => (prompt === 'compare' ? compare : list)) as Promise<{ items: { id: string; text: string | null }[] }>;
+    // The second pair is swapped, so "b" is the old line there
+    const judged = await run([{ id: '0', better: 'b' }, { id: '1', better: 'b' }, { id: '2', better: 'same' }]);
+    expect(judged.items.map(({ id, text }) => [id, text])).toEqual([['0', 'Ran the stock room'], ['2', null]]);
+    // Without a verdict the person decides
+    expect((await run([])).items).toHaveLength(3);
+  });
+
+  it('finds the skills named in an answer, and removes none', async () => {
+    const skills = [{ id: 's', name: 'Skills', skills: ['SQL', 'MS SQL'] }];
+    const answered = [{ id: '0', text: '', term: 'programming languages', answer: 'Python and Go' }];
+    const ask = vi.fn(async (prompt: string) =>
+      prompt === 'skills'
+        ? [
+            { action: 'add', list: 's', name: 'Python', line: '0', same: null, why: '' },
+            { action: 'add', list: 's', name: 'Rust', line: '0', same: null, why: '' },
+            { action: 'remove', list: 's', name: 'MS SQL', line: null, same: 'SQL', why: '' },
+          ]
+        : []
+    );
+    expect((await runTask(review(answered, { skills }), ask) as { skills: { name: string }[] }).skills.map(({ name }) => name)).toEqual(['Python']);
+    expect(sent(ask as ReturnType<typeof model>).skills).toMatchObject({ items: [{ id: '0', text: 'Python and Go' }] });
+  });
+
+  it('refines with one prompt and a second look, and drops an invented figure', async () => {
+    const ask = vi.fn(async (prompt: string, data: object) => prompt === 'compare' ? newWins(data) : [
       { id: 'a', verdict: 'rewrite', why: 'Hid the action', question: null, text: 'Ran the stock room' },
       { id: 'b', verdict: 'rewrite', why: 'Vague', question: null, text: 'Cut stock errors by 40%' },
     ]);
@@ -505,7 +542,10 @@ describe('runTask', () => {
     await expect(runTask({ task: 'refine', items: vague, spelling: 'US', turnstile_token: null }, ask)).resolves.toEqual({
       items: [{ id: 'a', verdict: 'rewrite', why: 'Hid the action', question: null, text: 'Ran the stock room' }],
     });
-    expect(ask.mock.calls).toEqual([['refine', { items: vague, spelling: 'US' }]]);
+    expect(ask.mock.calls).toEqual([
+      ['refine', { items: vague, spelling: 'US' }],
+      ['compare', { pairs: [{ id: 'a', context: undefined, a: vague[0].text, b: 'Ran the stock room' }] }],
+    ]);
   });
 
   it('fails when the review call fails', async () => {
@@ -521,7 +561,7 @@ describe('runTask', () => {
     const request: TailorRequest = { task: 'job', job: JOB, items: sentLines, turnstile_token: null };
 
     await expect(runTask(request, ask)).resolves.toEqual({
-      requirements: [{ term: 'manage stock', must: true, status: 'missing', line: null, question: 'Where?' }],
+      requirements: [{ term: 'manage stock', must: true, status: 'missing', line: null, question: 'Where?', place: 'job' }],
     });
     expect(ask.mock.calls).toEqual([['job', { job: JOB, items: sentLines }]]);
   });

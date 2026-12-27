@@ -18,6 +18,9 @@ export interface TailorItem {
   term?: string;
 }
 
+/** Longest line taken in or given back. */
+const MAX_LINE = 1000;
+
 type Spelling = 'UK' | 'US';
 
 /** One list on the resume, such as "Skills". */
@@ -75,6 +78,8 @@ export interface Requirement {
   status: 'shown' | 'partly' | 'missing';
   line: string | null;
   question: string | null;
+  /** Where proof of it belongs. */
+  place: 'skills' | 'summary' | 'job';
 }
 
 export const ERRORS = {
@@ -123,7 +128,7 @@ export function parseRequest(body: string): TailorRequest | null {
   const clean: TailorItem[] = [];
   for (const item of items) {
     const { id, text, context, current, role, answer, term } = item ?? {};
-    if (!isText(id, 100) || !id || !isText(text, 600) || !isOptional(context, 120)) return null;
+    if (!isText(id, 100) || !id || !isText(text, MAX_LINE) || !isOptional(context, 120)) return null;
     const next: TailorItem = { id, text: text.trim() ? text : '', context };
     if (task !== 'job') {
       if (!isOptional(answer, 300) || !isOptional(term, 60) || !isOptional(role, 120)) return null;
@@ -198,7 +203,10 @@ function numbers(text: string): string[] {
   return plain.match(/\p{Nd}+(?:[.,]\p{Nd}+)*(?:%|\+|(?:k|m|bn|x)(?![\p{L}\p{N}]))?/gu) ?? [];
 }
 
-/** At most two words the line did not have, and not at least a fifth shorter. */
+/**
+ * At most two new words, and not much shorter. A line that opens the same and is only cut
+ * back has mostly lost something, so it must come out far shorter to count.
+ */
 function barelyChanges(before: string, after: string): boolean {
   const tokens = (text: string) => words(text).flatMap((w) => w.key.match(TOKEN) ?? []);
   const old = tokens(before);
@@ -210,7 +218,7 @@ function barelyChanges(before: string, after: string): boolean {
     if (at < 0) added++;
     else spare.splice(at, 1);
   }
-  return added <= 2 && next.length > old.length * 0.8;
+  return added <= 2 && next.length > old.length * (next[0] === old[0] ? 0.55 : 0.8);
 }
 
 /**
@@ -222,8 +230,8 @@ function barelyChanges(before: string, after: string): boolean {
  */
 function usable(next: string, item: TailorItem): boolean {
   const squash = (text: string) => text.replace(/\s+/g, ' ').trim();
-  // 600 is the item cap: a longer line could not be sent back.
-  if (next.length > 600 || squash(next) === squash(item.text)) return false;
+  // A longer line could not be sent back.
+  if (next.length > MAX_LINE || squash(next) === squash(item.text)) return false;
 
   const source = [item.text, item.context, item.answer, item.term].join('\n');
   const known = new Set(numbers(source));
@@ -284,7 +292,7 @@ export function cleanRequirements(
   const kept: Requirement[] = [];
 
   for (const entry of raw) {
-    const { term, must, status, line, question } = (entry ?? {}) as Record<string, unknown>;
+    const { term, must, status, line, question, place } = (entry ?? {}) as Record<string, unknown>;
     const name = trimmed(term);
     // 60 is the cap on an item's term, which this comes back as.
     if (!name || name.length > 60) continue;
@@ -301,6 +309,7 @@ export function cleanRequirements(
       status: proven,
       line: best,
       question: proven === 'shown' ? null : trimmed(question),
+      place: place === 'skills' || place === 'summary' ? place : 'job',
     });
   }
   return kept;
@@ -380,7 +389,7 @@ export function cleanFixes(raw: unknown[], items: TailorItem[], suggestions: Sug
     unseen.delete(item.id);
 
     const next = trimmed(text);
-    if (!next || next.length > 600 || rewritten.has(item.id) || !KINDS.includes(kind as Fix['kind'])) continue;
+    if (!next || next.length > MAX_LINE || rewritten.has(item.id) || !KINDS.includes(kind as Fix['kind'])) continue;
     const fixed = keepCapital(item.text, next);
     if (fixed === item.text || figures(fixed) !== figures(item.text) || !onlySlips(item.text, fixed)) continue;
     kept.push({ id: item.id, kind: kind as Fix['kind'], text: fixed });
@@ -467,10 +476,40 @@ const MAX_ASKS = 5;
 // ponytail: English headings only. In another language the prompt has to notice.
 const isHobby = ({ role, context }: TailorItem) => !role && /\b(?:hobb(?:y|ies)|interests|pastimes?)\b/i.test(context ?? '');
 
-export type PromptName = 'review' | 'refine' | 'fix' | 'lead' | 'job' | 'skills';
+export type PromptName = 'review' | 'refine' | 'fix' | 'lead' | 'job' | 'skills' | 'compare';
 
 /** Sends one prompt and resolves with the list in the reply. */
 export type Ask = (prompt: PromptName, data: object) => Promise<unknown[]>;
+
+/** Extras: losing one must not lose the reply. */
+const optional = (ask: Ask) => (prompt: PromptName, data: object) =>
+  ask(prompt, data).catch((error) => {
+    // Name and status only: messages can quote the reply.
+    console.error(`tailor-resume ${prompt} failed:`, error?.status ?? error?.name);
+    return [] as unknown[];
+  });
+
+/**
+ * Drops every rewrite that a second look, not told which one is new, does not pick over the
+ * person's own line. A question whose tighter line goes stays a question.
+ */
+async function onlyStronger(suggestions: Suggestion[], items: TailorItem[], ask: Ask): Promise<Suggestion[]> {
+  const byId = new Map(items.map((i) => [i.id, i]));
+  // Every other pair is swapped, so a liking for "a" or "b" cannot decide
+  const pairs = suggestions
+    .filter((s) => s.text)
+    .map(({ id, text }, i) => {
+      const { text: old, context } = byId.get(id)!;
+      return { id, context, ...(i % 2 ? { a: text, b: old } : { a: old, b: text }) };
+    });
+  if (!pairs.length) return suggestions;
+  const verdicts = (await optional(ask)('compare', { pairs })) as { id?: unknown; better?: unknown }[];
+  if (!verdicts.length) return suggestions; // the check failed, so the person decides
+  const wins = new Set(
+    pairs.flatMap(({ id }, i) => (verdicts.find((v) => v?.id === id)?.better === (i % 2 ? 'a' : 'b') ? [id] : []))
+  );
+  return suggestions.flatMap((s) => (!s.text || wins.has(s.id) ? [s] : s.verdict === 'ask' ? [{ ...s, text: null }] : []));
+}
 
 /** The reply to a request, from as many prompts as it needs. */
 export async function runTask(request: TailorRequest, ask: Ask) {
@@ -483,43 +522,46 @@ export async function runTask(request: TailorRequest, ask: Ask) {
   const { samples, spelling } = request;
   if (request.task === 'refine') {
     const list = await ask('refine', { items: items.map(({ id, text, context }) => ({ id, text, context })), samples, spelling });
-    return { items: cleanReview(list, items) };
+    return { items: await onlyStronger(cleanReview(list, items), items, ask) };
   }
 
-  // Fixes and leads are extras: losing one must not lose the review.
-  const extra = (prompt: PromptName, data: object) =>
-    ask(prompt, data).catch((error) => {
-      // Name and status only: messages can quote the reply.
-      console.error(`tailor-resume ${prompt} failed:`, error?.status ?? error?.name);
-      return [] as unknown[];
-    });
+  const extra = optional(ask);
   // With an answer this is a follow-up on a line, not a review of the whole resume.
   const whole = !items.some((i) => i.answer);
   const roles = whole ? leadRoles(items) : [];
   // Hobbies get typo fixes and nothing else
   const judged = whole ? items.filter((i) => !isHobby(i)) : items;
 
-  const lists = whole && request.skills?.length ? request.skills : null;
+  const lists = request.skills?.length ? request.skills : null;
+  // An answer can name skills too: "Python, Go and Rust"
+  const proof = whole ? judged : items.flatMap(({ id, answer }) => (answer ? [{ id, text: answer }] : []));
 
-  const [reviewed, fixed, led, skilled] = await Promise.all([
-    judged.length
-      ? ask('review', {
-          items: judged.map(({ id, text, context, answer, term }) => ({ id, text, context, answer, term })),
-          samples,
-          spelling,
-        })
-      : [],
+  const review = async () => {
+    if (!judged.length) return [];
+    const list = await ask('review', {
+      items: judged.map(({ id, text, context, answer, term }) => ({ id, text, context, answer, term })),
+      samples,
+      spelling,
+    });
+    const found = cleanReview(list, judged, MAX_ASKS);
+    return whole ? onlyStronger(found, judged, ask) : found;
+  };
+
+  const [suggestions, fixed, led, skilled] = await Promise.all([
+    review(),
     whole
       ? extra('fix', { items: items.map(({ id, text, context, current }) => ({ id, text, context, current })), spelling })
       : [],
     roles.length ? extra('lead', { roles, job: request.job }) : [],
-    lists ? extra('skills', { lists, items: judged.map(({ id, text }) => ({ id, text })), job: request.job }) : [],
+    lists && proof.length
+      ? extra('skills', { lists, items: proof.map(({ id, text }) => ({ id, text })), job: request.job })
+      : [],
   ]);
-  const suggestions = cleanReview(reviewed, judged, MAX_ASKS);
+  const skills = cleanSkills(skilled, lists ?? [], proof, request.job).filter((s) => whole || s.action === 'add');
   return {
     items: suggestions,
     fixes: cleanFixes(fixed, items, suggestions),
     leads: cleanLeads(led, items),
-    ...(request.skills && { skills: cleanSkills(skilled, lists ?? [], judged, request.job) }),
+    ...(request.skills && { skills }),
   };
 }

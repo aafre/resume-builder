@@ -26,7 +26,7 @@ import {
 interface Case {
   name: string;
   /** The one prompt this case runs */
-  only: PromptName;
+  only: Exclude<PromptName, 'compare'>;
   request: TailorRequest;
   errors: (kept: any[], tried: number) => string[];
 }
@@ -195,6 +195,13 @@ const CASES: Case[] = [
       return asks > 2 ? [`asked ${asks} questions`] : [];
     },
   },
+  // Each says what came of the work. A rewrite that trims that off is weaker.
+  reviewCase('outcomes without a figure stay', [
+    { id: 'O1', context: 'Mobile Developer', text: 'Improved app performance by 50% and reduced memory use by 40%, making the whole system more efficient' },
+    { id: 'O2', context: 'Engineer', text: 'Built internal support tools, including a search assistant, improving productivity across the department' },
+    { id: 'O3', context: 'Engineer', text: 'Improved system reliability by introducing monitoring, alerting and automated failover across all services' },
+    { id: 'O4', context: 'Store Supervisor', text: 'Supervised a team of 8 and was in charge of opening and closing the store, cash handling and stock ordering' },
+  ], { O1: 'strong', O2: 'strong|ask', O3: 'strong|ask', O4: 'strong|ask' }),
   reviewCase('hobbies in another language', [{ id: 'H1', context: 'Loisirs', text: 'Randonnée, échecs et photographie' }], { H1: 'strong' }),
   reviewCase('refine: always tries', LINES.filter((l) => /^(W4|N3|W3|W2|N1)$/.test(l.id)), {
     // "strong" here is a rewrite the checks dropped for barely changing the line
@@ -285,6 +292,20 @@ const CASES: Case[] = [
   skillsCase('skills: fills an empty list', [{ id: 's', name: 'Skills', skills: [] }], {
     add: /tableau|kafka/i, addOnly: /tableau|power bi|dbt|kafka/i, remove: null,
   }),
+  {
+    name: 'skills: named in an answer',
+    only: 'skills',
+    request: {
+      task: 'review',
+      items: [{ id: '0', text: '', term: 'programming languages', answer: 'python, go and a bit of rust' }],
+      skills: [{ id: 'l', name: 'Languages', skills: ['English'] }, { id: 's', name: 'Key Skills', skills: ['SQL', 'Docker'] }],
+      turnstile_token: null,
+    },
+    errors: (kept: SkillChange[]) => {
+      const got = kept.map((k) => `${k.list} ${k.name}`).sort().join(', ');
+      return got === 's Go, s Python, s Rust' ? [] : [`got ${got || 'none'}`];
+    },
+  },
   skillsCase('skills: a tidy list stays', [
     { id: 's', name: 'Technical skills', skills: ['Tableau', 'Power BI', 'dbt', 'Kafka', 'SQL', 'Forklift licence'] },
   ], { addOnly: /^$/, remove: null }),
@@ -304,6 +325,20 @@ const CASES: Case[] = [
     ['Built Python services that load 2 TB of trade records a day into S3', 'Designed star schemas and data models for the finance reporting warehouse', 'Moved order events onto Kafka, cutting delays from minutes to seconds', 'Use Claude Code daily to write and review tests', 'Presented quarterly plans to the CFO and heads of trading', 'Worked at a mid-size asset manager for 4 years'],
     [[/kafka/i, 'shown'], [/data modell?ing/i, 'shown'], [/agile/i, 'missing'], [/snowflake/i, 'missing']],
     /northgate|global|solutions|pension|gym/i
+  ),
+  jobCase(
+    'whole resume counts',
+    `Full-stack engineer for a payments company. Requirements: 5-9 years of experience; multiple programming languages and frameworks; a degree in computer science or similar; Kubernetes; Terraform. You will build and run web services.`,
+    ['Work history spans about 11 years', 'Python, Go, React, Django, Docker, Kubernetes, PostgreSQL', 'BSc, Software Engineering', 'Built and ran the web services behind a loans product'],
+    [[/years/i, 'shown'], [/languages/i, 'shown'], [/degree|computer science/i, 'shown'], [/kubernetes/i, 'shown'], [/terraform/i, 'missing']],
+    /payments company/i
+  ),
+  jobCase(
+    'first job, no work history',
+    `Junior data analyst. Requirements: a degree in a numerate subject; Python or R; SQL; experience presenting findings. Nice to have: Tableau.`,
+    ['BSc, Mathematics', 'Python, SQL, Excel', 'Analysed 5 years of city cycling data for my dissertation and presented the findings to the faculty'],
+    [[/degree|numerate/i, 'shown'], [/python/i, 'shown'], [/sql/i, 'shown'], [/present/i, 'shown'], [/tableau/i, 'missing']],
+    /junior/i
   ),
   jobCase(
     'office job',
@@ -345,9 +380,10 @@ async function check(c: Case, model: string) {
   let tried = 0;
   let failure: unknown;
   const reply: any = await runTask(c.request, async (prompt, data) => {
-    if (prompt !== c.only) return [];
+    if (prompt !== c.only && prompt !== 'compare') return [];
     try {
       const answer = await askAI(prompt, data, model);
+      if (prompt === 'compare') return answer.list;
       usage = answer.usage;
       tried = answer.list.length;
       return answer.list;
