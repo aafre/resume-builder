@@ -56,6 +56,7 @@ export default function HeroFan() {
           gsap.to(labels, { autoAlpha: (i: number) => (i === active.current ? 1 : 0), duration: duration / 2, overwrite: true });
         };
 
+        gsap.set(labels, { autoAlpha: 0 }); // they are only `invisible`, so opacity would start at 1 and flash
         settle(still ? 0 : 0.5);
         gsap.to(cards, {
           ...pose,
