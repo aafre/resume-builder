@@ -90,12 +90,14 @@ export interface LineSwap {
   id: string;
   before: string;
   after: string;
+  /** Lines that already read like `after`. They are the person's, so undo leaves that many alone. */
+  twins?: number;
 }
 
 export type Change =
   | { kind: 'rewrite' | 'fix'; lines: LineSwap[] }
   | { kind: 'move'; line: string; from: number }
-  | { kind: 'add'; role: string; line: string; term: string };
+  | { kind: 'add'; role: string; line: string; term: string; twins?: number };
 
 export interface History {
   done: Change[];
@@ -124,12 +126,13 @@ export function swapLines(sections: Section[], lines: LineSwap[], back = false):
     return item;
   });
   const edits: TailorEdit[] = [];
-  const matched = lines.filter((line, i) => {
-    const item = inPlace[i] ?? items.find(({ id, text }) => !used.has(id) && holds(text, line));
-    if (!item) return false;
+  const matched = lines.flatMap((line, i) => {
+    const others = items.filter(({ id, text }) => !used.has(id) && holds(text, line));
+    const item = inPlace[i] ?? (others.length > (back ? (line.twins ?? 0) : 0) ? others[0] : undefined);
+    if (!item) return [];
     used.add(item.id);
     edits.push({ id: item.id, text: back ? line.before : line.after });
-    return true;
+    return [back ? line : { ...line, twins: items.filter(({ text }) => lineKey(text) === lineKey(line.after)).length }];
   });
   return { sections: applyEdits(sections, edits), matched };
 }
@@ -148,10 +151,11 @@ export function applyChange(sections: Section[], change: Change, back = false): 
   if (change.kind === 'add') {
     const lines = jobAt(sections, change.role)?.description;
     if (!Array.isArray(lines)) return null;
-    if (!back) return { sections: addLine(sections, change.role, change.line), change };
+    const same = lines.flatMap((text, k) => (typeof text === 'string' && lineKey(text) === lineKey(change.line) ? [k] : []));
+    if (!back) return { sections: addLine(sections, change.role, change.line), change: { ...change, twins: same.length } };
+    if (same.length <= (change.twins ?? 0)) return null;
     // The added line went to the end, so an identical one higher up is the person's
-    const at = lines.map((text) => typeof text === 'string' && lineKey(text)).lastIndexOf(lineKey(change.line));
-    if (at < 0) return null;
+    const at = same[same.length - 1];
     return {
       sections: mapDescriptions(sections, (all, role) => (role === change.role ? all.filter((_, k) => k !== at) : all)),
       change,
@@ -159,7 +163,7 @@ export function applyChange(sections: Section[], change: Change, back = false): 
   }
   const { sections: next, matched } = swapLines(sections, change.lines, back);
   if (!matched.length) return null;
-  return { sections: next, change: matched.length === change.lines.length ? change : { ...change, lines: matched } };
+  return { sections: next, change: { ...change, lines: matched } };
 }
 
 /** Final full stops follow whatever most of the person's own bullets do. */

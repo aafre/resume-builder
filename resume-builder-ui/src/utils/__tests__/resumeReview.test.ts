@@ -80,6 +80,27 @@ it('leaves a moved line alone once the person has moved it again', () => {
   expect(applyChange(job(['A', 'C', 'B']), change, true)).toBeNull();
 });
 
+describe('undo when another line reads the same', () => {
+  const job = (...description: string[]) =>
+    [{ name: 'Experience', type: 'experience', content: [{ company: 'Acme', title: 'Planner', dates: '', description }] }] as unknown as Section[];
+  const texts = (sections: Section[]) => (sections[0].content as { description: string[] }[])[0].description;
+
+  it('leaves it alone once the rewritten line has been edited', () => {
+    const lines = [{ id: '0.0.1', before: 'Responsible for training', after: 'Trained staff' }];
+    const made = applyChange(job('Trained staff', 'Responsible for training'), { kind: 'rewrite', lines })!;
+    expect(applyChange(job('Trained staff', 'My own words'), made.change, true)).toBeNull();
+    expect(texts(applyChange(made.sections, made.change, true)!.sections)).toEqual(['Trained staff', 'Responsible for training']);
+    expect(texts(applyChange(job('New line', 'Trained staff', 'Trained staff'), made.change, true)!.sections)).toContain('Trained staff');
+  });
+
+  it('leaves it alone once the added line has been edited', () => {
+    const made = applyChange(job('Trained staff'), { kind: 'add', role: '0.0', line: 'Trained staff', term: 'training' })!;
+    expect(texts(applyChange(made.sections, made.change, true)!.sections)).toEqual(['Trained staff']);
+    expect(applyChange(job('Trained staff', 'My own words'), made.change, true)).toBeNull();
+    expect(applyChange(job('Trained staff'), made.change, true)).toBeNull();
+  });
+});
+
 describe('evenStops', () => {
   const even = (texts: string[], fixed: [string, string][] = []) =>
     Object.fromEntries(evenStops(texts.map((text, i) => ({ id: `${i}`, role: '1.0', text })), new Map(fixed)));
