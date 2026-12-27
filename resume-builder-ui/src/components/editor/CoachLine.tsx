@@ -1,13 +1,33 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Check } from 'lucide-react';
+import { ArrowUpToLine, Check, Plus, SkipForward, Undo2, X } from 'lucide-react';
 import { useResumeCoach, type ResumeCoach } from '../../hooks/useResumeCoach';
 import { lineKey } from '../../utils/resumeReview';
 import { markdownToHtml } from '../../utils/tiptapConfig';
 import { toastUndo } from '../../utils/undoToast';
 import { morphWords } from '../../utils/wordMorph';
+import AiMark from '../icons/AiMark';
+import Tip from '../shared/Tip';
 
 const plain = (markdown: string) =>
   new DOMParser().parseFromString(markdownToHtml(markdown), 'text/html').body.textContent ?? '';
+
+/** Everything the app says sits on black under this label, so it cannot pass for resume text. */
+export function AiLabel({ children, tip }: { children: string; tip: string }) {
+  return (
+    <Tip text={tip}>
+      <button
+        type="button"
+        aria-label={`${children}. ${tip}`}
+        className="-my-2 inline-flex min-h-11 cursor-help items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 py-1 pl-2 pr-3 text-[13px] font-bold text-white">
+          <AiMark onInk className="h-4 w-4" />
+          {children}
+        </span>
+      </button>
+    </Tip>
+  );
+}
 
 /** The suggested line, with the words the old one did not have picked out. */
 export function NewWords({ before, after }: { before: string; after: string }) {
@@ -19,7 +39,7 @@ export function NewWords({ before, after }: { before: string; after: string }) {
         .split(/(\s+)/)
         .map((word, i) =>
           key(word) && !old.has(key(word)) ? (
-            <mark key={i} className="rounded-sm bg-accent/20 text-ink">
+            <mark key={i} className="bg-transparent font-semibold text-accent">
               {word}
             </mark>
           ) : (
@@ -30,7 +50,7 @@ export function NewWords({ before, after }: { before: string; after: string }) {
   );
 }
 
-/** A question whose answer becomes the line. */
+/** A question whose answer becomes the line. Sits on black. */
 export function AnswerForm({ question, submitLabel, onSubmit, onSkip }: {
   question: string;
   submitLabel: string;
@@ -58,7 +78,7 @@ export function AnswerForm({ question, submitLabel, onSubmit, onSkip }: {
 
   return (
     <form onSubmit={submit} className="space-y-edit-field">
-      <label htmlFor={id} className="block text-sm font-semibold text-ink">
+      <label htmlFor={id} className="block text-sm font-semibold text-white">
         {question}
       </label>
       <div className="flex flex-wrap gap-2">
@@ -73,82 +93,140 @@ export function AnswerForm({ question, submitLabel, onSubmit, onSkip }: {
           placeholder="A few words is enough"
           className="min-h-11 min-w-0 flex-[1_1_14rem] rounded-lg border border-gray-300 bg-white px-3 text-base text-ink placeholder:text-ink/60 focus:outline-none focus:ring-2 focus:ring-accent-text sm:text-sm"
         />
-        <button type="submit" aria-disabled={busy || !value.trim()} className="btn-secondary px-4 text-sm aria-disabled:opacity-60">
+        <button type="submit" aria-disabled={busy || !value.trim()} className="btn-primary gap-2 px-4 text-sm aria-disabled:opacity-60">
+          <AiMark className="h-4 w-4" />
           {busy ? 'Writing...' : submitLabel}
         </button>
         {onSkip && (
-          <button type="button" onClick={onSkip} className="btn-ghost text-sm">
+          <button type="button" onClick={onSkip} className="btn-on-ink">
+            <SkipForward className="h-4 w-4" aria-hidden="true" />
             Skip
           </button>
         )}
       </div>
-      <p role="alert" className="text-sm text-red-700 empty:hidden">
+      <p role="alert" className="text-sm text-red-300 empty:hidden">
         {problem}
       </p>
     </form>
   );
 }
 
+const TIPS = {
+  rewrite: 'AI wrote this. Green words are new. Your line stays as it is until you press Use this.',
+  ask: 'Only you know the missing fact. AI will not make one up.',
+  lead: 'Recruiters often read only the first line under a job.',
+  kept: 'You accepted AI wording here. Undo brings your own line back.',
+} as const;
+
 function Suggestion({ text, coach }: { text: string; coach: ResumeCoach }) {
   const key = lineKey(text);
   const note = coach.notes.get(key);
   const lead = coach.leads.get(key);
+  const [asking, setAsking] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
 
+  // The press that opened the question is gone, so focus moves to the answer
+  useEffect(() => {
+    if (asking) root.current?.querySelector('input')?.focus();
+  }, [asking]);
+
+  const leave = (label: string, Icon = X) => (
+    <button type="button" onClick={() => coach.dismiss(text)} className="btn-on-ink">
+      <Icon className="h-4 w-4" aria-hidden="true" />
+      {label}
+    </button>
+  );
+
+  let label = '';
+  let tip = '';
+  let why = '';
+  let aside: ReactNode = null;
+  let body: ReactNode = null;
   if (note?.kind === 'kept') {
-    return (
-      <p className="flex items-center gap-1 text-sm text-ink/60">
-        <Check className="h-4 w-4 text-accent-text" aria-hidden="true" /> Improved
-        <button type="button" onClick={() => coach.undo(text)} className="btn-ghost text-sm">
-          Undo
-        </button>
-      </p>
+    label = 'Changed by AI';
+    tip = TIPS.kept;
+    aside = (
+      <button type="button" onClick={() => coach.undo(text)} className="btn-on-ink -my-2 ml-auto">
+        <Undo2 className="h-4 w-4" aria-hidden="true" />
+        Undo
+      </button>
     );
-  }
-  return (
-    <>
-      {note?.kind === 'rewrite' && (
-        <div className="space-y-edit-field">
-          <p className="text-sm text-ink/60">{note.why}</p>
-          <p className="max-w-[70ch] text-base text-ink">
+  } else if (note?.kind === 'ask' && asking) {
+    label = 'Needs a detail';
+    tip = TIPS.ask;
+    body = (
+      <AnswerForm
+        question={note.question}
+        submitLabel="Write it"
+        onSubmit={async (said) => {
+          await coach.answer(text, said);
+          setAsking(false);
+        }}
+        onSkip={() => coach.dismiss(text)}
+      />
+    );
+  } else if (note) {
+    label = note.text ? 'AI suggestion' : 'Needs a detail';
+    tip = note.text ? TIPS.rewrite : TIPS.ask;
+    why = note.why;
+    body = (
+      <>
+        {note.text && (
+          <p className="max-w-[70ch] break-words text-base text-white">
             <NewWords before={text} after={note.text} />
           </p>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" data-coach-first onClick={() => coach.keep(text)} className="btn-primary px-4 text-sm">
+        )}
+        <div className="flex flex-wrap gap-2">
+          {note.text && (
+            <button type="button" data-coach-first onClick={() => coach.keep(text)} className="btn-primary gap-2 px-4 text-sm">
+              <Check className="h-4 w-4" aria-hidden="true" />
               Use this
             </button>
-            <button type="button" onClick={() => coach.dismiss(text)} className="btn-ghost text-sm">
-              Keep mine
+          )}
+          {note.kind === 'ask' && (
+            <button
+              type="button"
+              data-coach-first={note.text ? undefined : true}
+              onClick={() => setAsking(true)}
+              className={note.text ? 'btn-on-ink' : 'btn-primary gap-2 px-4 text-sm'}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add a detail
             </button>
-          </div>
+          )}
+          {note.text ? leave('Keep mine') : leave('Skip', SkipForward)}
         </div>
-      )}
-      {note?.kind === 'ask' && (
-        <AnswerForm
-          question={note.question}
-          submitLabel="Write it"
-          onSubmit={(said) => coach.answer(text, said)}
-          onSkip={() => coach.dismiss(text)}
-        />
-      )}
-      {lead && !note && (
-        <div className="flex flex-wrap items-center gap-2 text-sm text-ink">
-          <p className="min-w-0 flex-[1_1_14rem]">
-            <span className="font-semibold">The strongest line in this job.</span> {lead}
-          </p>
-          <button
-            type="button"
-            data-coach-first
-            onClick={() => toastUndo('Moved to the top', coach.lead(text))}
-            className="btn-secondary px-4 text-sm"
-          >
-            Move to top
-          </button>
-          <button type="button" onClick={() => coach.dismiss(text)} className="btn-ghost text-sm">
-            Leave it
-          </button>
-        </div>
-      )}
-    </>
+      </>
+    );
+  } else if (lead) {
+    label = 'Strongest line';
+    tip = TIPS.lead;
+    why = lead;
+    body = (
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          data-coach-first
+          onClick={() => toastUndo('Moved to the top', coach.lead(text))}
+          className="btn-primary gap-2 px-4 text-sm"
+        >
+          <ArrowUpToLine className="h-4 w-4" aria-hidden="true" />
+          Move to top
+        </button>
+        {leave('Leave it')}
+      </div>
+    );
+  }
+
+  return (
+    <div ref={root} className="flex flex-col gap-3 rounded-xl bg-ink p-4 text-white">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <AiLabel tip={tip}>{label}</AiLabel>
+        {why && <p className="min-w-0 text-sm text-white/70">{why}</p>}
+        {aside}
+      </div>
+      {body}
+    </div>
   );
 }
 
@@ -182,15 +260,20 @@ export default function CoachLine({ text, children }: { text: string; children: 
       <div ref={ref} className={`relative ${coach.phase === 'reading' ? 'coach-reading' : ''} ${strong ? 'coach-strong' : ''}`}>
         {children}
         {strong && (
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-accent-text">
-            <Check className="h-4 w-4" aria-hidden="true" />
-            <span className="sr-only">Strong line</span>
-          </span>
+          <Tip text="Strong line. AI would leave it as it is." align="right" className="!absolute right-0 top-1/2 -translate-y-1/2">
+            <button
+              type="button"
+              aria-label="Strong line. AI would leave it as it is."
+              className="inline-flex h-11 w-11 cursor-help items-center justify-center rounded-lg text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
+            >
+              <Check className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </Tip>
         )}
       </div>
       {has && (
-        <div className="coach-note px-1 pb-2 pt-3">
-          <Suggestion text={text} coach={coach} />
+        <div className="coach-note pt-2">
+          <Suggestion key={key} text={text} coach={coach} />
         </div>
       )}
     </div>

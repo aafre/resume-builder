@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState } fro
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { trackTailorApplied } from '../lib/analytics';
-import { requestJobMatch, requestReview, TailorError, type Requirement } from '../services/tailor';
+import { requestJobMatch, requestReview, TailorError, type Fix, type Requirement } from '../services/tailor';
 import type { Section } from '../types';
 import { addLine, endLikeOthers, evenStops, lineKey, moveLine, placeInRole, reviewItems } from '../utils/resumeReview';
 import { applyEdits, collectItems } from '../utils/tailorResume';
@@ -10,8 +10,12 @@ import { readWords } from '../utils/wordMorph';
 
 export type Note =
   | { kind: 'rewrite'; why: string; text: string }
-  | { kind: 'ask'; why: string; question: string }
+  /** `text` is a tighter line that needs no answer, when there is one. */
+  | { kind: 'ask'; why: string; question: string; text: string | null }
   | { kind: 'kept'; before: string };
+
+/** A corrected line. `kinds` say why; 'stop' is a final full stop evened out here. */
+export type LineFix = { text: string; kinds: (Fix['kind'] | 'stop')[] };
 
 type Phase = 'idle' | 'reading' | 'ready';
 type Snapshot = { words: ReturnType<typeof readWords>; delay: number };
@@ -24,7 +28,7 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate) {
   const [run, setRun] = useState(0);
   const [notes, setNotes] = useState<ReadonlyMap<string, Note>>(new Map());
   const [leads, setLeads] = useState<ReadonlyMap<string, string>>(new Map());
-  const [fixes, setFixes] = useState<ReadonlyMap<string, string>>(new Map());
+  const [fixes, setFixes] = useState<ReadonlyMap<string, LineFix>>(new Map());
   const [read, setRead] = useState<ReadonlySet<string>>(new Set());
   const [job, setJob] = useState('');
   const [requirements, setRequirements] = useState<(Requirement & { lineText: string | null })[] | null>(null);
@@ -88,15 +92,27 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate) {
       ]);
       const text = new Map(items.map((item) => [item.id, item.text]));
       const bullets = new Set(items.filter((item) => item.role).map((item) => item.id));
+      const ended = (id: string, line: string) => (bullets.has(id) ? endLikeOthers(items, line) : line);
       setNotes(
         new Map(
           result.items.map(({ id, verdict, why, question, text: better }): [string, Note] => [
             lineKey(text.get(id)!),
-            verdict === 'ask' ? { kind: 'ask', why, question: question! } : { kind: 'rewrite', why, text: bullets.has(id) ? endLikeOthers(items, better!) : better! },
+            verdict === 'ask'
+              ? { kind: 'ask', why, question: question!, text: better && ended(id, better) }
+              : { kind: 'rewrite', why, text: ended(id, better!) },
           ])
         )
       );
-      setFixes(evenStops(items, new Map(result.fixes.map((fix) => [lineKey(text.get(fix.id)!), fix.text]))));
+      const slips = new Map(result.fixes.map((fix) => [lineKey(text.get(fix.id)!), fix]));
+      const even = evenStops(items, new Map([...slips].map(([key, fix]) => [key, fix.text])));
+      setFixes(
+        new Map(
+          [...even].map(([key, fixed]): [string, LineFix] => {
+            const slip = slips.get(key);
+            return [key, { text: fixed, kinds: [...(slip ? [slip.kind] : []), ...(slip?.text === fixed ? [] : ['stop' as const])] }];
+          })
+        )
+      );
       setLeads(new Map(result.leads.map((lead) => [lineKey(text.get(lead.line)!), lead.why])));
       setRead(new Set(items.map((item) => lineKey(item.text))));
       setRequirements(wanted && wanted.map((r) => ({ ...r, lineText: (r.line && text.get(r.line)) || null })));
@@ -132,20 +148,21 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate) {
   const keep = (line: string) => {
     const key = lineKey(line);
     const note = notes.get(key);
-    if (note?.kind !== 'rewrite') return;
-    swap(new Map([[key, note.text]]));
+    if (!note || note.kind === 'kept' || !note.text) return;
+    const better = note.text;
+    swap(new Map([[key, better]]));
     setNotes((current) => {
       const next = new Map(current);
       next.delete(key);
-      return next.set(lineKey(note.text), { kind: 'kept', before: line });
+      return next.set(lineKey(better), { kind: 'kept', before: line });
     });
-    setRead((current) => new Set(current).add(lineKey(note.text)));
+    setRead((current) => new Set(current).add(lineKey(better)));
     // A lead or a fix belongs to the old wording
     setLeads((current) => {
       const why = current.get(key);
       const next = new Map(current);
       next.delete(key);
-      return why ? next.set(lineKey(note.text), why) : next;
+      return why ? next.set(lineKey(better), why) : next;
     });
     setFixes((current) => new Map([...current].filter(([before]) => before !== key)));
     trackTailorApplied({ kind: 'rewrite', count: 1 });
@@ -162,9 +179,10 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate) {
   const present = useMemo(() => new Set(collectItems(sections).map(({ text }) => lineKey(text))), [sections]);
   const liveFixes = useMemo(() => new Map([...fixes].filter(([before]) => present.has(before))), [fixes, present]);
 
-  /** Applies every small fix. Returns the way back. */
-  const fixAll = () => {
-    const changes = liveFixes;
+  /** Applies the small fixes for these lines, or for every line. Returns the way back. */
+  const fix = (keys: Iterable<string> = liveFixes.keys()) => {
+    const chosen = new Map([...keys].flatMap((key) => (liveFixes.has(key) ? [[key, liveFixes.get(key)!] as const] : [])));
+    const changes = new Map([...chosen].map(([key, { text }]) => [key, text]));
     // Suggestions follow the line to its corrected text
     const rekey = <T,>(map: ReadonlyMap<string, T>, pairs: ReadonlyMap<string, string>) =>
       new Map([...map].map(([key, value]): [string, T] => [lineKey(pairs.get(key) ?? key), value]));
@@ -178,11 +196,11 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate) {
       setRead((current) => new Set([...current].map((key) => lineKey(pairs.get(key) ?? key))));
     };
     move(changes);
-    setFixes(new Map());
+    setFixes((current) => new Map([...current].filter(([key]) => !chosen.has(key))));
     trackTailorApplied({ kind: 'fix', count: changes.size });
     return () => {
       move(back);
-      setFixes(changes);
+      setFixes((current) => new Map([...current, ...chosen]));
     };
   };
 
@@ -205,8 +223,8 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate) {
     [present, notes, leads]
   );
   const strong = useMemo(
-    () => [...present].filter((key) => read.has(key) && !leads.has(key) && (!notes.has(key) || notes.get(key)!.kind === 'kept')).length,
-    [present, read, notes, leads]
+    () => [...present].filter((key) => read.has(key) && (!notes.has(key) || notes.get(key)!.kind === 'kept')).length,
+    [present, read, notes]
   );
 
   const goTo = (line: string) => {
@@ -218,7 +236,8 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate) {
 
   return {
     phase, message, run, notes, leads, fixes: liveFixes, read, job, setJob, requirements, open, strong,
-    review, write, answer, keep, undo, fixAll, lead, add, goTo,
+    review, write, answer, keep, undo, fix, lead, add, goTo,
+    dismissFix: (key: string) => setFixes((current) => new Map([...current].filter(([line]) => line !== key))),
     dismiss: (line: string) => {
       setNote(lineKey(line), null);
       setLeads((current) => new Map([...current].filter(([key]) => key !== lineKey(line))));

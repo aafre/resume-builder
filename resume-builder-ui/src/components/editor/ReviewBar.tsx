@@ -1,34 +1,72 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { ArrowDown, Check } from 'lucide-react';
-import { useResumeCoach, type ResumeCoach } from '../../hooks/useResumeCoach';
+import { ArrowDown, ArrowRight, Check, CircleDashed, ClipboardList, Plus, RotateCcw, SpellCheck, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useResumeCoach, type LineFix, type ResumeCoach } from '../../hooks/useResumeCoach';
 import type { Section } from '../../types';
 import { changedWords, listRoles } from '../../utils/resumeReview';
 import { toastUndo } from '../../utils/undoToast';
-import { AnswerForm } from './CoachLine';
+import AiMark from '../icons/AiMark';
+import Tip from '../shared/Tip';
+import { AiLabel, AnswerForm } from './CoachLine';
 
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+const REASONS: Record<Exclude<LineFix['kinds'][number], 'stop'>, string> = {
+  typo: 'Typo',
+  tense: 'Tense that fits this job',
+  person: 'No "I" or "we", like your other lines',
+  spelling: 'Spelling, like most of your resume',
+  name: 'The usual way to write this name',
+};
+
+const reasonFor = ({ text, kinds }: LineFix) =>
+  kinds
+    .map((kind) => (kind === 'stop' ? `${text.endsWith('.') ? 'Full stop' : 'No full stop'}, like most of your lines` : REASONS[kind]))
+    .join('. ');
+
 function Fixes({ coach }: { coach: ResumeCoach }) {
-  const swaps = [...coach.fixes].flatMap(([before, after]) => changedWords(before, after));
+  const fixes = [...coach.fixes];
+  const apply = (keys?: string[]) =>
+    toastUndo(`Fixed ${count(keys?.length ?? fixes.length, 'slip')}`, coach.fix(keys));
   return (
-    <div className="border-t border-gray-200 pt-edit-group">
+    <div className="border-t border-white/15 pt-edit-group">
       <div className="flex flex-wrap items-center justify-between gap-edit-field">
-        <h3 className="text-base font-bold text-ink">{count(swaps.length, 'small slip')}</h3>
-        <button
-          type="button"
-          onClick={() => toastUndo(`Fixed ${count(swaps.length, 'slip')}`, coach.fixAll())}
-          className="btn-primary px-5"
-        >
-          Fix {swaps.length === 1 ? 'it' : `all ${swaps.length}`}
-        </button>
+        <h3 className="text-base font-bold">{count(fixes.length, 'small slip')}</h3>
+        {fixes.length > 1 && (
+          <button type="button" onClick={() => apply()} className="btn-on-ink border border-white/25">
+            <SpellCheck className="h-4 w-4" aria-hidden="true" />
+            Fix all {fixes.length}
+          </button>
+        )}
       </div>
-      <ul className="ph-no-capture mt-edit-field flex flex-wrap gap-x-5 gap-y-1 text-sm">
-        {swaps.map(({ from, to }, i) => (
-          <li key={i} className="min-w-0 break-words">
-            <del className="text-ink/60">{from || 'missing word'}</del>{' '}
-            <ins className="font-semibold text-accent-text no-underline">{to || 'removed'}</ins>
-          </li>
-        ))}
+      <ul className="ph-no-capture mt-edit-field divide-y divide-white/15">
+        {fixes.map(([line, fix]) => {
+          const swaps = changedWords(line, fix.text);
+          const name = swaps.map(({ from, to }) => from || to).join(', ');
+          return (
+            <li key={line} className="flex items-center gap-1 py-1">
+              <div className="min-w-0 flex-1 break-words py-1 text-sm">
+                {swaps.map(({ from, to }, i) => (
+                  <span key={i} className="mr-3 inline-block">
+                    <del className="text-white/60">{from || 'missing word'}</del>{' '}
+                    <ins className="font-semibold text-accent no-underline">{to || 'removed'}</ins>
+                  </span>
+                ))}
+                <p className="text-[13px] text-white/70">{reasonFor(fix)}</p>
+              </div>
+              <Tip text="Fix this" align="right">
+                <button type="button" aria-label={`Fix ${name}`} onClick={() => apply([line])} className="btn-on-ink w-11 px-0">
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </Tip>
+              <Tip text="Leave as it is" align="right">
+                <button type="button" aria-label={`Leave ${name}`} onClick={() => coach.dismissFix(line)} className="btn-on-ink w-11 px-0">
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </Tip>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
@@ -44,8 +82,8 @@ function Gap({ term, question, sections, coach }: { term: string; question: stri
   const [line, setLine] = useState<string | null>(null);
   const [added, setAdded] = useState(false);
 
-  if (added) return <p className="text-sm text-accent-text">Added to your resume.</p>;
-  if (!roles.length) return <p className="text-sm text-ink/60">Add a job first, then answer this.</p>;
+  if (added) return <p className="text-sm text-accent">Added to your resume.</p>;
+  if (!roles.length) return <p className="text-sm text-white/70">Add a job first, then answer this.</p>;
   if (line === null) {
     return (
       <AnswerForm
@@ -60,9 +98,9 @@ function Gap({ term, question, sections, coach }: { term: string; question: stri
   }
   return (
     <div className="space-y-edit-field">
-      <p className="max-w-[70ch] text-base text-ink">{line}</p>
+      <p className="max-w-[70ch] text-base">{line}</p>
       <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor={id} className="text-sm text-ink/60">
+        <label htmlFor={id} className="text-sm text-white/70">
           Add to
         </label>
         <select
@@ -83,11 +121,13 @@ function Gap({ term, question, sections, coach }: { term: string; question: stri
             coach.add(role, line);
             setAdded(true);
           }}
-          className="btn-primary px-4 text-sm"
+          className="btn-primary gap-2 px-4 text-sm"
         >
+          <Plus className="h-4 w-4" aria-hidden="true" />
           Add line
         </button>
-        <button type="button" onClick={() => setLine(null)} className="btn-ghost text-sm">
+        <button type="button" onClick={() => setLine(null)} className="btn-on-ink">
+          <RotateCcw className="h-4 w-4" aria-hidden="true" />
           Try again
         </button>
       </div>
@@ -96,45 +136,67 @@ function Gap({ term, question, sections, coach }: { term: string; question: stri
 }
 
 const STATUS = { shown: 'Shown', partly: 'Partly shown', missing: 'Not found' } as const;
+const MEANING = {
+  shown: 'A line on your resume proves this.',
+  partly: 'A line comes close but does not prove it.',
+  missing: 'Nothing on your resume shows this yet.',
+} as const;
 
 function JobMatch({ coach, sections }: { coach: ResumeCoach; sections: Section[] }) {
   const wanted = coach.requirements ?? [];
   const gaps = wanted.filter((r) => r.must && r.status === 'missing').length;
   return (
-    <div className="border-t border-gray-200 pt-edit-group">
-      <h3 className="text-base font-bold text-ink">
+    <div className="border-t border-white/15 pt-edit-group">
+      <h3 className="text-base font-bold">
         {!wanted.length
           ? 'No clear requirements in that job post'
           : gaps
             ? `${count(gaps, 'must-have')} not found on your resume`
             : 'Every must-have shows up on your resume'}
       </h3>
-      <ul className="ph-no-capture mt-edit-field divide-y divide-gray-200">
+      <ul className="ph-no-capture mt-edit-field divide-y divide-white/15">
         {wanted.map(({ term, must, status, lineText, question }) => (
           <li key={term}>
             {status === 'shown' ? (
               <div className="flex min-h-11 flex-wrap items-center gap-x-3 py-1 text-sm">
-                <Check className="h-4 w-4 shrink-0 text-accent-text" aria-hidden="true" />
-                <span className="font-semibold text-ink">{term}</span>
-                <span className="text-ink/60">{STATUS[status]}</span>
+                <Tip text={MEANING.shown}>
+                  <button
+                    type="button"
+                    aria-label={`${term}: ${STATUS.shown}. ${MEANING.shown}`}
+                    className="inline-flex min-h-11 cursor-help items-center gap-x-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <Check className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+                    <span className="font-semibold">{term}</span>
+                    <span className="text-white/70">{STATUS[status]}</span>
+                  </button>
+                </Tip>
                 {lineText && (
-                  <button type="button" onClick={() => coach.goTo(lineText)} className="btn-ghost ml-auto text-sm">
+                  <button type="button" onClick={() => coach.goTo(lineText)} className="btn-on-ink ml-auto">
                     See line
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </button>
                 )}
               </div>
             ) : (
               <details className="group">
-                <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-3 rounded-lg py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text [&::-webkit-details-marker]:hidden">
-                  <span className="h-2 w-2 shrink-0 rounded-full border border-ink/60 mx-1" aria-hidden="true" />
-                  <span className="font-semibold text-ink">{term}</span>
-                  <span className="text-ink/60">
+                <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-3 rounded-lg py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+                  {status === 'partly' ? (
+                    <CircleDashed className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+                  ) : (
+                    <X className="h-4 w-4 shrink-0 text-white/70" aria-hidden="true" />
+                  )}
+                  <span className="font-semibold">{term}</span>
+                  <span className="text-white/70">
                     {STATUS[status]}
                     {must ? '' : ', nice to have'}
                   </span>
-                  <span className="ml-auto px-3 font-medium text-accent-text group-open:hidden">I have this</span>
+                  <span className="ml-auto inline-flex items-center gap-2 px-3 font-medium text-accent group-open:hidden">
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    I have this
+                  </span>
                 </summary>
-                <div className="pb-edit-group pl-7 pt-1">
+                <div className="space-y-edit-field pb-edit-group pl-7 pt-1">
+                  <p className="text-sm text-white/70">{MEANING[status]}</p>
                   <Gap term={term} question={question ?? `Where have you used ${term}?`} sections={sections} coach={coach} />
                 </div>
               </details>
@@ -173,51 +235,60 @@ export default function ReviewBar({ sections, jobOpen, onJobOpenChange }: Review
     coach.goTo(coach.open[cursor.current]);
   };
 
+  const weak = coach.open.filter((key) => coach.notes.has(key)).length;
   const title = reading
-    ? 'Reading every line...'
+    ? 'Reading your resume'
     : !ready
-      ? 'Make this resume stronger'
-      : left
-        ? `${count(coach.strong, 'strong line')}, ${left} worth a look`
-        : coach.fixes.size
-          ? 'Only small slips left'
-          : 'Every line looks strong';
+      ? 'Optimize your resume'
+      : weak
+        ? `${count(coach.strong, 'strong line')}. ${weak} can be sharper.`
+        : left
+          ? `${count(left, 'line')} should move up`
+          : coach.fixes.size
+            ? 'Only small slips left'
+            : 'Every line looks strong';
+  const about = reading
+    ? 'This takes about ten seconds. You can keep scrolling.'
+    : !ready
+      ? 'Weak lines, rewritten in seconds. You approve every change.'
+      : '';
 
   return (
     <>
-      <section aria-labelledby={`${id}-title`} className="section-card mb-edit-section space-y-edit-group">
+      <section
+        aria-labelledby={`${id}-title`}
+        className="mb-edit-section space-y-edit-group rounded-xl bg-ink p-4 text-white sm:p-6 lg:p-8"
+      >
         <div className="flex flex-wrap items-center justify-between gap-edit-group">
           <div className="min-w-0 flex-[1_1_18rem]">
-            <h2 id={`${id}-title`} aria-live="polite" className="text-xl font-bold text-ink">
+            <AiLabel tip="AI reads your lines and suggests changes. Nothing changes until you say so.">AI review</AiLabel>
+            <h2 id={`${id}-title`} aria-live="polite" className="mt-2 text-balance text-2xl font-extrabold tracking-tight">
               {title}
             </h2>
-            {!ready && (
-              <p className="mt-1 max-w-[60ch] text-sm text-ink/60">
-                Strong lines stay as they are. Weak ones get a sharper version, or a question only you can answer.
-              </p>
-            )}
+            {about && <p className="mt-1 max-w-[60ch] text-sm text-white/70">{about}</p>}
           </div>
-          <div className="flex flex-wrap gap-2">
-            {!jobOpen && (
-              <button type="button" onClick={() => onJobOpenChange(true)} className="btn-ghost">
-                {coach.requirements ? 'Change job post' : 'Add a job post'}
-              </button>
-            )}
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => void coach.review()}
               aria-disabled={reading}
-              aria-describedby={`${id}-sent`}
-              className={`${ready ? 'btn-secondary' : 'btn-primary'} px-5 aria-disabled:opacity-60`}
+              className={`${ready ? 'btn-on-ink border border-white/25' : 'btn-primary gap-2 px-5'} aria-disabled:opacity-60`}
             >
+              {ready ? <RotateCcw className="h-4 w-4" aria-hidden="true" /> : <AiMark />}
               {reading ? 'Reading...' : ready ? 'Review again' : 'Review my resume'}
             </button>
+            {!jobOpen && (
+              <button type="button" onClick={() => onJobOpenChange(true)} className="btn-on-ink">
+                <ClipboardList className="h-4 w-4" aria-hidden="true" />
+                {coach.requirements ? 'Change job post' : 'Add a job post'}
+              </button>
+            )}
           </div>
         </div>
 
         {jobOpen && (
           <div>
-            <label htmlFor={`${id}-job`} className="mb-edit-field block text-sm font-semibold text-ink">
+            <label htmlFor={`${id}-job`} className="mb-edit-field block text-sm font-semibold">
               Job post you are applying for
             </label>
             <textarea
@@ -229,12 +300,12 @@ export default function ReviewBar({ sections, jobOpen, onJobOpenChange }: Review
               className="ph-no-capture h-32 w-full resize-y rounded-lg border border-gray-300 bg-white p-3 text-base text-ink placeholder:text-ink/60 focus:outline-none focus:ring-2 focus:ring-accent-text sm:text-sm"
             />
             <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-ink/60">
+              <p className="text-sm text-white/70">
                 {job && job.length < 50
                   ? 'Paste a little more, at least 50 characters.'
                   : job.length > 8000
                     ? 'Only the first 8,000 characters are read.'
-                    : 'Your review will also check your resume against this job.'}
+                    : 'Align your skills with the role and give yourself the best chance.'}
               </p>
               <button
                 type="button"
@@ -242,26 +313,25 @@ export default function ReviewBar({ sections, jobOpen, onJobOpenChange }: Review
                   coach.setJob('');
                   onJobOpenChange(false);
                 }}
-                className="btn-ghost text-sm"
+                className="btn-on-ink"
               >
+                <X className="h-4 w-4" aria-hidden="true" />
                 Remove job
               </button>
             </div>
           </div>
         )}
 
-        <p role="status" className="text-sm text-ink empty:hidden">
+        <p role="status" className="text-sm empty:hidden">
           {coach.message}
         </p>
 
         {ready && coach.fixes.size > 0 && <Fixes key={coach.run} coach={coach} />}
         {ready && coach.requirements && <JobMatch key={`job-${coach.run}`} coach={coach} sections={sections} />}
 
-        <p id={`${id}-sent`} className="max-w-[75ch] text-xs text-ink/60">
-          Review sends your summary, bullet points, answers, job titles, section names and any job post to OpenAI. Names
-          you typed inside those lines go too. Contact, employer and school fields are not sent, and lines with an email,
-          link or phone number are skipped.
-        </p>
+        <Link to="/privacy-policy#third-party" target="_blank" className="btn-on-ink -mb-2 -ml-3 text-white/70">
+          Privacy
+        </Link>
       </section>
 
       {ready && left > 0 && (
@@ -269,7 +339,7 @@ export default function ReviewBar({ sections, jobOpen, onJobOpenChange }: Review
           <button
             type="button"
             onClick={next}
-            className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-lg bg-ink px-4 text-sm font-semibold text-white shadow-xl transition-transform duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text focus-visible:ring-offset-2"
+            className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-lg bg-ink px-4 text-sm font-semibold text-white shadow-xl ring-1 ring-white/25 transition-transform duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text focus-visible:ring-offset-2"
           >
             Next line
             <span className="tabular-nums text-white/60">{left} left</span>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ResumeCoachProvider } from '../../../hooks/useResumeCoach';
 import { requestJobMatch, requestReview, TailorError } from '../../../services/tailor';
@@ -30,6 +31,7 @@ function Harness({ jobs = JOB }: { jobs?: typeof JOB }) {
   const lines = (sections[0].content as { description: string[] }[])[0]?.description ?? [];
   const addJob = () => setSections(([first, ...rest]) => [{ ...first, content: [{ ...JOB[0], description: [] }] } as unknown as Section, ...rest]);
   return (
+    <MemoryRouter>
     <ResumeCoachProvider sections={sections} setSections={setSections}>
       <ReviewBar sections={sections} jobOpen={jobOpen} onJobOpenChange={setJobOpen} />
       <button onClick={addJob}>Add job</button>
@@ -44,6 +46,7 @@ function Harness({ jobs = JOB }: { jobs?: typeof JOB }) {
         ))}
       </ol>
     </ResumeCoachProvider>
+    </MemoryRouter>
   );
 }
 
@@ -87,10 +90,49 @@ describe('reviewing a resume in the editor', () => {
 
   it('fixes every slip at once and hands back an undo', async () => {
     await review();
-    press('Fix it');
+    press(/^Fix /);
     expect(texts()[0]).toBe('Plan the routes');
     undoToast.mock.calls[0][1]();
     await waitFor(() => expect(texts()).toEqual(START));
+  });
+
+  it('fixes or leaves one slip at a time, and says why', async () => {
+    vi.mocked(requestReview).mockResolvedValue({
+      items: [], leads: [],
+      fixes: [{ id: '0.0.0', kind: 'typo', text: 'Plan the routes' }, { id: '0.0.3', kind: 'tense', text: 'Cuts delays by 30%' }],
+    });
+    await review();
+    expect(screen.getByText('Typo')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Fix all 2' })).toBeInTheDocument();
+    press('Leave Cut');
+    expect(screen.queryByText('Tense that fits this job')).not.toBeInTheDocument();
+    press(/^Fix /);
+    expect(texts()).toEqual(['Plan the routes', ...START.slice(1)]);
+    expect(screen.queryByText(/small slip/)).not.toBeInTheDocument();
+  });
+
+  it('names a full stop that was evened out', async () => {
+    vi.mocked(requestReview).mockResolvedValue({ items: [], fixes: [], leads: [] });
+    const lines = ['Ran the depot.', 'Cut delays', 'Led the shift.', 'Trained staff.'];
+    render(<Harness jobs={[{ ...JOB[0], description: lines }]} />);
+    press('Review my resume');
+    expect(await screen.findByText('Full stop, like most of your lines')).toBeInTheDocument();
+    press(/^Fix /);
+    expect(texts()[1]).toBe('Cut delays.');
+  });
+
+  it('offers the tighter line that came with a question', async () => {
+    vi.mocked(requestReview).mockResolvedValue({
+      items: [{ id: '0.0.2', verdict: 'ask', why: 'No result', question: 'What got better?', text: 'Improved stock check process' }],
+      fixes: [], leads: [],
+    });
+    await review();
+    expect(screen.queryByLabelText('What got better?')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add a detail' })).toBeInTheDocument();
+    press('Use this');
+    expect(texts()[2]).toBe('Improved stock check process');
+    press('Undo');
+    expect(texts()).toEqual(START);
   });
 
   it('puts a summary back with its line breaks after an undo', async () => {
@@ -98,7 +140,7 @@ describe('reviewing a resume in the editor', () => {
       items: [], fixes: [{ id: '1', kind: 'typo', text: 'Calm planner.\n\nLikes tidy depots.' }], leads: [],
     });
     await review();
-    press('Fix it');
+    press(/^Fix /);
     expect(screen.getByTestId('summary').textContent).toBe('Calm planner.\n\nLikes tidy depots.');
     undoToast.mock.calls[0][1]();
     await waitFor(() => expect(screen.getByTestId('summary').textContent).toBe(SUMMARY));
@@ -128,6 +170,8 @@ describe('reviewing a resume in the editor', () => {
 
   it('turns an answer into a line to accept', async () => {
     await review();
+    press('Add a detail');
+    expect(screen.getByLabelText('What got better?')).toHaveFocus();
     vi.mocked(requestReview).mockResolvedValue({
       items: [{ id: '0', verdict: 'rewrite', why: '', question: null, text: 'Halved stock errors' }], fixes: [], leads: [],
     });
