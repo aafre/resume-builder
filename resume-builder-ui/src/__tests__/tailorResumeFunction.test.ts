@@ -28,6 +28,7 @@ describe('parseRequest', () => {
     const sent = { id: 'a', text: 'Hi', answer: 'Said hello', term: 'greeting', name: 'Jo' };
     expect(parse({ job: JOB, email: 'a@b.c', items: [sent] })).toEqual({
       task: 'review',
+      job: JOB,
       items: [{ id: 'a', text: 'Hi', answer: 'Said hello', term: 'greeting' }],
       turnstile_token: 'tok',
     });
