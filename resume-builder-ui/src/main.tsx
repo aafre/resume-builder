@@ -48,11 +48,12 @@ if (rootEl.dataset.prerendered === "true") {
   // hydrateRoot ADOPTS that DOM in place (no innerHTML wipe), so the H1 keeps
   // LCP credit. No flushSync here: hydration preserves the existing DOM, so
   // there is no shell-header→React-header swap and thus no 64px CLS shift.
-  // A failed preload still hydrates; the route then loads through Suspense.
+  // If the chunk fails twice the page stays as static HTML: hydrating without it
+  // would blank the page.
   // Production builds drop console output: scripts/prerender.ts is what proves
   // the first client render matches the prerendered snapshot.
   preloadRoute(landingPath)
-    .catch(() => {})
+    .catch(() => preloadRoute(landingPath))
     .then(() =>
       hydrateRoot(rootEl, app, {
         onRecoverableError: (error) => console.error("[hydration]", error),
