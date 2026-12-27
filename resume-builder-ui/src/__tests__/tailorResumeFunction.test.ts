@@ -4,6 +4,7 @@ import {
   cleanLeads,
   cleanRequirements,
   cleanReview,
+  cleanSkills,
   parseRequest,
   runTask,
   type TailorItem,
@@ -524,4 +525,46 @@ describe('runTask', () => {
     });
     expect(ask.mock.calls).toEqual([['job', { job: JOB, items: sentLines }]]);
   });
+});
+
+describe('cleanSkills', () => {
+  const lists = [{ id: 's', name: 'Skills', skills: ['Microsoft Excel', 'MS Excel', 'SQL', 'SQL', 'Baking'] }];
+  const lines = [{ id: 'a', text: 'Moved nightly jobs to dbt and Kafka' }, { id: 'h', text: 'Chess', context: 'Hobbies' }];
+  const names = (raw: object[], job?: string) =>
+    cleanSkills(raw.map((entry) => ({ list: 's', line: null, same: null, why: '', ...entry })), lists, lines, job).map((k) => `${k.action} ${k.name}`);
+
+  it('adds only what the named line says and no list holds', () => {
+    expect(names([
+      { action: 'add', name: 'Kafka', line: 'a' },
+      { action: 'add', name: 'Airflow', line: 'a' },
+      { action: 'add', name: 'Excel', line: 'a' },
+      { action: 'add', name: 'dbt', line: 'nope' },
+      { action: 'add', name: 'Chess', line: 'h' },
+      { action: 'add', name: 'dbt', line: 'a', list: 'other' },
+    ])).toEqual(['add Kafka']);
+  });
+
+  it('removes a repeat, but never both of a pair', () => {
+    expect(names([
+      { action: 'remove', name: 'MS Excel', same: 'Microsoft Excel' },
+      { action: 'remove', name: 'Microsoft Excel', same: 'MS Excel' },
+      { action: 'remove', name: 'SQL', same: 'SQL' },
+      { action: 'remove', name: 'Baking', same: 'Baking' },
+    ])).toEqual(['remove MS Excel', 'remove SQL']);
+  });
+
+  it('removes an unrelated skill only for a job, with a reason', () => {
+    const baking = { action: 'remove', name: 'Baking', why: 'Not used in this job' };
+    expect(names([baking])).toEqual([]);
+    expect(names([{ ...baking, why: '' }], JOB)).toEqual([]);
+    expect(names([baking], JOB)).toEqual(['remove Baking']);
+  });
+});
+
+it('rejects skill lists that are malformed or over the caps', () => {
+  const list = { id: 's', name: 'Skills', skills: ['SQL'] };
+  expect(parse({ skills: [{ ...list, extra: 1 }] })).toMatchObject({ skills: [list] });
+  for (const skills of ['SQL', [{ ...list, skills: [1] }], [list, list], [{ ...list, skills: Array(61).fill('SQL') }]]) {
+    expect(parse({ skills })).toBeNull();
+  }
 });

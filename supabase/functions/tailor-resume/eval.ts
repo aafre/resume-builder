@@ -16,6 +16,8 @@ import {
   type Lead,
   type PromptName,
   type Requirement,
+  type SkillChange,
+  type SkillList,
   type Suggestion,
   type TailorItem,
   type TailorRequest,
@@ -27,6 +29,34 @@ interface Case {
   only: PromptName;
   request: TailorRequest;
   errors: (kept: any[], tried: number) => string[];
+}
+
+const BANK_JOB =
+  `Northgate Bank is hiring a Vice President, Data Engineering. Northgate Bank serves clients in 40 countries and values global solutions. You will build data platforms for our trading business.\nRequirements: strong Java or Python; data modelling; ETL pipelines on AWS (e.g. Lambda, Glue); Kafka or similar streaming; experience in investment banking; Agile delivery; working with senior stakeholders.\nNice to have: Agentic AI and AI coding tools, Snowflake.\nBenefits: pension, gym.`;
+
+const SKILL_LINES: TailorItem[] = [
+  { id: 'k1', context: 'Data Analyst', text: 'Built a Tableau dashboard that replaced four weekly Power BI reports' },
+  { id: 'k2', context: 'Data Analyst', text: 'Moved 30 nightly jobs to dbt and fed them from Kafka' },
+  { id: 'k3', context: 'Data Analyst', text: 'Presented results to the sales team every month' },
+];
+
+/** `add` must turn up and nothing outside `addOnly` may; `remove` must turn up, or null for none. */
+function skillsCase(name: string, skills: SkillList[], want: { add?: RegExp; addOnly: RegExp; remove: RegExp | null }, job?: string): Case {
+  return {
+    name,
+    only: 'skills',
+    request: { task: 'review', items: SKILL_LINES, skills, job, turnstile_token: null },
+    errors: (kept: SkillChange[]) => {
+      const names = (action: string) => kept.filter((k) => k.action === action).map((k) => k.name);
+      const [added, removed] = [names('add'), names('remove')];
+      return [
+        ...added.filter((n) => !want.addOnly.test(n)).map((n) => `added ${n}`),
+        ...(want.add && !added.some((n) => want.add!.test(n)) ? [`did not add ${want.add}`] : []),
+        ...removed.filter((n) => !want.remove?.test(n)).map((n) => `removed ${n}`),
+        ...(want.remove && !removed.length ? [`did not remove ${want.remove}`] : []),
+      ];
+    },
+  };
 }
 
 /** `want` says what should come back per id, "|" between good answers; "strong" means left out. */
@@ -248,6 +278,17 @@ const CASES: Case[] = [
     { 1: /^Organized the color/, 2: /^Analyzed labor/ },
     'US'
   ),
+  skillsCase('skills: adds what a line proves, drops a repeat', [
+    { id: 's', name: 'Skills', skills: ['Microsoft Excel', 'SQL', 'MS Excel', 'PostgreSQL', 'Rota planning'] },
+    { id: 'l', name: 'Languages', skills: ['English', 'Polish'] },
+  ], { add: /tableau|power bi/i, addOnly: /tableau|power bi|dbt|kafka/i, remove: /^(MS|Microsoft) Excel$/ }),
+  skillsCase('skills: a tidy list stays', [
+    { id: 's', name: 'Technical skills', skills: ['Tableau', 'Power BI', 'dbt', 'Kafka', 'SQL', 'Forklift licence'] },
+  ], { addOnly: /^$/, remove: null }),
+  skillsCase('skills: drops what a job has no use for', [
+    { id: 's', name: 'Skills', skills: ['Tableau', 'Power BI', 'dbt', 'Kafka', 'SQL', 'Forklift driving', 'Cake decorating'] },
+  ], { addOnly: /^$/, remove: /forklift|cake/i }, BANK_JOB),
+  skillsCase('skills: no list for them', [{ id: 'h', name: 'Interests', skills: ['Chess', 'Hiking'] }], { addOnly: /^$/, remove: null }),
   leadCase('first lines', ['A.2']),
   leadCase(
     'first lines for a job',
@@ -256,7 +297,7 @@ const CASES: Case[] = [
   ),
   jobCase(
     'bank job',
-    `Northgate Bank is hiring a Vice President, Data Engineering. Northgate Bank serves clients in 40 countries and values global solutions. You will build data platforms for our trading business.\nRequirements: strong Java or Python; data modelling; ETL pipelines on AWS (e.g. Lambda, Glue); Kafka or similar streaming; experience in investment banking; Agile delivery; working with senior stakeholders.\nNice to have: Agentic AI and AI coding tools, Snowflake.\nBenefits: pension, gym.`,
+    BANK_JOB,
     ['Built Python services that load 2 TB of trade records a day into S3', 'Designed star schemas and data models for the finance reporting warehouse', 'Moved order events onto Kafka, cutting delays from minutes to seconds', 'Use Claude Code daily to write and review tests', 'Presented quarterly plans to the CFO and heads of trading', 'Worked at a mid-size asset manager for 4 years'],
     [[/kafka/i, 'shown'], [/data modell?ing/i, 'shown'], [/agile/i, 'missing'], [/snowflake/i, 'missing']],
     /northgate|global|solutions|pension|gym/i
@@ -287,12 +328,13 @@ const CASES: Case[] = [
 const show = (kept: any[]) =>
   kept.map((k) => {
     if (k.term) return `${k.must ? 'must' : 'nice'} ${k.status}: ${k.term}${k.line ? ` (${k.line})` : ''}`;
+    if (k.action) return `${k.action} ${k.name}: ${k.line ?? k.same ?? k.why}`;
     if (k.line) return `${k.line} first: ${k.why}`;
     return `${k.id} ${k.verdict ?? k.kind}: ${[k.why, k.question, k.text].filter(Boolean).join(' | ')}`;
   });
 
 /** Where each prompt's results sit in the reply. */
-const RESULT = { review: 'items', refine: 'items', fix: 'fixes', lead: 'leads', job: 'requirements' } as const;
+const RESULT = { review: 'items', refine: 'items', fix: 'fixes', lead: 'leads', job: 'requirements', skills: 'skills' } as const;
 
 async function check(c: Case, model: string) {
   const started = Date.now();

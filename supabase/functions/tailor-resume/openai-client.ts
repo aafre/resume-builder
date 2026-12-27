@@ -11,10 +11,10 @@ export const MODEL = 'gpt-6-luna';
 const MAX_OUTPUT_TOKENS = 16000;
 
 /** The field of each prompt's reply that holds its list. */
-const LIST = { review: 'items', refine: 'items', fix: 'items', lead: 'leads', job: 'requirements' } as const;
+const LIST = { review: 'items', refine: 'items', fix: 'items', lead: 'leads', job: 'requirements', skills: 'skills' } as const;
 
 // Low effort missed the second slip in a line and gave up on lines it could improve.
-const EFFORT = { review: 'low', refine: 'medium', fix: 'medium', lead: 'low', job: 'low' } as const;
+const EFFORT = { review: 'low', refine: 'medium', fix: 'medium', lead: 'low', job: 'low', skills: 'low' } as const;
 
 export async function askAI(prompt: PromptName, data: object, model = MODEL): Promise<{ list: unknown[]; usage?: any }> {
   const completion = await openai.chat.completions.create({

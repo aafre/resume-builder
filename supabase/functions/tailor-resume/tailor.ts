@@ -20,9 +20,16 @@ export interface TailorItem {
 
 type Spelling = 'UK' | 'US';
 
+/** One list on the resume, such as "Skills". */
+export interface SkillList {
+  id: string;
+  name: string;
+  skills: string[];
+}
+
 export type TailorRequest = { items: TailorItem[]; turnstile_token: string | null } & (
   /** `samples` are strong lines by the same person, to match their voice. */
-  | { task: 'review'; job?: string; samples?: string[]; spelling?: Spelling }
+  | { task: 'review'; job?: string; samples?: string[]; spelling?: Spelling; skills?: SkillList[] }
   /** Always tries each line, where a review may call it strong. */
   | { task: 'refine'; samples?: string[]; spelling?: Spelling }
   | { task: 'job'; job: string }
@@ -47,6 +54,18 @@ export interface Fix {
 export interface Lead {
   /** Id of the line to move to the top of its job */
   line: string;
+  why: string;
+}
+
+export interface SkillChange {
+  action: 'add' | 'remove';
+  /** Id of the list to change. */
+  list: string;
+  name: string;
+  /** Add: id of the line that proves it. */
+  line: string | null;
+  /** Remove: the skill that says the same and stays. Null when it does not fit the job. */
+  same: string | null;
   why: string;
 }
 
@@ -75,6 +94,18 @@ const isText = (value: unknown, max: number): value is string =>
 const isOptional = (value: unknown, max: number): value is string | undefined =>
   value === undefined || isText(value, max);
 
+function parseSkills(lists: unknown): SkillList[] | null {
+  if (!Array.isArray(lists) || lists.length > 10) return null;
+  const clean: SkillList[] = [];
+  for (const list of lists) {
+    const { id, name, skills } = list ?? {};
+    if (!isText(id, 100) || !id || !isText(name, 120)) return null;
+    if (!Array.isArray(skills) || skills.length > 60 || !skills.every((s) => isText(s, 120))) return null;
+    clean.push({ id, name, skills });
+  }
+  return new Set(clean.map((l) => l.id)).size === clean.length ? clean : null;
+}
+
 /** The request with only the known fields, or null if anything is out of bounds. */
 export function parseRequest(body: string): TailorRequest | null {
   let data: any;
@@ -84,7 +115,7 @@ export function parseRequest(body: string): TailorRequest | null {
     return null;
   }
 
-  const { task, job, items, samples, spelling, turnstile_token = null } = data ?? {};
+  const { task, job, items, samples, spelling, skills, turnstile_token = null } = data ?? {};
   if (task !== 'review' && task !== 'refine' && task !== 'job') return null;
   if (turnstile_token !== null && typeof turnstile_token !== 'string') return null;
   if (!Array.isArray(items) || items.length < 1 || items.length > 80) return null;
@@ -120,7 +151,9 @@ export function parseRequest(body: string): TailorRequest | null {
   if (task === 'refine') return { task, items: clean, ...voice, turnstile_token };
 
   if (job !== undefined && !readable) return null;
-  return { task, items: clean, ...(posting && { job: posting }), ...voice, turnstile_token };
+  const lists = skills === undefined ? [] : parseSkills(skills);
+  if (!lists) return null;
+  return { task, items: clean, ...(posting && { job: posting }), ...voice, ...(skills && { skills: lists }), turnstile_token };
 }
 
 // "Node.js", ".NET", "C++", "C#" stay whole; "/", "-" and "&" split.
@@ -376,6 +409,46 @@ export function cleanLeads(raw: unknown[], items: TailorItem[]): Lead[] {
   return kept;
 }
 
+/**
+ * The model's skill changes, keeping an addition only when the line it names holds those very words,
+ * and a removal only when it repeats a skill that stays or, with a job, comes with a reason.
+ */
+export function cleanSkills(raw: unknown[], lists: SkillList[], items: TailorItem[], job?: string): SkillChange[] {
+  const keyOf = (text: string) => ` ${words(text).map((w) => w.key).join(' ')} `;
+  const all = lists.flatMap((l) => l.skills);
+  const kept: SkillChange[] = [];
+  const seen = new Set<string>();
+  const gone = new Set<string>();
+
+  for (const entry of raw) {
+    const { action, list, name, line, same, why } = (entry ?? {}) as Record<string, unknown>;
+    const target = lists.find((l) => l.id === list);
+    const skill = trimmed(name);
+    if (!target || !skill || !keyOf(skill).trim()) continue;
+    const key = keyOf(skill);
+    if (seen.has(key)) continue;
+
+    if (action === 'add') {
+      const proof = items.find((i) => i.id === line);
+      if (skill.length > 60 || words(skill).length > 4 || !proof || isHobby(proof) || !keyOf(proof.text).includes(key)) continue;
+      if (all.some((s) => keyOf(s).includes(key))) continue;
+      seen.add(key);
+      kept.push({ action, list: target.id, name: skill, line: proof.id, same: null, why: '' });
+    } else if (action === 'remove' && target.skills.includes(skill)) {
+      const twin = trimmed(same);
+      const reason = trimmed(why) ?? '';
+      // An exact repeat names itself, so it has to be there twice
+      const stays = twin && !gone.has(twin) && all.filter((s) => s === twin).length > (twin === skill ? 1 : 0);
+      if (twin ? !stays : !job || !reason) continue;
+      seen.add(key);
+      if (twin !== skill) gone.add(skill);
+      kept.push({ action, list: target.id, name: skill, line: null, same: twin, why: reason });
+    }
+  }
+  const most = (action: SkillChange['action']) => kept.filter((k) => k.action === action).slice(0, 5);
+  return [...most('add'), ...most('remove')];
+}
+
 /** Each job's lines, for the jobs with more than one. */
 function leadRoles(items: TailorItem[]) {
   const roles = new Map<string, { id: string; title: string; lines: { id: string; text: string }[] }>();
@@ -394,7 +467,7 @@ const MAX_ASKS = 5;
 // ponytail: English headings only. In another language the prompt has to notice.
 const isHobby = ({ role, context }: TailorItem) => !role && /\b(?:hobb(?:y|ies)|interests|pastimes?)\b/i.test(context ?? '');
 
-export type PromptName = 'review' | 'refine' | 'fix' | 'lead' | 'job';
+export type PromptName = 'review' | 'refine' | 'fix' | 'lead' | 'job' | 'skills';
 
 /** Sends one prompt and resolves with the list in the reply. */
 export type Ask = (prompt: PromptName, data: object) => Promise<unknown[]>;
@@ -426,7 +499,9 @@ export async function runTask(request: TailorRequest, ask: Ask) {
   // Hobbies get typo fixes and nothing else
   const judged = whole ? items.filter((i) => !isHobby(i)) : items;
 
-  const [reviewed, fixed, led] = await Promise.all([
+  const lists = whole && request.skills?.some((l) => l.skills.length) ? request.skills : null;
+
+  const [reviewed, fixed, led, skilled] = await Promise.all([
     judged.length
       ? ask('review', {
           items: judged.map(({ id, text, context, answer, term }) => ({ id, text, context, answer, term })),
@@ -438,7 +513,13 @@ export async function runTask(request: TailorRequest, ask: Ask) {
       ? extra('fix', { items: items.map(({ id, text, context, current }) => ({ id, text, context, current })), spelling })
       : [],
     roles.length ? extra('lead', { roles, job: request.job }) : [],
+    lists ? extra('skills', { lists, items: judged.map(({ id, text }) => ({ id, text })), job: request.job }) : [],
   ]);
   const suggestions = cleanReview(reviewed, judged, MAX_ASKS);
-  return { items: suggestions, fixes: cleanFixes(fixed, items, suggestions), leads: cleanLeads(led, items) };
+  return {
+    items: suggestions,
+    fixes: cleanFixes(fixed, items, suggestions),
+    leads: cleanLeads(led, items),
+    ...(request.skills && { skills: cleanSkills(skilled, lists ?? [], judged, request.job) }),
+  };
 }
