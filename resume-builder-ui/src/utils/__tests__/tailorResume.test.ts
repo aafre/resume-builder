@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyEdits, collectItems } from '../tailorResume';
+import { applyEdits, collectItems, collectSkills } from '../tailorResume';
 import type { ExperienceSection, Section } from '../../types';
 
 const sections: Section[] = [
@@ -115,4 +115,17 @@ describe('applyEdits', () => {
     const ids = ['99', '1.0.9', '1.0', '2.0', '4.0', '6.0', 'name'];
     expect(applyEdits(sections, ids.map((id) => ({ id, text: 'injected' })))).toEqual(sections);
   });
+});
+
+it('collects skill lists without hobbies, contact details or blanks', () => {
+  const sections = [
+    { name: 'Skills', type: 'inline-list', content: ['SQL', ' ', null, 'me@example.com'] },
+    { name: 'Hobbies', type: 'inline-list', content: ['Chess'] },
+    { type: 'dynamic-column-list', content: ['Excel'] },
+    { name: 'Awards', type: 'bulleted-list', content: ['Won one'] },
+  ] as unknown as Section[];
+  expect(collectSkills(sections)).toEqual([
+    { id: '0', name: 'Skills', skills: ['SQL'] },
+    { id: '2', name: '', skills: ['Excel'] },
+  ]);
 });

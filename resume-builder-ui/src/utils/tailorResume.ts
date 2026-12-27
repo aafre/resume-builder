@@ -82,7 +82,7 @@ export function collectSkills(sections: Section[]): SkillList[] {
       const skills = (section.content as unknown[]).filter(
         (s): s is string => typeof s === 'string' && !!s.trim() && s.length <= 120 && !CONTACT.test(s) && !BARE_DOMAIN.test(s)
       );
-      return skills.length ? [{ id: `${i}`, name: section.name.slice(0, 120), skills: skills.slice(0, 60) }] : [];
+      return skills.length ? [{ id: `${i}`, name: (section.name ?? '').slice(0, 120), skills: skills.slice(0, 60) }] : [];
     })
     .slice(0, 10);
 }
