@@ -252,7 +252,7 @@ export function trackTailorCompleted(props: {
 }
 
 export function trackTailorApplied(props: {
-  kind: 'rewrite' | 'fix' | 'lead' | 'gap';
+  kind: 'rewrite' | 'fix' | 'lead' | 'gap' | 'skill';
   count: number;
 }): void {
   run((ph) => ph.capture('tailor_applied', props));

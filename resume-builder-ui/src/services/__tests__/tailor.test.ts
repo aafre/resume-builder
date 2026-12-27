@@ -11,7 +11,7 @@ const reply = (status: number, body: unknown) =>
 const sentBody = () => JSON.parse(fetchMock.mock.calls[0][1].body);
 
 const items = [{ id: '0', text: 'Answered tickets', context: 'Duties' }];
-const none = { items: [], fixes: [], leads: [] };
+const none = { items: [], fixes: [], leads: [], skills: [] };
 const review = () => requestReview({ items, accessToken: 'session-token' });
 const match = () => requestJobMatch({ job: 'Support agent wanted.', items, accessToken: 'session-token' });
 
@@ -51,6 +51,7 @@ describe('requestReview', () => {
     expect(init.headers.Authorization).toBe('Bearer session-token');
     expect(sentBody()).toEqual({
       task: 'review',
+      skills: [],
       items: [...items, { id: '1', text: '', answer: 'a'.repeat(300), term: 't'.repeat(60) }],
       turnstile_token: 'bot-token',
     });
@@ -69,6 +70,7 @@ describe('requestReview', () => {
 
     expect(sentBody()).toEqual({
       task: 'review',
+      skills: [],
       job: 'j'.repeat(8000),
       samples: ['s'.repeat(600), 'b', 'c'],
       items: [{ ...line, role: 'r'.repeat(120) }],
@@ -92,9 +94,24 @@ describe('requestReview', () => {
       items: [],
       fixes: [fix, { ...fix, id: '5' }, { ...fix, kind: 'style' }, { ...fix, text: '' }, null],
       leads: [lead, { ...lead, line: '5' }, { line: '0' }, null],
+      skills: [],
     });
 
-    await expect(review()).resolves.toEqual({ items: [], fixes: [fix], leads: [lead] });
+    await expect(review()).resolves.toEqual({ ...none, fixes: [fix], leads: [lead] });
+  });
+
+  it('sends skill lists and returns only well-formed changes to them', async () => {
+    const skills = [{ id: 's', name: 'Skills', skills: ['Excel', 'MS Excel'] }];
+    const add = { action: 'add', list: 's', name: 'Zendesk', line: '0', same: null, why: '' };
+    const remove = { action: 'remove', list: 's', name: 'MS Excel', line: null, same: 'Excel', why: '' };
+    reply(200, {
+      success: true,
+      ...none,
+      skills: [add, { ...add, line: null }, { ...add, list: 'x' }, remove, { ...remove, same: null }, { ...remove, name: '' }, null],
+    });
+
+    await expect(requestReview({ items, skills, accessToken: 'session-token' })).resolves.toEqual({ ...none, skills: [add, remove] });
+    expect(sentBody().skills).toEqual(skills);
   });
 
   it('returns only well-formed suggestions for items that were sent', async () => {

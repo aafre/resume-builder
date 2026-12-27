@@ -139,11 +139,11 @@ const SECTIONS: LegalSection[] = [
             <strong>Related-role suggestions:</strong> your job title, skills and previous job titles.
           </li>
           <li>
-            <strong>Resume review</strong> (Review my resume, in the editor): your summary and bullet points with their
-            job titles and section names, whether each job is current, the answers you type, and the job post if you
-            paste one. Those lines are sent as you typed them, including any name, employer or school you wrote inside
-            one. The contact, employer and school fields are not sent, and a line with an email address, link or phone
-            number is left out.
+            <strong>Resume review</strong> (Review my resume, in the editor): your summary, bullet points and skill lists with
+            their job titles and section names, whether each job is current, the answers you type, and the job post if you
+            paste one. Those lines and skills are sent as you typed them, including any name, employer or school you wrote inside
+            one. The contact, employer and school fields are not sent, and a line or skill with an email address, link
+            or phone number is left out.
           </li>
         </ul>
         <p>
@@ -254,7 +254,7 @@ const SECTIONS: LegalSection[] = [
 const PrivacyPolicy = () => (
   <LegalDocument
     title="Privacy Policy"
-    lastUpdated="26 December 2026"
+    lastUpdated="27 December 2026"
     intro={
       <p>
         At <strong>EasyFreeResume.com</strong>, your privacy is important to us. This Privacy Policy

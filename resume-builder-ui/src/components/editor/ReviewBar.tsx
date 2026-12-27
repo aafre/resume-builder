@@ -77,6 +77,57 @@ function Fixes({ coach }: { coach: ResumeCoach }) {
   );
 }
 
+function Skills({ coach }: { coach: ResumeCoach }) {
+  return (
+    <div className="coach-note border-t border-white/15 pt-edit-group">
+      <h3 className="text-base font-bold">{count(coach.skills.length, 'skill change')} to consider</h3>
+      <ul className="ph-no-capture mt-edit-field divide-y divide-white/15">
+        {coach.skills.map((tip) => {
+          const adds = tip.action === 'add';
+          const act = () => {
+            const made = coach.changeSkill(tip);
+            if (made) toastUndo(adds ? 'Skill added' : 'Skill removed', () => coach.undo(made));
+          };
+          return (
+            <li key={`${tip.action} ${tip.list} ${tip.name}`} className="flex items-center gap-1 py-1">
+              <div className="min-w-0 flex-1 break-words py-1 text-sm">
+                <p>
+                  {adds ? 'Add ' : 'Remove '}
+                  {adds ? (
+                    <ins className="font-semibold text-accent no-underline">{tip.name}</ins>
+                  ) : (
+                    <del className="text-white/60">{tip.name}</del>
+                  )}
+                  <span className="text-white/70">{` ${adds ? 'to' : 'from'} ${tip.list}`}</span>
+                </p>
+                <p className="text-[13px] text-white/70">
+                  {adds
+                    ? `Your line shows it: "${plain(tip.proof ?? '')}"`
+                    : tip.same
+                      ? tip.same === tip.name
+                        ? 'Listed twice'
+                        : `Same as ${tip.same}`
+                      : tip.why}
+                </p>
+              </div>
+              <Tip text={adds ? 'Add this skill' : 'Remove this skill'} align="right">
+                <button type="button" aria-label={`${adds ? 'Add' : 'Remove'} ${tip.name}`} onClick={act} className="btn-on-ink w-11 px-0">
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </Tip>
+              <Tip text="Leave as it is" align="right">
+                <button type="button" aria-label={`Leave ${tip.name}`} onClick={() => coach.dismissSkill(tip)} className="btn-on-ink w-11 px-0">
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </Tip>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 /** One thing the job asks for that the resume does not prove yet. */
 function Gap({ term, question, sections, coach }: { term: string; question: string; sections: Section[]; coach: ResumeCoach }) {
   const roles = listRoles(sections);
@@ -445,6 +496,7 @@ export default function ReviewBar({ sections, jobOpen, onJobOpenChange }: Review
         </p>
 
         {ready && coach.fixes.size > 0 && <Fixes key={coach.run} coach={coach} />}
+        {ready && coach.skills.length > 0 && <Skills key={`skills-${coach.run}`} coach={coach} />}
         {ready && coach.requirements && <JobMatch key={`job-${coach.run}`} coach={coach} sections={sections} />}
 
         <div className="-mb-2 flex flex-wrap items-center justify-between gap-x-edit-group">

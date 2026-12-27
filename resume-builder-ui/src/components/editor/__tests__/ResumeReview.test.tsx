@@ -25,10 +25,13 @@ const START = ['Plan the the routes', 'Responsible for training of staff', 'Impr
 
 const JOB = [{ company: 'Acme', title: 'Planner', dates: 'Present', description: START }];
 
+const SKILLS = ['Microsoft Excel', 'MS Excel', 'SQL'];
+
 function Harness({ jobs = JOB, resumeId }: { jobs?: typeof JOB; resumeId?: string }) {
   const [sections, setSections] = useState([
     { name: 'Experience', type: 'experience', content: jobs },
     { name: 'Summary', type: 'text', content: SUMMARY },
+    { name: 'Skills', type: 'inline-list', content: SKILLS },
   ] as unknown as Section[]);
   const [jobOpen, setJobOpen] = useState(false);
   const lines = (sections[0].content as { description: string[] }[])[0]?.description ?? [];
@@ -45,6 +48,7 @@ function Harness({ jobs = JOB, resumeId }: { jobs?: typeof JOB; resumeId?: strin
       <ReviewBar sections={sections} jobOpen={jobOpen} onJobOpenChange={setJobOpen} />
       <button onClick={addJob}>Add job</button>
       <pre data-testid="summary">{sections[1].content as string}</pre>
+      <p data-testid="skills">{(sections[2].content as string[]).join(', ')}</p>
       <ol aria-label="lines">
         {lines.map((line, i) => (
           <li key={i}>
@@ -82,6 +86,7 @@ beforeEach(() => {
     ],
     fixes: [{ id: '0.0.0', kind: 'typo', text: 'Plan the routes' }],
     leads: [{ line: '0.0.3', why: 'Shows a real result' }],
+    skills: [],
   });
 });
 
@@ -104,14 +109,14 @@ async function addGapLine(props: Parameters<typeof Harness>[0] = {}) {
   vi.mocked(requestJobMatch).mockResolvedValue([
     { term: 'Rota planning', must: true, status: 'missing', line: null, question: 'Have you planned rotas?' },
   ]);
-  vi.mocked(requestReview).mockResolvedValue({ items: [], fixes: [], leads: [] });
+  vi.mocked(requestReview).mockResolvedValue({ items: [], fixes: [], leads: [], skills: [] });
   const view = render(<Harness {...props} />);
   press('Add a job post');
   fireEvent.change(screen.getByLabelText('Job post you are applying for'), { target: { value: 'Rota planning is essential. '.repeat(3) } });
   press('Review for this job');
   await screen.findByText('1 must-have not found on your resume');
   vi.mocked(requestReview).mockResolvedValue({
-    items: [{ id: '0', verdict: 'rewrite', why: '', question: null, text: 'Planned rotas for 12 staff' }], fixes: [], leads: [],
+    items: [{ id: '0', verdict: 'rewrite', why: '', question: null, text: 'Planned rotas for 12 staff' }], fixes: [], leads: [], skills: [],
   });
   fireEvent.change(screen.getByLabelText('Have you planned rotas?'), { target: { value: '12 staff' } });
   fireEvent.click(screen.getByText('Write a line'));
@@ -121,7 +126,7 @@ async function addGapLine(props: Parameters<typeof Harness>[0] = {}) {
 
 const TWO_SLIPS = () =>
   vi.mocked(requestReview).mockResolvedValue({
-    items: [], leads: [],
+    items: [], leads: [], skills: [],
     fixes: [{ id: '0.0.0', kind: 'typo', text: 'Plan the routes' }, { id: '0.0.3', kind: 'tense', text: 'Cuts delays by 30%' }],
   });
 const FIXED = ['Plan the routes', START[1], START[2], 'Cuts delays by 30%'];
@@ -150,7 +155,7 @@ describe('reviewing a resume in the editor', () => {
 
   it('fixes or leaves one slip at a time, and says why', async () => {
     vi.mocked(requestReview).mockResolvedValue({
-      items: [], leads: [],
+      items: [], leads: [], skills: [],
       fixes: [{ id: '0.0.0', kind: 'typo', text: 'Plan the routes' }, { id: '0.0.3', kind: 'tense', text: 'Cuts delays by 30%' }],
     });
     await review();
@@ -164,7 +169,7 @@ describe('reviewing a resume in the editor', () => {
   });
 
   it('names a full stop that was evened out', async () => {
-    vi.mocked(requestReview).mockResolvedValue({ items: [], fixes: [], leads: [] });
+    vi.mocked(requestReview).mockResolvedValue({ items: [], fixes: [], leads: [], skills: [] });
     const lines = ['Ran the depot.', 'Cut delays', 'Led the shift.', 'Trained staff.'];
     render(<Harness jobs={[{ ...JOB[0], description: lines }]} />);
     start();
@@ -176,7 +181,7 @@ describe('reviewing a resume in the editor', () => {
   it('offers the tighter line that came with a question', async () => {
     vi.mocked(requestReview).mockResolvedValue({
       items: [{ id: '0.0.2', verdict: 'ask', why: 'No result', question: 'What got better?', text: 'Improved stock check process' }],
-      fixes: [], leads: [],
+      fixes: [], leads: [], skills: [],
     });
     await review();
     expect(screen.queryByLabelText('What got better?')).not.toBeInTheDocument();
@@ -189,7 +194,7 @@ describe('reviewing a resume in the editor', () => {
 
   it('puts a summary back with its line breaks after an undo', async () => {
     vi.mocked(requestReview).mockResolvedValue({
-      items: [], fixes: [{ id: '1', kind: 'typo', text: 'Calm planner.\n\nLikes tidy depots.' }], leads: [],
+      items: [], fixes: [{ id: '1', kind: 'typo', text: 'Calm planner.\n\nLikes tidy depots.' }], leads: [], skills: [],
     });
     await review();
     press(/^Fix /);
@@ -203,7 +208,7 @@ describe('reviewing a resume in the editor', () => {
       { term: 'Rotas', must: true, status: 'missing', line: null, question: 'Have you planned rotas?' },
     ]);
     vi.mocked(requestReview).mockResolvedValue({
-      items: [], fixes: [], leads: [],
+      items: [], fixes: [], leads: [], skills: [],
     });
     render(<Harness jobs={[]} />);
     press('Add a job post');
@@ -212,7 +217,7 @@ describe('reviewing a resume in the editor', () => {
     await screen.findByText('Add a job first, then answer this.');
     press('Add job');
     vi.mocked(requestReview).mockResolvedValue({
-      items: [{ id: '0', verdict: 'rewrite', why: '', question: null, text: 'Planned rotas' }], fixes: [], leads: [],
+      items: [{ id: '0', verdict: 'rewrite', why: '', question: null, text: 'Planned rotas' }], fixes: [], leads: [], skills: [],
     });
     fireEvent.change(screen.getByLabelText('Have you planned rotas?'), { target: { value: 'yes' } });
     fireEvent.click(screen.getByText('Write a line'));
@@ -225,7 +230,7 @@ describe('reviewing a resume in the editor', () => {
     press('Add a detail');
     expect(screen.getByLabelText('What got better?')).toHaveFocus();
     vi.mocked(requestReview).mockResolvedValue({
-      items: [{ id: '0', verdict: 'rewrite', why: '', question: null, text: 'Halved stock errors' }], fixes: [], leads: [],
+      items: [{ id: '0', verdict: 'rewrite', why: '', question: null, text: 'Halved stock errors' }], fixes: [], leads: [], skills: [],
     });
     fireEvent.change(screen.getByLabelText('What got better?'), { target: { value: 'errors halved' } });
     press('Write it');
@@ -250,7 +255,7 @@ describe('reviewing a resume in the editor', () => {
     press('Review for this job');
     await screen.findByText('1 must-have not found on your resume');
     vi.mocked(requestReview).mockResolvedValue({
-      items: [{ id: '0', verdict: 'rewrite', why: '', question: null, text: 'Planned rotas for 12 staff' }], fixes: [], leads: [],
+      items: [{ id: '0', verdict: 'rewrite', why: '', question: null, text: 'Planned rotas for 12 staff' }], fixes: [], leads: [], skills: [],
     });
     const gap = screen.getByText('Rota planning').closest('li')!;
     fireEvent.change(within(gap).getByLabelText('Have you planned rotas?'), { target: { value: '12 staff' } });
@@ -309,7 +314,7 @@ describe('rewriting one line', () => {
     render(<Harness jobs={[{ ...JOB[0], description: ['Reach me at sam@example.com', ...START.slice(1)] }]} />);
     expect(screen.getAllByRole('button', { name: AI_BUTTON })).toHaveLength(3);
     vi.mocked(requestReview).mockResolvedValue({
-      items: [{ id: '0.0.1', verdict: 'rewrite', why: '', question: null, text: 'Trained staff' }], fixes: [], leads: [],
+      items: [{ id: '0.0.1', verdict: 'rewrite', why: '', question: null, text: 'Trained staff' }], fixes: [], leads: [], skills: [],
     });
     start();
     await screen.findByRole('button', { name: 'Use this' });
@@ -329,7 +334,7 @@ describe('the outline in the card', () => {
     expect(cells()).toEqual(Array(5).fill('reading'));
     expect(container.querySelector('p.ph-no-capture')).toHaveTextContent(START[0]);
     await act(async () =>
-      reply({ items: [{ id: '0.0.1', verdict: 'rewrite', why: '', question: null, text: 'Trained staff' }], fixes: [], leads: [] })
+      reply({ items: [{ id: '0.0.1', verdict: 'rewrite', why: '', question: null, text: 'Trained staff' }], fixes: [], leads: [], skills: [] })
     );
     expect(cells()).toEqual(['strong', 'weak', 'strong', 'strong', 'strong']);
     press('Use this');
@@ -345,7 +350,7 @@ describe('improving every flagged line', () => {
         { id: '0.0.2', verdict: 'ask', why: '', question: 'What got better?', text: 'Tightened stock checks' },
         { id: '0.0.3', verdict: 'ask', why: '', question: 'How?', text: null },
       ],
-      fixes: [], leads: [],
+      fixes: [], leads: [], skills: [],
     });
   const IMPROVED = [START[0], 'Trained staff', 'Tightened stock checks', START[3]];
 
@@ -374,6 +379,56 @@ describe('improving every flagged line', () => {
     press('Redo: rewrote a line');
     press('Redo: rewrote a line');
     expect(texts()).toEqual(IMPROVED);
+  });
+});
+
+describe('skills', () => {
+  const skills = () => screen.getByTestId('skills').textContent;
+  beforeEach(() => {
+    vi.mocked(requestReview).mockResolvedValue({
+      items: [], fixes: [], leads: [],
+      skills: [
+        { action: 'add', list: '2', name: 'Route planning', line: '0.0.0', same: null, why: '' },
+        { action: 'remove', list: '2', name: 'MS Excel', line: null, same: 'Microsoft Excel', why: 'Same tool' },
+      ],
+    });
+  });
+  const reviewed = async (resumeId?: string) => {
+    const view = render(<Harness resumeId={resumeId} />);
+    start();
+    await screen.findByRole('heading', { name: '2 skill changes to consider' });
+    return view;
+  };
+
+  it('sends the lists, and changes them only on a press', async () => {
+    await reviewed();
+    expect(vi.mocked(requestReview).mock.calls[0][0].skills).toEqual([{ id: '2', name: 'Skills', skills: SKILLS }]);
+    expect(skills()).toBe('Microsoft Excel, MS Excel, SQL');
+    expect(screen.getByText('Your line shows it: "Plan the the routes"')).toBeInTheDocument();
+    press('Add Route planning');
+    press('Remove MS Excel');
+    expect(skills()).toBe('Microsoft Excel, SQL, Route planning');
+    expect(screen.queryByRole('heading', { name: /to consider/ })).toBeNull();
+  });
+
+  it('undoes both after a refresh, and puts a removed skill back in its place', async () => {
+    const { unmount } = await reviewed('r1');
+    press('Remove MS Excel');
+    press('Undo: removed a skill');
+    expect(skills()).toBe('Microsoft Excel, MS Excel, SQL');
+    press('Redo: removed a skill');
+    expect(skills()).toBe('Microsoft Excel, SQL');
+    unmount();
+    render(<Harness resumeId="r1" />);
+    expect(screen.getByRole('button', { name: 'Undo: removed a skill' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add Route planning' })).toBeInTheDocument();
+  });
+
+  it('leaves the list alone when a suggestion is turned down', async () => {
+    await reviewed();
+    press('Leave MS Excel');
+    expect(screen.getByRole('heading', { name: '1 skill change to consider' })).toBeInTheDocument();
+    expect(skills()).toBe('Microsoft Excel, MS Excel, SQL');
   });
 });
 
@@ -413,7 +468,7 @@ describe('the job post step', () => {
 });
 
 it('sends the chosen spelling, remembers it, and names it as the reason', async () => {
-  vi.mocked(requestReview).mockResolvedValue({ items: [], fixes: [{ id: '0.0.0', kind: 'spelling', text: 'Plan the routes' }], leads: [] });
+  vi.mocked(requestReview).mockResolvedValue({ items: [], fixes: [{ id: '0.0.0', kind: 'spelling', text: 'Plan the routes' }], leads: [], skills: [] });
   const view = render(<Harness />);
   fireEvent.change(screen.getByLabelText('Spelling'), { target: { value: 'UK' } });
   start();
@@ -511,7 +566,7 @@ describe('undo and redo of review changes', () => {
   it('leaves alone a line the person wrote that matches the AI wording', async () => {
     vi.mocked(requestReview).mockResolvedValue({
       items: [{ id: '0.0.1', verdict: 'rewrite', why: 'Hides the action', question: null, text: 'Trained staff' }],
-      fixes: [], leads: [],
+      fixes: [], leads: [], skills: [],
     });
     await review();
     press('Use this');
@@ -538,7 +593,7 @@ describe('undo and redo of review changes', () => {
   it('offers nothing more on a line once it reads as the AI wrote it', async () => {
     vi.mocked(requestReview).mockResolvedValue({
       items: [{ id: '0.0.1', verdict: 'rewrite', why: 'Extra full stop', question: null, text: START[1] }],
-      fixes: [], leads: [],
+      fixes: [], leads: [], skills: [],
     });
     await review();
     press('Use this');

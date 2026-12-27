@@ -4,14 +4,14 @@ import { toast } from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
 import { trackTailorApplied } from '../lib/analytics';
 import {
-  requestJobMatch, requestRefine, requestReview, TailorError, type Fix, type Requirement, type Spelling, type Suggestion,
+  requestJobMatch, requestRefine, requestReview, TailorError, type Fix, type Requirement, type SkillChange, type Spelling, type Suggestion,
 } from '../services/tailor';
 import type { Section } from '../types';
 import {
   applyChange, describeChange, endLikeOthers, evenStops, lineKey, placeInRole, REVIEW_KEY, reviewItems,
   type Change, type History, type LineSwap,
 } from '../utils/resumeReview';
-import { collectItems } from '../utils/tailorResume';
+import { collectItems, collectSkills } from '../utils/tailorResume';
 import { readWords } from '../utils/wordMorph';
 
 export type Note =
@@ -21,6 +21,9 @@ export type Note =
 
 /** A corrected line. `kinds` say why; 'stop' is a final full stop evened out here. */
 export type LineFix = { text: string; kinds: (Fix['kind'] | 'stop')[] };
+
+/** A skill to add or remove. `list` is the section's name and `proof` the line that shows it. */
+export type SkillTip = Pick<SkillChange, 'action' | 'list' | 'name' | 'same' | 'why'> & { proof: string | null };
 
 type Phase = 'idle' | 'reading' | 'ready';
 type Snapshot = { words: ReturnType<typeof readWords>; delay: number };
@@ -35,6 +38,7 @@ interface Saved {
   notes: [string, Note][];
   leads: [string, string][];
   fixes: [string, LineFix][];
+  skills: SkillTip[];
   read: string[];
   job: string;
   requirements: Wanted[] | null;
@@ -51,6 +55,7 @@ const isPairs = (v: unknown, ok: (value: any) => unknown) =>
 const isChange = (c: any) => {
   if (c?.kind === 'move') return isText(c.line) && Number.isInteger(c.from);
   if (c?.kind === 'add') return [c.role, c.line, c.term].every(isText);
+  if (c?.kind === 'skill') return ['add', 'remove'].includes(c.action) && [c.list, c.name].every(isText);
   return (
     (c?.kind === 'rewrite' || c?.kind === 'fix') &&
     isList(c.lines, (l) => [l?.id, l?.before, l?.after].every(isText))
@@ -66,6 +71,7 @@ const isSaved = (s: any): s is Saved =>
   ) &&
   isPairs(s.leads, isText) &&
   isPairs(s.fixes, (f) => isText(f?.text) && isList(f.kinds, isText)) &&
+  isList(s.skills, (k) => ['add', 'remove'].includes(k?.action) && [k.list, k.name, k.why].every(isText) && mayBeText(k.same) && mayBeText(k.proof)) &&
   isList(s.read, isText) &&
   isText(s.job) &&
   (s.requirements === null ||
@@ -119,6 +125,7 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
   const [notes, setNotes] = useState<ReadonlyMap<string, Note>>(() => new Map(saved?.notes));
   const [allLeads, setLeads] = useState<ReadonlyMap<string, string>>(() => new Map(saved?.leads));
   const [fixes, setFixes] = useState<ReadonlyMap<string, LineFix>>(() => new Map(saved?.fixes));
+  const [allSkills, setSkills] = useState<SkillTip[]>(saved?.skills ?? []);
   const [read, setRead] = useState<ReadonlySet<string>>(() => new Set(saved?.read));
   const [job, setJob] = useState(saved?.job ?? '');
   const [requirements, setRequirements] = useState<Wanted[] | null>(saved?.requirements ?? null);
@@ -142,12 +149,12 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
     if (!resumeId) return;
     const key = REVIEW_KEY + resumeId;
     const review: Saved = {
-      v: 1, reviewed: run > 0, notes: [...notes], leads: [...allLeads], fixes: [...fixes], read: [...read], job, requirements, history,
+      v: 1, reviewed: run > 0, notes: [...notes], leads: [...allLeads], fixes: [...fixes], skills: allSkills, read: [...read], job, requirements, history,
     };
     // A first line rewritten and then dismissed must not come back
     const blank = !run && !notes.size && !history.done.length && !history.undone.length;
     if (!blank || stored(() => sessionStorage, key)) store(() => sessionStorage, key, JSON.stringify(review));
-  }, [resumeId, run, notes, allLeads, fixes, read, job, requirements, history]);
+  }, [resumeId, run, notes, allLeads, fixes, allSkills, read, job, requirements, history]);
 
   const token = useCallback(() => {
     if (!session) throw new Error('Still getting ready. Try again in a moment.');
@@ -160,6 +167,7 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
   /** Remembers where each word stood, so it can travel once the text changes. */
   const show = (change: Change, back: boolean, scroll: boolean) => {
     let pairs: [from: string, to: string][] = [];
+    if (change.kind === 'skill') return;
     if (change.kind === 'move' || (change.kind === 'add' && back)) pairs = [[change.line, change.line]];
     else if (change.kind !== 'add') {
       pairs = change.lines.map(({ before, after }) => (back ? [after, before] : [before, after]));
@@ -185,7 +193,7 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
 
   /** Suggestions stay under the old wording, for undo. These follow the line to the new one. */
   const carry = (change: Change) => {
-    if (change.kind === 'move') return;
+    if (change.kind === 'move' || change.kind === 'skill') return;
     const added = change.kind === 'add' ? [change.line] : change.lines.map(({ after }) => after);
     setRead((current) => new Set([...current, ...added.map(lineKey)]));
     if (change.kind === 'add') return;
@@ -237,7 +245,7 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
     const made = perform(change, back, true);
     const rest = from.filter((_, i) => i !== at);
     if (!made) {
-      toast('That line has changed since, so it stays as it is.', { id: 'review-stale' });
+      toast(`That ${change.kind === 'skill' ? 'skill' : 'line'} has changed since, so it stays as it is.`, { id: 'review-stale' });
       // Left on top it would block everything under it
       if (at === from.length - 1) record(back ? { done: rest, undone } : { done, undone: rest });
       return;
@@ -302,11 +310,12 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
     if (!items.length) return setMessage('Add a summary or a few bullet points first, then come back.');
     setMessage('');
     setPhase('reading');
+    const lists = collectSkills(sections);
     const posting = jobText.trim().length >= 50 ? jobText.trim().slice(0, 8000) : undefined;
     try {
       const accessToken = token();
       const [result, wanted] = await Promise.all([
-        requestReview({ items, job: posting, spelling, accessToken, onChallenge }),
+        requestReview({ items, job: posting, spelling, skills: lists, accessToken, onChallenge }),
         posting ? requestJobMatch({ job: posting, items: collectItems(sections), accessToken, onChallenge }) : null,
       ]);
       const text = new Map(items.map((item) => [item.id, item.text]));
@@ -327,6 +336,11 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
         )
       );
       setLeads(new Map(result.leads.map((lead) => [lineKey(text.get(lead.line)!), lead.why])));
+      setSkills(
+        result.skills.map(({ action, list, name, line, same, why }) => ({
+          action, list: lists.find(({ id }) => id === list)!.name, name, same, why, proof: (line && text.get(line)) || null,
+        }))
+      );
       setRead(new Set(items.map((item) => lineKey(item.text))));
       setRequirements(wanted && wanted.map((r) => ({ ...r, lineText: (r.line && text.get(r.line)) || null })));
       setRun((n) => n + 1);
@@ -450,6 +464,24 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
     if (commit({ kind: 'add', role, line, term })) trackTailorApplied({ kind: 'gap', count: 1 });
   };
 
+  /** Skill suggestions that still make sense for the lists as they are now. */
+  const skills = useMemo(() => {
+    const lists = collectSkills(sections);
+    const all = lists.flatMap((list) => list.skills);
+    return allSkills.filter(({ action, list, name, same }) => {
+      const mine = lists.find((l) => l.name === list)?.skills;
+      if (!mine) return false;
+      if (action === 'add') return !all.some((skill) => skill.toLowerCase() === name.toLowerCase());
+      return mine.includes(name) && (!same || all.filter((skill) => skill === same).length > (same === name ? 1 : 0));
+    });
+  }, [allSkills, sections]);
+
+  const changeSkill = ({ action, list, name }: SkillTip) => {
+    const made = commit({ kind: 'skill', action, list, name });
+    if (made) trackTailorApplied({ kind: 'skill', count: 1 });
+    return made;
+  };
+
   const open = useMemo(() => [...typed.keys()].filter((key) => leads.has(key) || notes.has(key)), [typed, notes, leads]);
   const improvable = useMemo(() => [...typed.keys()].filter((key) => notes.get(key)?.text), [typed, notes]);
   /** Every line AI may read, in page order, and what the review made of it. */
@@ -472,10 +504,10 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
   };
 
   return {
-    phase, message, run, notes, leads, fixes: liveFixes, read, job, setJob, requirements, open, strong,
+    phase, message, run, notes, leads, fixes: liveFixes, skills, read, job, setJob, requirements, open, strong,
     outline, improvable, refining, spelling, jobAsked, canRefine: (line: string) => typed.has(lineKey(line)),
     history, kept, said: said.text, saidCount: said.n,
-    review, refine, write, answer, keep, undo, undoLine, redo, fix, lead, add, goTo,
+    review, refine, write, answer, keep, undo, undoLine, redo, fix, lead, add, changeSkill, goTo,
     markJobAsked: () => {
       setJobAsked(true);
       store(() => sessionStorage, ASKED_KEY, '1');
@@ -488,6 +520,7 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
       if (run) setMessage('Press Review again to use this spelling across your resume.');
     },
     dismissFix: (key: string) => setFixes((current) => new Map([...current].filter(([line]) => line !== key))),
+    dismissSkill: (tip: SkillTip) => setSkills((current) => current.filter((other) => other !== tip)),
     dismiss: (line: string) => {
       setNote(lineKey(line), null);
       setLeads((current) => new Map([...current].filter(([key]) => key !== lineKey(line))));

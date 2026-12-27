@@ -49,10 +49,30 @@ export interface Lead {
   why: string;
 }
 
+/** One skill list on the resume. */
+export interface SkillList {
+  id: string;
+  name: string;
+  skills: string[];
+}
+
+export interface SkillChange {
+  action: 'add' | 'remove';
+  /** Id of the list to change. */
+  list: string;
+  name: string;
+  /** Add: id of the line that proves it. */
+  line: string | null;
+  /** Remove: the skill that says the same and stays. Null when it does not fit the job. */
+  same: string | null;
+  why: string;
+}
+
 export interface Review {
   items: Suggestion[];
   fixes: Fix[];
   leads: Lead[];
+  skills: SkillChange[];
 }
 
 export interface Requirement {
@@ -74,7 +94,7 @@ const filled = (value: unknown) => typeof value === 'string' && !!value.trim();
 
 /** Resolves with the usable entries of each list named in `usable`. Rejects with a `TailorError`. */
 async function post<T>(
-  body: { task: 'review' | 'refine' | 'job'; job?: string; samples?: string[]; spelling?: Spelling; items: ReviewItem[] },
+  body: { task: 'review' | 'refine' | 'job'; job?: string; samples?: string[]; spelling?: Spelling; skills?: SkillList[]; items: ReviewItem[] },
   usable: { [K in keyof T]: T[K] extends (infer E)[] ? (entry: E) => boolean : never },
   { accessToken, onChallenge }: Session
 ): Promise<T> {
@@ -145,15 +165,18 @@ export function requestReview({
   job,
   samples,
   spelling,
+  skills = [],
   ...session
-}: Session & { items: ReviewItem[]; job?: string; samples?: string[]; spelling?: Spelling }): Promise<Review> {
+}: Session & { items: ReviewItem[]; job?: string; samples?: string[]; spelling?: Spelling; skills?: SkillList[] }): Promise<Review> {
   const sent = new Set(items.map((item) => item.id));
+  const lists = new Set(skills.map((list) => list.id));
   return post<Review>(
     {
       task: 'review',
       job: job?.trim().slice(0, 8000) || undefined,
       samples: samples?.slice(0, 3).map((sample) => sample.slice(0, 600)),
       spelling,
+      skills,
       items: items.map((item) => ({
         ...item,
         role: item.role?.slice(0, 120),
@@ -165,6 +188,9 @@ export function requestReview({
       items: isSuggestion(sent),
       fixes: (f) => sent.has(f?.id) && FIX_KINDS.includes(f.kind) && filled(f.text),
       leads: (l) => sent.has(l?.line) && typeof l.why === 'string',
+      skills: (s) =>
+        lists.has(s?.list) && filled(s.name) &&
+        ((s.action === 'add' && sent.has(s.line ?? '')) || (s.action === 'remove' && (filled(s.same) || filled(s.why)))),
     },
     session
   );

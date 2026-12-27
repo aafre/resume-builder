@@ -14,7 +14,7 @@ describe("PrivacyPolicy Component", () => {
 
     expect(screen.getByText("Privacy Policy")).toBeInTheDocument();
     expect(
-      screen.getByText(/Last updated 26 December 2026/i)
+      screen.getByText(/Last updated 27 December 2026/i)
     ).toBeInTheDocument();
   });
 

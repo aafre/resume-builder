@@ -2,7 +2,7 @@
 import type { ReviewItem } from '../services/tailor';
 import type { ExperienceItem, Section } from '../types';
 import { isExperienceSection } from './sectionTypeChecker';
-import { applyEdits, collectItems, type TailorEdit } from './tailorResume';
+import { applyEdits, collectItems, isSkillList, type TailorEdit } from './tailorResume';
 
 /** Suggestions are looked up by a line's text, so an edited line sheds its suggestion. */
 export const lineKey = (text: string) => text.replace(/\s+/g, ' ').trim();
@@ -97,7 +97,9 @@ export interface LineSwap {
 export type Change =
   | { kind: 'rewrite' | 'fix'; lines: LineSwap[] }
   | { kind: 'move'; line: string; from: number }
-  | { kind: 'add'; role: string; line: string; term: string; twins?: number };
+  | { kind: 'add'; role: string; line: string; term: string; twins?: number }
+  /** `list` is the section's name. `at` is where a removed skill stood. */
+  | { kind: 'skill'; action: 'add' | 'remove'; list: string; name: string; at?: number };
 
 export interface History {
   done: Change[];
@@ -107,6 +109,7 @@ export interface History {
 export const describeChange = (change: Change) => {
   if (change.kind === 'move') return 'moved a line up';
   if (change.kind === 'add') return 'added a line';
+  if (change.kind === 'skill') return `${change.action === 'add' ? 'added' : 'removed'} a skill`;
   const n = change.lines.length;
   return `${change.kind === 'fix' ? 'fixed' : 'rewrote'} ${n === 1 ? 'a line' : `${n} lines`}`;
 };
@@ -137,11 +140,30 @@ export function swapLines(sections: Section[], lines: LineSwap[], back = false):
   return { sections: applyEdits(sections, edits), matched };
 }
 
+/** Adds or removes one skill, or takes that back. Null when the list no longer allows it. */
+function applySkill(sections: Section[], change: Extract<Change, { kind: 'skill' }>, back: boolean) {
+  const i = sections.findIndex((section) => isSkillList(section) && section.name === change.list);
+  if (i < 0) return null;
+  const skills = sections[i].content as unknown[];
+  // The last one, so of two identical skills the first keeps its place
+  const at = skills.lastIndexOf(change.name);
+  const adding = (change.action === 'add') !== back;
+  // Undoing a removal may put back a second identical one; adding never makes one
+  if (adding ? change.action === 'add' && at >= 0 : at < 0) return null;
+  const to = back ? (change.at ?? skills.length) : skills.length;
+  const content = adding ? [...skills.slice(0, to), change.name, ...skills.slice(to)] : skills.filter((_, k) => k !== at);
+  return {
+    sections: sections.map((section, k) => (k === i ? ({ ...section, content } as Section) : section)),
+    change: !adding && !back ? { ...change, at } : change,
+  };
+}
+
 /**
  * Makes a change, or takes it back. Lines edited since stay as they are, and the
  * returned change holds only what moved. Null when nothing could.
  */
 export function applyChange(sections: Section[], change: Change, back = false): { sections: Section[]; change: Change } | null {
+  if (change.kind === 'skill') return applySkill(sections, change, back);
   if (change.kind === 'move') {
     const at = placeInRole(sections, change.line);
     // No longer on top means the person has moved it since

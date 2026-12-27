@@ -1,4 +1,5 @@
 /** Which resume strings go to the AI, and how its rewrites go back. */
+import type { SkillList } from '../services/tailor';
 import type { ExperienceItem, Section } from '../types';
 import { isEducationSection, isExperienceSection } from './sectionTypeChecker';
 
@@ -68,6 +69,22 @@ export function collectItems(sections: Section[]): TailorItem[] {
     return text;
   });
   return items;
+}
+
+export const isSkillList = ({ type, name, content }: Section) =>
+  (type === 'inline-list' || type === 'dynamic-column-list') && Array.isArray(content) && !/hobb|interest|pastime/i.test(name);
+
+/** The skill lists to send, within the request caps: 10 lists of 60 skills, 120 characters each. */
+export function collectSkills(sections: Section[]): SkillList[] {
+  return sections
+    .flatMap((section, i) => {
+      if (!isSkillList(section)) return [];
+      const skills = (section.content as unknown[]).filter(
+        (s): s is string => typeof s === 'string' && !!s.trim() && s.length <= 120 && !CONTACT.test(s) && !BARE_DOMAIN.test(s)
+      );
+      return skills.length ? [{ id: `${i}`, name: section.name.slice(0, 120), skills: skills.slice(0, 60) }] : [];
+    })
+    .slice(0, 10);
 }
 
 /** New sections with the edited strings swapped in. Unknown ids are ignored. */
