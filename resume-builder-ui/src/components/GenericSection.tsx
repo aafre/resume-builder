@@ -281,7 +281,7 @@ const GenericSection: React.FC<GenericSectionProps> = ({
                                   value={item}
                                   onChange={(value) => handleContentChange(value, index)}
                                   placeholder="Add skill or item..."
-                                  className="w-full border border-gray-300 rounded-lg p-2 text-sm focus-within:ring-2 focus-within:ring-accent-text focus-within:border-accent transition-all duration-200"
+                                  className="w-full border border-gray-300 rounded-lg p-2 text-base lg:text-sm focus-within:ring-2 focus-within:ring-accent-text focus-within:border-accent transition-all duration-200"
                                 />
                               </div>
                               <button
@@ -345,7 +345,7 @@ const GenericSection: React.FC<GenericSectionProps> = ({
                                   value={item}
                                   onChange={(value) => handleContentChange(value, index)}
                                   placeholder="Add item..."
-                                  className="w-full border border-gray-300 rounded-lg p-2 text-sm focus-within:ring-2 focus-within:ring-accent-text focus-within:border-accent transition-all duration-200"
+                                  className="w-full border border-gray-300 rounded-lg p-2 text-base lg:text-sm focus-within:ring-2 focus-within:ring-accent-text focus-within:border-accent transition-all duration-200"
                                 />
                               </div>
                               <button
