@@ -111,7 +111,7 @@ async function addGapLine(props: Parameters<typeof Harness>[0] = {}) {
   ]);
   vi.mocked(requestReview).mockResolvedValue({ items: [], fixes: [], leads: [], skills: [] });
   const view = render(<Harness {...props} />);
-  press('Add a job post');
+  press('Tailor to a job');
   fireEvent.change(screen.getByLabelText('Job post you are applying for'), { target: { value: 'Rota planning is essential. '.repeat(3) } });
   press('Review for this job');
   await screen.findByText('1 must-have not found on your resume');
@@ -210,7 +210,7 @@ describe('reviewing a resume in the editor', () => {
     ]);
     vi.mocked(requestReview).mockResolvedValue({ items: [], fixes: [], leads: [], skills: [] });
     render(<Harness {...props} />);
-    press('Add a job post');
+    press('Tailor to a job');
     fireEvent.change(screen.getByLabelText('Job post you are applying for'), { target: { value: 'Knows several languages. '.repeat(4) } });
     press('Review for this job');
     const field = await screen.findByLabelText('Which ones?');
@@ -249,7 +249,7 @@ describe('reviewing a resume in the editor', () => {
       { term: 'Stock', must: true, status: 'shown', line: '0.0.2', question: null, place: 'job' },
     ]);
     render(<Harness />);
-    press('Add a job post');
+    press('Tailor to a job');
     fireEvent.change(screen.getByLabelText('Job post you are applying for'), { target: { value: 'SQL is essential. '.repeat(4) } });
     press('Review for this job');
     expect(await screen.findByRole('button', { name: 'See Skills', hidden: true })).toBeInTheDocument();
@@ -284,7 +284,7 @@ describe('reviewing a resume in the editor', () => {
       { term: 'Rota planning', must: true, status: 'missing', line: null, question: 'Have you planned rotas?' },
     ]);
     render(<Harness />);
-    press('Add a job post');
+    press('Tailor to a job');
     fireEvent.change(screen.getByLabelText('Job post you are applying for'), { target: { value: 'Rota planning is essential. '.repeat(3) } });
     press('Review for this job');
     await screen.findByText('1 must-have not found on your resume');

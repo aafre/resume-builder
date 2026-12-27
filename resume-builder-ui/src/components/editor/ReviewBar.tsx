@@ -467,7 +467,7 @@ export default function ReviewBar({ sections, jobOpen, onJobOpenChange }: Review
               {!reading && (
                 <button type="button" onClick={() => onJobOpenChange(true)} className="btn-on-ink">
                   <ClipboardList className="h-4 w-4" aria-hidden="true" />
-                  {job ? 'Change job post' : 'Add a job post'}
+                  {job ? 'Change job' : 'Tailor to a job'}
                 </button>
               )}
             </div>
