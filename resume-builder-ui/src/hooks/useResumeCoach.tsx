@@ -166,7 +166,9 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate) {
     // Suggestions follow the line to its corrected text
     const rekey = <T,>(map: ReadonlyMap<string, T>, pairs: ReadonlyMap<string, string>) =>
       new Map([...map].map(([key, value]): [string, T] => [lineKey(pairs.get(key) ?? key), value]));
-    const back = new Map([...changes].map(([before, after]) => [lineKey(after), before]));
+    // The keys have their spacing flattened, so undo needs the lines as they were typed
+    const typed = new Map(collectItems(sections).map(({ text }) => [lineKey(text), text]));
+    const back = new Map([...changes].map(([before, after]) => [lineKey(after), typed.get(before) ?? before]));
     const move = (pairs: ReadonlyMap<string, string>) => {
       swap(pairs);
       setNotes((current) => rekey(current, pairs));
