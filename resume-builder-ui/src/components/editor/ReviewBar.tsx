@@ -113,7 +113,7 @@ function Gap({ term, question, sections, coach }: { term: string; question: stri
           id={id}
           value={role}
           onChange={(event) => setRole(event.target.value)}
-          className="min-h-11 min-w-0 max-w-full flex-[1_1_12rem] rounded-lg border border-gray-300 bg-white px-3 text-base text-ink focus:outline-none focus:ring-2 focus:ring-accent-text sm:text-sm"
+          className="min-h-11 min-w-0 max-w-full flex-[1_1_12rem] rounded-lg border border-gray-300 bg-white px-3 text-base text-ink focus:outline-none focus:ring-2 focus:ring-accent-text lg:text-sm"
         >
           {roles.map(({ id: value, label }) => (
             <option key={value} value={value}>
@@ -406,7 +406,7 @@ export default function ReviewBar({ sections, jobOpen, onJobOpenChange }: Review
               value={coach.job}
               onChange={(event) => coach.setJob(event.target.value)}
               placeholder="Paste the full job post"
-              className="ph-no-capture h-32 w-full resize-y rounded-lg border border-gray-300 bg-white p-3 text-base text-ink placeholder:text-ink/60 focus:outline-none focus:ring-2 focus:ring-accent-text sm:text-sm"
+              className="ph-no-capture h-32 w-full resize-y rounded-lg border border-gray-300 bg-white p-3 text-base text-ink placeholder:text-ink/60 focus:outline-none focus:ring-2 focus:ring-accent-text lg:text-sm"
             />
             <p role="status" className="mt-1 text-sm text-white/70 empty:hidden">
               {job && job.length < 50
@@ -459,7 +459,7 @@ export default function ReviewBar({ sections, jobOpen, onJobOpenChange }: Review
                 value={coach.spelling ?? ''}
                 disabled={reading}
                 onChange={({ target: { value } }) => coach.chooseSpelling(value === 'UK' || value === 'US' ? value : undefined)}
-                className="min-h-11 appearance-none rounded-lg border border-white/25 bg-ink pl-3 pr-9 text-base text-white focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-60 sm:text-sm"
+                className="min-h-11 appearance-none rounded-lg border border-white/25 bg-ink pl-3 pr-9 text-base text-white focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-60 lg:text-sm"
               >
                 <option value="">As I write it</option>
                 <option value="UK">UK</option>
@@ -479,15 +479,16 @@ export default function ReviewBar({ sections, jobOpen, onJobOpenChange }: Review
       </p>
 
       {!reading && (left > 0 || done.length > 0 || undone.length > 0) && (
-        <div className="pointer-events-none sticky top-[calc(var(--header-height-mobile)+0.5rem)] z-20 mb-edit-group flex justify-end lg:top-[calc(var(--header-height-desktop)+0.5rem)]">
-          <div className="pointer-events-auto inline-flex items-center rounded-lg bg-ink text-white shadow-xl ring-1 ring-white/25">
+        // On a phone it docks over the action bar, in thumb reach and clear of the fields
+        <div className="review-dock pointer-events-none z-20 max-lg:fixed max-lg:inset-x-4 max-lg:bottom-[calc(var(--mobile-action-bar-height)+0.5rem)] lg:sticky lg:top-[calc(var(--header-height-desktop)+0.5rem)] lg:mb-edit-group lg:flex lg:justify-end">
+          <div className="pointer-events-auto flex items-center rounded-lg bg-ink text-white shadow-xl ring-1 ring-white/25">
             <StepButton verb="Undo" change={done[done.length - 1]} Icon={Undo2} onClick={() => coach.undo()} />
             <StepButton verb="Redo" change={undone[undone.length - 1]} Icon={Redo2} onClick={coach.redo} />
             {left > 0 && (
               <button
                 type="button"
                 onClick={next}
-                className="inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-semibold transition-transform duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-semibold transition-transform duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 Next line
                 <span className="tabular-nums text-white/60">{left} left</span>

@@ -10,7 +10,7 @@ export default function Tip({ text, info = false, align = 'left', below = false,
   /** The control only explains, so a tap opens the bubble. On a button that acts, a tap closes it. */
   info?: boolean;
   align?: 'left' | 'right';
-  /** For a control that sits just under the page header, which would cover the bubble. */
+  /** For the review dock: under the page header on a computer, at the bottom left of a phone. */
   below?: boolean;
   className?: string;
   children: ReactNode;
@@ -45,7 +45,7 @@ export default function Tip({ text, info = false, align = 'left', below = false,
       {open && (
         <span
           aria-hidden="true"
-          className={`absolute z-30 w-max max-w-[15rem] ${below ? 'top-full pt-1.5' : 'bottom-full pb-1.5'} ${align === 'right' ? 'right-0' : 'left-0'}`}
+          className={`absolute z-30 w-max max-w-[15rem] ${below ? 'max-lg:bottom-full max-lg:left-0 max-lg:pb-1.5 lg:right-0 lg:top-full lg:pt-1.5' : `bottom-full pb-1.5 ${align === 'right' ? 'right-0' : 'left-0'}`}`}
         >
           <span className="block rounded-lg bg-ink-light px-2.5 py-1.5 text-left text-xs font-medium leading-snug text-white shadow-xl ring-1 ring-white/25">
             {text}

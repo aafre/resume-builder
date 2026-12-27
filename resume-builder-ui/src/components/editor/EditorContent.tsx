@@ -293,7 +293,7 @@ export const EditorContent: React.FC<EditorContentProps> = ({
 
   return (
     <div
-      className={`mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-[calc(var(--mobile-action-bar-height)+1rem)] lg:pb-[1rem] max-w-4xl transition-all duration-300 ${
+      className={`mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-[calc(var(--mobile-action-bar-height)+var(--review-dock-height,0rem)+1rem)] lg:pb-[1rem] max-w-4xl transition-all duration-300 ${
         navigation.isSidebarCollapsed
           ? 'lg:max-w-[calc(64rem+88px)] lg:pr-[88px]'
           : 'lg:max-w-[calc(64rem+296px)] lg:pr-[296px]'

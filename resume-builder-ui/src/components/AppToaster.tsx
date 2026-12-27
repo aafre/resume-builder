@@ -67,7 +67,7 @@ export default function AppToaster() {
         containerStyle={
           isDesktop
             ? { zIndex: 10001, top: '5rem' }
-            : { zIndex: 10001, bottom: 'calc(8rem + env(safe-area-inset-bottom))' }
+            : { zIndex: 10001, bottom: 'calc(8rem + env(safe-area-inset-bottom) + var(--review-dock-height, 0rem))' }
         }
         toastOptions={TOAST_OPTIONS}
       />

@@ -192,8 +192,8 @@ const ExperienceItem: React.FC<ExperienceItemProps> = React.memo(({
                   <>
                     {item.description.map((desc, descIndex) => (
                       <SortableItem key={descItemIds[descIndex]} id={descItemIds[descIndex]}>
-                        <div className="flex items-start gap-3">
-                          <div className="flex-1">
+                        <div className="flex items-start gap-3 [--line-aside:3.5rem]">
+                          <div className="min-w-0 flex-1">
                             <CoachLine text={desc}>
                               <RichTextInput
                                 value={desc}

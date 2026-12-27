@@ -91,7 +91,7 @@ export function AnswerForm({ question, submitLabel, onSubmit, onSkip }: {
           readOnly={busy}
           onChange={(event) => setValue(event.target.value)}
           placeholder="A few words is enough"
-          className="min-h-11 min-w-0 flex-[1_1_14rem] rounded-lg border border-gray-300 bg-white px-3 text-base text-ink placeholder:text-ink/60 focus:outline-none focus:ring-2 focus:ring-accent-text sm:text-sm"
+          className="min-h-11 min-w-0 flex-[1_1_14rem] rounded-lg border border-gray-300 bg-white px-3 text-base text-ink placeholder:text-ink/60 focus:outline-none focus:ring-2 focus:ring-accent-text lg:text-sm"
         />
         <button type="submit" aria-disabled={busy || !value.trim()} className="btn-primary gap-2 px-4 text-sm aria-disabled:opacity-60">
           <AiMark working={busy} className="h-4 w-4" />
@@ -279,7 +279,7 @@ export default function CoachLine({ text, children }: { text: string; children: 
   const label = busy ? 'AI is rewriting this line' : strong ? 'Strong line. Rewrite it with AI anyway' : 'Rewrite this line with AI';
   return (
     // ph-no-capture: resume text and answers stay out of analytics
-    <div className="ph-no-capture">
+    <div className="ph-no-capture scroll-mb-[calc(var(--mobile-action-bar-height)+var(--review-dock-height,0rem)+1.5rem)]">
       <div
         ref={ref}
         style={reading ? ({ '--line': coach.outline.findIndex((line) => line.key === key) % 8 } as CSSProperties) : undefined}

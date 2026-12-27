@@ -40,7 +40,7 @@ export const RichTextArea: React.FC<RichTextAreaProps> = ({
     },
     editorProps: {
       attributes: {
-        class: 'focus:outline-none prose prose-sm max-w-none',
+        class: 'focus:outline-none prose prose-sm max-w-none max-lg:text-base',
         role: 'textbox',
       },
     },

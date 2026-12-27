@@ -208,8 +208,8 @@ const GenericSection: React.FC<GenericSectionProps> = ({
                     {section.content.map((item: string, index: number) => (
                       <SortableItem key={itemIds[index]} id={itemIds[index]}>
                         <div className="mb-edit-group">
-                          <div className="flex items-center gap-2">
-                            <div className="flex-1">
+                          <div className="flex items-start gap-2 [--line-aside:3.25rem]">
+                            <div className="min-w-0 flex-1">
                               <CoachLine text={item}>
                                 <RichTextInput
                                   value={item}

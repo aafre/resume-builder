@@ -262,6 +262,18 @@
   }
 }
 
+/* Toasts and the end of the page make room for the review dock on a phone */
+@media (max-width: 1023px) {
+  :root:has(.review-dock) {
+    --review-dock-height: 3.25rem;
+  }
+
+  /* Suggestions also use the space under the remove button beside a line */
+  .coach-note {
+    margin-right: calc(var(--line-aside, 0rem) * -1);
+  }
+}
+
 /* Suggestions unfold from the line they belong to */
 .coach-note {
   animation: coach-note 240ms cubic-bezier(0.16, 1, 0.3, 1);

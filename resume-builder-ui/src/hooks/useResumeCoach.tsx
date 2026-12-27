@@ -462,8 +462,13 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate, resumeI
   const goTo = (line: string) => {
     const el = lines.current.get(lineKey(line));
     if (!el) return;
-    el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    (el.querySelector<HTMLElement>('[data-coach-first]') ?? el.querySelector<HTMLElement>('.ProseMirror'))?.focus({ preventScroll: true });
+    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    // On a phone the line and its suggestion end just above the dock (scroll margin in CoachLine)
+    if (innerWidth < 1024) (el.parentElement ?? el).scrollIntoView({ block: 'end', behavior });
+    else el.scrollIntoView({ block: 'center', behavior });
+    // The suggestion sits beside the field. A field would open the keyboard on a phone, so it comes last.
+    const target = el.parentElement?.querySelector<HTMLElement>('[data-coach-first]') ?? el.querySelector<HTMLElement>('button, .ProseMirror');
+    target?.focus({ preventScroll: true });
   };
 
   return {

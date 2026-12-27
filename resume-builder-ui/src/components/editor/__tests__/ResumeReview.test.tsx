@@ -377,6 +377,14 @@ describe('improving every flagged line', () => {
   });
 });
 
+it('goes to the next suggestion without opening a text field', async () => {
+  await review();
+  press(/^Next line/);
+  expect(screen.getByRole('button', { name: 'Use this' })).toHaveFocus();
+  press(/^Next line/);
+  expect(screen.getByRole('button', { name: 'Add a detail' })).toHaveFocus();
+});
+
 describe('the job post step', () => {
   it('asks once, and not again after a skip', async () => {
     const view = render(<Harness />);
