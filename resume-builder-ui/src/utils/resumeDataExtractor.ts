@@ -48,37 +48,30 @@ export function detectSeniority(titles: string[]): SeniorityLevel {
 }
 
 /**
- * Estimates total years of experience by parsing date ranges from experience items.
- * Finds the earliest start date and latest end date across all items.
- * Returns 0 if no dates can be parsed.
+ * Estimates years worked from the date ranges of experience items, leaving out gaps and
+ * counting overlapping jobs once. Returns 0 if no dates can be parsed.
  */
 export function estimateYearsExperience(items: ExperienceItem[]): number {
-  let earliest = Infinity;
-  let latest = -Infinity;
+  const spans = items
+    .flatMap(({ dates }) => {
+      // Match year patterns: "2018 - 2022", "2018 - Present", "Jan 2020 - Dec 2023", etc.
+      const years = (dates?.match(/\b(20\d{2}|19\d{2})\b/g) ?? []).map(Number);
+      if (!years.length) return [];
+      // "Present" or "Current" means the current year
+      if (/\b(present|current|now)\b/i.test(dates)) years.push(new Date().getFullYear());
+      return [[Math.min(...years), Math.max(...years)]];
+    })
+    .sort((a, b) => a[0] - b[0]);
 
-  for (const item of items) {
-    const dates = item.dates?.trim();
-    if (!dates) continue;
-
-    // Match year patterns: "2018 - 2022", "2018 - Present", "Jan 2020 - Dec 2023", etc.
-    const years = dates.match(/\b(20\d{2}|19\d{2})\b/g);
-    if (!years) continue;
-
-    for (const y of years) {
-      const num = parseInt(y, 10);
-      if (num < earliest) earliest = num;
-      if (num > latest) latest = num;
-    }
-
-    // "Present" or "Current" → use current year
-    if (/\b(present|current|now)\b/i.test(dates)) {
-      const currentYear = new Date().getFullYear();
-      if (currentYear > latest) latest = currentYear;
-    }
+  let total = 0;
+  let reached = -Infinity;
+  for (const [start, end] of spans) {
+    // Only years are read, so 2020 then 2021 may be December then January: no gap
+    const from = start - reached <= 1 ? reached : start;
+    total += Math.max(0, end - from);
+    reached = Math.max(reached, end);
   }
-
-  if (earliest === Infinity || latest === -Infinity) return 0;
-  return Math.max(0, latest - earliest);
+  return total;
 }
 
 /**

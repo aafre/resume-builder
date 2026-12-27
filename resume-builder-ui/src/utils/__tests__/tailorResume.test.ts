@@ -100,7 +100,7 @@ describe('collectEvidence', () => {
     const hobbies = { name: 'Interests', type: 'inline-list', content: ['Chess'] } as Section;
     const sent = collectEvidence([...sections, hobbies]);
     expect(sent.map(({ id, text }) => [id, text])).toEqual([
-      ['fact.1.0', 'Work history spans about 4 years'],
+      ['fact.1.0', 'About 4 years of work experience, as Support Agent'],
       ['fact.2.0', 'BSc'],
       ['fact.4.0', 'Zendesk'],
       ['fact.5.0', 'Star'],

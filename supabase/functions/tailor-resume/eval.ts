@@ -329,8 +329,15 @@ const CASES: Case[] = [
   jobCase(
     'whole resume counts',
     `Full-stack engineer for a payments company. Requirements: 5-9 years of experience; multiple programming languages and frameworks; a degree in computer science or similar; Kubernetes; Terraform. You will build and run web services.`,
-    ['Work history spans about 11 years', 'Python, Go, React, Django, Docker, Kubernetes, PostgreSQL', 'BSc, Software Engineering', 'Built and ran the web services behind a loans product'],
+    ['About 11 years of work experience, as Senior Software Engineer, Backend Developer', 'Python, Go, React, Django, Docker, Kubernetes, PostgreSQL', 'BSc, Software Engineering', 'Built and ran the web services behind a loans product'],
     [[/years/i, 'shown'], [/languages/i, 'shown'], [/degree|computer science/i, 'shown'], [/kubernetes/i, 'shown'], [/terraform/i, 'missing']],
+    /payments company/i
+  ),
+  jobCase(
+    'years in another field do not count',
+    `Full-stack engineer for a payments company. Requirements: 5-9 years of full-stack engineering experience; multiple programming languages. You will build and run web services.`,
+    ['About 11 years of work experience, as Head Chef, Sous Chef', 'Menu planning, stock control', 'Ran the kitchen of a 90-seat restaurant'],
+    [[/years/i, 'missing'], [/languages/i, 'missing']],
     /payments company/i
   ),
   jobCase(

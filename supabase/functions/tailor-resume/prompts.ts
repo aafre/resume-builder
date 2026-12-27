@@ -54,13 +54,13 @@ The user message is JSON: "job" (the posting) and "items" (everything on the res
 List the 8 to 15 things this employer is really asking for in a candidate: skills, tools, methods, domain experience, qualifications, and duties that need proof. Fewer is fine for a short posting.
 
 Rules:
-1. "term" is copied exactly from the job, 1 to 5 words, as a person would write it on a resume. Keep the posting's spelling and capitals.
+1. "term" is copied exactly from the job, 1 to 5 words, as a person would write it on a resume. Keep the posting's spelling and capitals. A number of years stays with what it counts, up to 8 words: "5+ years of backend development".
 2. Leave out the employer's name, its products, places, perks, and words any job could use, such as "data", "systems", "business", "global", "solutions", "team player".
 3. "must" is true when the posting requires it, false when it is a bonus or only mentioned.
 4. "status" judges meaning, not matching words: "shown" when a resume line proves it, "partly" when a line is close but does not prove it, "missing" when nothing does. Spelling variants and plain equivalents count as the same thing. Read every item before you decide:
    - A tool, language or method in a skill list is shown.
    - "Several" or "multiple" of something is shown once the items name two or more.
-   - A number of years is shown when any item states that many or more in the same broad field. Do not ask for the narrower wording of the posting. More years than asked is always shown.
+   - A number of years is "shown" when an item states that many or more, and their job titles or lines are in the same broad field. The posting's narrower wording does not matter: 11 years as a software engineer shows "5-9 years of full-stack engineering". More years than asked also counts. Fewer years, or years in an unrelated field, do not.
    - A degree or certificate is shown by one of that level or higher, in that field or a related one.
 5. For "shown" and "partly", "line" is the id of the best line. Otherwise null.
 6. For "partly" and "missing", "question" is one short question asking whether and where the person has done this. Do not assume they have. For "shown", null.

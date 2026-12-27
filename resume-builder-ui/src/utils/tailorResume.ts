@@ -104,7 +104,8 @@ export function collectEvidence(sections: Section[]): TailorItem[] {
       texts.map((text, n) => ({ id: `fact.${i}.${n}`, text: text.slice(0, 1000), ...(name && { context: name.slice(0, 120) }) }));
     if (isExperienceSection(section)) {
       const years = estimateYearsExperience(content as ExperienceItem[]);
-      return years ? fact([`Work history spans about ${years} years`]) : [];
+      const titles = [...new Set((content as ExperienceItem[]).map((job) => job?.title).filter(sendable))].slice(0, 5);
+      return years ? fact([`About ${years} years of work experience${titles.length ? `, as ${titles.join(', ')}` : ''}`]) : [];
     }
     if (isEducationSection(section)) {
       return fact(
