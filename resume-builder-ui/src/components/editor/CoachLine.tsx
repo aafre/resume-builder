@@ -133,7 +133,7 @@ function Suggestion({ text, coach }: { text: string; coach: ResumeCoach }) {
       {lead && !note && (
         <div className="flex flex-wrap items-center gap-2 text-sm text-ink">
           <p className="min-w-0 flex-[1_1_14rem]">
-            <span className="font-semibold">Your best line for this job title.</span> {lead}
+            <span className="font-semibold">The strongest line in this job.</span> {lead}
           </p>
           <button
             type="button"

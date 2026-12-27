@@ -9,14 +9,14 @@ import { AnswerForm } from './CoachLine';
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 function Fixes({ coach }: { coach: ResumeCoach }) {
-  const swaps = [...coach.fixes].map(([before, after]) => changedWords(before, after));
+  const swaps = [...coach.fixes].flatMap(([before, after]) => changedWords(before, after));
   return (
     <div className="border-t border-gray-200 pt-edit-group">
       <div className="flex flex-wrap items-center justify-between gap-edit-field">
         <h3 className="text-base font-bold text-ink">{count(swaps.length, 'small slip')}</h3>
         <button
           type="button"
-          onClick={() => toastUndo(`Fixed ${count(swaps.length, 'line')}`, coach.fixAll())}
+          onClick={() => toastUndo(`Fixed ${count(swaps.length, 'slip')}`, coach.fixAll())}
           className="btn-primary px-5"
         >
           Fix {swaps.length === 1 ? 'it' : `all ${swaps.length}`}

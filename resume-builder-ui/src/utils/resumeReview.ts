@@ -99,13 +99,42 @@ export function evenStops(items: ReviewItem[], fixed: Map<string, string>): Map<
   return next;
 }
 
-/** The words a fix swaps, for showing "recieved" next to "received". */
-export function changedWords(before: string, after: string): { from: string; to: string } {
+/** Ends a new line the way most of the person's bullets end. */
+export function endLikeOthers(items: ReviewItem[], line: string): string {
+  const bullets = items.filter((item) => item.role);
+  const stopped = bullets.filter(({ text }) => /[^.]\.$/.test(text.trim())).length;
+  if (/[.!?]\s/.test(line)) return line;
+  const bare = line.replace(/([^.])\.$/, '$1');
+  return stopped * 2 > bullets.length && /[\p{L}\p{N}%)]$/u.test(bare) ? `${bare}.` : bare;
+}
+
+/** The words a fix swaps, for showing "recieved" next to "received". One entry per place. */
+export function changedWords(before: string, after: string): { from: string; to: string }[] {
   const a = lineKey(before).split(' ');
   const b = lineKey(after).split(' ');
-  let start = 0;
-  while (start < a.length && start < b.length && a[start] === b[start]) start++;
-  let end = 0;
-  while (end < a.length - start && end < b.length - start && a[a.length - 1 - end] === b[b.length - 1 - end]) end++;
-  return { from: a.slice(start, a.length - end).join(' '), to: b.slice(start, b.length - end).join(' ') };
+  // Longest run of shared words from each pair of positions
+  const shared = Array.from({ length: a.length + 1 }, () => Array<number>(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      shared[i][j] = a[i] === b[j] ? shared[i + 1][j + 1] + 1 : Math.max(shared[i + 1][j], shared[i][j + 1]);
+    }
+  }
+  const swaps: { from: string; to: string }[] = [];
+  let from: string[] = [];
+  let to: string[] = [];
+  const close = () => {
+    if (from.length || to.length) swaps.push({ from: from.join(' '), to: to.join(' ') });
+    from = [];
+    to = [];
+  };
+  for (let i = 0, j = 0; i < a.length || j < b.length; ) {
+    if (i < a.length && j < b.length && a[i] === b[j]) {
+      close();
+      i++;
+      j++;
+    } else if (j >= b.length || (i < a.length && shared[i + 1][j] >= shared[i][j + 1])) from.push(a[i++]);
+    else to.push(b[j++]);
+  }
+  close();
+  return swaps;
 }

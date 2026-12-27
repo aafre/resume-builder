@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Section } from '../../types';
-import { addLine, changedWords, evenStops, lineKey, moveLine, placeInRole, reviewItems } from '../resumeReview';
+import { addLine, changedWords, endLikeOthers, evenStops, lineKey, moveLine, placeInRole, reviewItems } from '../resumeReview';
 
 const sections = [
   { name: 'Summary', type: 'text', content: 'Calm planner' },
@@ -62,10 +62,24 @@ describe('evenStops', () => {
   });
 });
 
+describe('endLikeOthers', () => {
+  const end = (line: string, ...texts: string[]) => endLikeOthers(texts.map((text, i) => ({ id: `${i}`, role: '1.0', text })), line);
+
+  it('adds or drops the full stop to match', () => {
+    expect(end('Trained staff.', 'One', 'Two', 'Three.')).toBe('Trained staff');
+    expect(end('Trained staff', 'One.', 'Two.', 'Three')).toBe('Trained staff.');
+    expect(end('Trained staff. Ran rotas.', 'One')).toBe('Trained staff. Ran rotas.');
+  });
+});
+
 describe('changedWords', () => {
   it('shows only the words that differ', () => {
-    expect(changedWords('Team recieved an award', 'Team received an award')).toEqual({ from: 'recieved', to: 'received' });
-    expect(changedWords('Check the the stock', 'Check the stock')).toEqual({ from: 'the', to: '' });
+    expect(changedWords('Team recieved an award', 'Team received an award')).toEqual([{ from: 'recieved', to: 'received' }]);
+    expect(changedWords('Check the the stock', 'Check the stock')).toEqual([{ from: 'the', to: '' }]);
+    expect(changedWords('I manage stock and report varience weekly', 'Manage stock and report variance weekly')).toEqual([
+      { from: 'I manage', to: 'Manage' },
+      { from: 'varience', to: 'variance' },
+    ]);
   });
 });
 

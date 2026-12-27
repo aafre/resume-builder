@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { trackTailorApplied } from '../lib/analytics';
 import { requestJobMatch, requestReview, TailorError, type Requirement } from '../services/tailor';
 import type { Section } from '../types';
-import { addLine, evenStops, lineKey, moveLine, placeInRole, reviewItems } from '../utils/resumeReview';
+import { addLine, endLikeOthers, evenStops, lineKey, moveLine, placeInRole, reviewItems } from '../utils/resumeReview';
 import { applyEdits, collectItems } from '../utils/tailorResume';
 import { readWords } from '../utils/wordMorph';
 
@@ -87,11 +87,12 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate) {
         posting ? requestJobMatch({ job: posting, items: collectItems(sections), accessToken, onChallenge }) : null,
       ]);
       const text = new Map(items.map((item) => [item.id, item.text]));
+      const bullets = new Set(items.filter((item) => item.role).map((item) => item.id));
       setNotes(
         new Map(
           result.items.map(({ id, verdict, why, question, text: better }): [string, Note] => [
             lineKey(text.get(id)!),
-            verdict === 'ask' ? { kind: 'ask', why, question: question! } : { kind: 'rewrite', why, text: better! },
+            verdict === 'ask' ? { kind: 'ask', why, question: question! } : { kind: 'rewrite', why, text: bullets.has(id) ? endLikeOthers(items, better!) : better! },
           ])
         )
       );
@@ -109,21 +110,22 @@ function useCoachState(sections: Section[], setSections: SectionsUpdate) {
   };
 
   /** Writes a line from what the person said. Rejects with a readable message. */
-  const write = async (item: { text: string; context?: string; answer: string; term?: string }): Promise<string> => {
-    const samples = reviewItems(sections)
+  const write = async (item: { text: string; context?: string; answer: string; term?: string }, bullet = true): Promise<string> => {
+    const current = reviewItems(sections);
+    const samples = current
       .filter(({ role, text }) => role && read.has(lineKey(text)) && !notes.has(lineKey(text)))
       .slice(0, 3)
       .map(({ text }) => text);
     const { items } = await requestReview({ items: [{ id: '0', ...item }], samples, accessToken: token() });
     const text = items[0]?.text;
     if (!text) throw new Error('That answer did not give enough to write a line. Add a little more detail.');
-    return text;
+    return bullet ? endLikeOthers(current, text) : text;
   };
 
   const answer = async (line: string, said: string) => {
     const item = reviewItems(sections).find(({ text }) => lineKey(text) === lineKey(line));
     if (!item) return;
-    const text = await write({ text: item.text, context: item.context, answer: said });
+    const text = await write({ text: item.text, context: item.context, answer: said }, !!item.role);
     setNote(lineKey(line), { kind: 'rewrite', why: 'Written from your answer', text });
   };
 
