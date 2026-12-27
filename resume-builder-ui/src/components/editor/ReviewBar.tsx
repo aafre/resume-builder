@@ -38,7 +38,9 @@ function Fixes({ coach }: { coach: ResumeCoach }) {
 function Gap({ term, question, sections, coach }: { term: string; question: string; sections: Section[]; coach: ResumeCoach }) {
   const roles = listRoles(sections);
   const id = useId();
-  const [role, setRole] = useState(roles[0]?.id ?? '');
+  const [picked, setRole] = useState('');
+  // Jobs can come and go after the review
+  const role = roles.some((r) => r.id === picked) ? picked : (roles[0]?.id ?? '');
   const [line, setLine] = useState<string | null>(null);
   const [added, setAdded] = useState(false);
 

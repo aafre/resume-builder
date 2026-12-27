@@ -16,17 +16,24 @@ vi.mock('../../../services/tailor', async (actual) => ({
 const undoToast = vi.hoisted(() => vi.fn());
 vi.mock('../../../utils/undoToast', () => ({ toastUndo: undoToast }));
 
+const SUMMARY = 'Calm planer.\n\nLikes tidy depots.';
 const START = ['Plan the the routes', 'Responsible for training of staff', 'Improved stock checks', 'Cut delays by 30%'];
 
-function Harness() {
+const JOB = [{ company: 'Acme', title: 'Planner', dates: 'Present', description: START }];
+
+function Harness({ jobs = JOB }: { jobs?: typeof JOB }) {
   const [sections, setSections] = useState([
-    { name: 'Experience', type: 'experience', content: [{ company: 'Acme', title: 'Planner', dates: 'Present', description: START }] },
+    { name: 'Experience', type: 'experience', content: jobs },
+    { name: 'Summary', type: 'text', content: SUMMARY },
   ] as unknown as Section[]);
   const [jobOpen, setJobOpen] = useState(false);
-  const lines = (sections[0].content as { description: string[] }[])[0].description;
+  const lines = (sections[0].content as { description: string[] }[])[0]?.description ?? [];
+  const addJob = () => setSections(([first, ...rest]) => [{ ...first, content: [{ ...JOB[0], description: [] }] } as unknown as Section, ...rest]);
   return (
     <ResumeCoachProvider sections={sections} setSections={setSections}>
       <ReviewBar sections={sections} jobOpen={jobOpen} onJobOpenChange={setJobOpen} />
+      <button onClick={addJob}>Add job</button>
+      <pre data-testid="summary">{sections[1].content as string}</pre>
       <ol aria-label="lines">
         {lines.map((line, i) => (
           <li key={i}>
@@ -84,6 +91,39 @@ describe('reviewing a resume in the editor', () => {
     expect(texts()[0]).toBe('Plan the routes');
     undoToast.mock.calls[0][1]();
     await waitFor(() => expect(texts()).toEqual(START));
+  });
+
+  it('puts a summary back with its line breaks after an undo', async () => {
+    vi.mocked(requestReview).mockResolvedValue({
+      items: [], fixes: [{ id: '1', kind: 'typo', text: 'Calm planner.\n\nLikes tidy depots.' }], leads: [],
+    });
+    await review();
+    press('Fix it');
+    expect(screen.getByTestId('summary').textContent).toBe('Calm planner.\n\nLikes tidy depots.');
+    undoToast.mock.calls[0][1]();
+    await waitFor(() => expect(screen.getByTestId('summary').textContent).toBe(SUMMARY));
+  });
+
+  it('adds a line to a job created after the review', async () => {
+    vi.mocked(requestJobMatch).mockResolvedValue([
+      { term: 'Rotas', must: true, status: 'missing', line: null, question: 'Have you planned rotas?' },
+    ]);
+    vi.mocked(requestReview).mockResolvedValue({
+      items: [], fixes: [], leads: [],
+    });
+    render(<Harness jobs={[]} />);
+    press('Add a job post');
+    fireEvent.change(screen.getByLabelText('Job post you are applying for'), { target: { value: 'Rotas are essential. '.repeat(4) } });
+    press('Review my resume');
+    await screen.findByText('Add a job first, then answer this.');
+    press('Add job');
+    vi.mocked(requestReview).mockResolvedValue({
+      items: [{ id: '0', verdict: 'rewrite', why: '', question: null, text: 'Planned rotas' }], fixes: [], leads: [],
+    });
+    fireEvent.change(screen.getByLabelText('Have you planned rotas?'), { target: { value: 'yes' } });
+    fireEvent.click(screen.getByText('Write a line'));
+    fireEvent.click(await screen.findByText('Add line'));
+    expect(texts()).toEqual(['Planned rotas']);
   });
 
   it('turns an answer into a line to accept', async () => {
