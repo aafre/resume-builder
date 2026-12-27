@@ -80,7 +80,7 @@ const AD_HOSTS = /(^|\.)(googlesyndication|doubleclick|googleadservices|fundingc
  * injected scripts lose `async`, so they block rendering.
  */
 const AD_MARKUP =
-  /<(?:script|iframe)\b[^>]*\ssrc="[^"]*(?:googlesyndication|doubleclick|fundingchoicesmessages)[^>]*>|<ins\b[^>]*adsbygoogle[^>]*>|<meta\b[^>]*origin-trial[^>]*>/i;
+  /<(?:script|iframe)\b[^>]*\ssrc="[^"]*(?:googlesyndication|doubleclick|googleadservices|fundingchoicesmessages|adtrafficquality)[^>]*>|<ins\b[^>]*adsbygoogle[^>]*>|<meta\b[^>]*origin-trial[^>]*>/i;
 
 /**
  * Simple static file server for the dist directory.
@@ -236,6 +236,7 @@ async function assertHydratesInPlace(context: BrowserContext, port: number, rout
     .readFileSync(file, 'utf-8')
     .replace('</body>', '<script>window.__h1 = document.querySelector("h1")</script></body>');
   const page = await context.newPage();
+  await page.setViewportSize({ width: 390, height: 844 });
   const url = `http://localhost:${port}${route}`;
   await page.route(url, (request) => request.fulfill({ contentType: 'text/html', body: html }));
   await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
@@ -391,8 +392,15 @@ async function prerender() {
     }
   }
 
-  // One eager route and one lazy (Suspense) route cover both hydration paths.
-  for (const route of ['/', '/templates']) {
+  // Every route app.py serves prerendered to all visitors (PRERENDER_TO_ALL_ROUTES).
+  for (const route of [
+    '/',
+    '/templates',
+    '/ats-resume-templates',
+    '/resume-keywords',
+    '/free-resume-builder-no-sign-up',
+    '/free-cv-builder-no-sign-up',
+  ]) {
     if (ROUTES_TO_PRERENDER.includes(route)) await assertHydratesInPlace(context, port, route);
   }
 
