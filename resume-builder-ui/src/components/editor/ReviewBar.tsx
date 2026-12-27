@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { ArrowDown, ArrowRight, Check, CircleDashed, ClipboardList, Plus, Redo2, RotateCcw, SkipForward, SpellCheck, Undo2, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, Check, ChevronDown, CircleDashed, ClipboardList, Plus, Redo2, RotateCcw, SkipForward, SpellCheck, Undo2, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useResumeCoach, type LineFix, type ResumeCoach } from '../../hooks/useResumeCoach';
 import type { Section } from '../../types';
@@ -452,17 +452,21 @@ export default function ReviewBar({ sections, jobOpen, onJobOpenChange }: Review
             <label htmlFor={`${id}-spelling`} className="text-sm text-white/70">
               Spelling
             </label>
-            <select
-              id={`${id}-spelling`}
-              value={coach.spelling ?? ''}
-              disabled={reading}
-              onChange={({ target: { value } }) => coach.chooseSpelling(value === 'UK' || value === 'US' ? value : undefined)}
-              className="min-h-11 rounded-lg border border-white/25 bg-ink px-3 text-base text-white focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-60 sm:text-sm"
-            >
-              <option value="">As I write it</option>
-              <option value="UK">UK</option>
-              <option value="US">US</option>
-            </select>
+            {/* Safari paints its own white menu unless told not to */}
+            <span className="relative">
+              <select
+                id={`${id}-spelling`}
+                value={coach.spelling ?? ''}
+                disabled={reading}
+                onChange={({ target: { value } }) => coach.chooseSpelling(value === 'UK' || value === 'US' ? value : undefined)}
+                className="min-h-11 appearance-none rounded-lg border border-white/25 bg-ink pl-3 pr-9 text-base text-white focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-60 sm:text-sm"
+              >
+                <option value="">As I write it</option>
+                <option value="UK">UK</option>
+                <option value="US">US</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/70" aria-hidden="true" />
+            </span>
           </div>
           <Link to="/privacy-policy#third-party" target="_blank" className="btn-on-ink -mr-3 text-white/70">
             Privacy
