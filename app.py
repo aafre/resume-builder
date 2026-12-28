@@ -37,6 +37,7 @@ from flask import (
 from flask_compress import Compress
 from flask_cors import CORS
 from jinja2 import Environment, FileSystemLoader
+from PIL import Image, UnidentifiedImageError
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.utils import secure_filename
 
@@ -47,6 +48,7 @@ from utils.markdown import (
     BOLD_UNDERSCORE,
     ITALIC_UNDERSCORE,
     UNDERLINE,
+    link_target,
     outside_link_targets,
 )
 from utils.yaml_converter import break_long_tokens, drop_empty_sections, fast_yaml_load
@@ -714,7 +716,12 @@ _TYPST_FONT = {"classic": "New Computer Modern", "modern": "DejaVu Sans"}
 def _markdown_to_runs(text):
     """Same regexes as the HTML/LaTeX paths, emitted as styled runs for Typst."""
     text = re.sub("[-]", "", str(text))
-    text = re.sub(_MARKDOWN_LINK_PATTERN, lambda m: f"{_MD_LINK[0]}{m[2].translate(_MD_URL_HIDE)}{_MD_LINK[1]}{m[1]}{_MD_LINK[2]}", text)
+
+    def mark_link(m):
+        url = link_target(m[2])
+        return f"{_MD_LINK[0]}{url.translate(_MD_URL_HIDE)}{_MD_LINK[1]}{m[1]}{_MD_LINK[2]}" if url else m[1]
+
+    text = re.sub(_MARKDOWN_LINK_PATTERN, mark_link, text)
     for (pattern, *_), style in zip(_MARKDOWN_FORMATTING_RULES, _MD_RULE_STYLE):
         text = re.sub(pattern, lambda m, s=style: _MD_OPEN[s] + m[1] + _MD_CLOSE[s], text)
     runs, buf, state, href, in_url = [], "", dict.fromkeys("bisu", False), None, False
@@ -788,23 +795,52 @@ def _undrawable_chars(text, template_name="classic"):
     return r"[^\s\S]"  # matches nothing
 
 
-def _usable_icon(name, icons_dir):
-    """Path of an icon for the template, or None if it is missing or no image."""
+@lru_cache(maxsize=256)
+def _icon_for_pdf(image):
+    """The icon's bytes, shrunk to what 20 CSS pixels need in print, or None if it is no image.
+
+    Full-size logos took 90% of the build time and most of the PDF's size.
+    """
+    try:
+        with Image.open(BytesIO(image)) as picture:
+            picture = picture.convert("RGBA")
+        picture.thumbnail((160, 160))
+        out = BytesIO()
+        picture.save(out, "PNG")
+        return out.getvalue()
+    except UnidentifiedImageError:
+        pass  # maybe an SVG
+    except Exception:
+        return None
+    try:  # one broken upload must not cost the user the whole PDF
+        _typst_compile({"main.typ": b'#image(read("icon", encoding: none))', "icon": image}, "modern")
+        return image
+    except Exception:
+        return None
+
+
+def _add_icon(name, icons_dir, root):
+    """Put an uploaded or default icon under the compile root. Its path there, or None if unusable."""
     path = _path_within(icons_dir, str(name)) if name and icons_dir else None
     if not path or not path.is_file():
         return None
-    icon = "/" + path.relative_to(icons_dir).as_posix()
-    try:  # one broken upload must not cost the user the whole PDF
-        _typst_compile(
-            {"main.typ": b'#image(read(json("i"), encoding: none))', "i": json.dumps(icon).encode()}, "modern", icons_dir
-        )
-        return icon
-    except Exception:
+    image = _icon_for_pdf(path.read_bytes())
+    if not image:
         logging.warning("Skipping an unreadable icon")
         return None
+    file = hashlib.sha256(image).hexdigest()
+    (Path(root) / file).write_bytes(image)
+    return f"/{file}"
 
 
 def generate_typst_pdf(yaml_data, output_path, template_name="classic", icons_dir=None):
+    with tempfile.TemporaryDirectory() as root:  # Typst can read files from here only
+        pdf = _typst_pdf_bytes(yaml_data, template_name, icons_dir, root)
+    Path(output_path).write_bytes(pdf)
+    return str(output_path)
+
+
+def _typst_pdf_bytes(yaml_data, template_name, icons_dir, root):
     from resume_generator import decode_resume_text
 
     data = decode_resume_text(copy.deepcopy(normalize_sections(yaml_data)))
@@ -818,7 +854,7 @@ def generate_typst_pdf(yaml_data, output_path, template_name="classic", icons_di
     for svg in (template_dir / "icons").glob("*.svg"):
         files[f"icons/{svg.name}"] = svg.read_bytes()
     if template_name == "modern":
-        icon = lru_cache(maxsize=None)(partial(_usable_icon, icons_dir=icons_dir))
+        icon = lru_cache(maxsize=None)(partial(_add_icon, icons_dir=icons_dir, root=root))
         data["icons"] = {name: icon(f"{name}.png") for name in ("location", "email", "phone")}
         for link in ci.get("social_links", []):
             link["icon"] = icon(f"{link.get('platform')}.png")
@@ -843,10 +879,9 @@ def generate_typst_pdf(yaml_data, output_path, template_name="classic", icons_di
     data["undrawable"] = _undrawable_chars(json.dumps(data, ensure_ascii=False, default=str), template_name)
     files["data.json"] = json.dumps(data, default=str).encode()
     t = time.perf_counter()
-    pdf = _typst_compile(files, template_name, icons_dir)
+    pdf = _typst_compile(files, template_name, root)
     logging.info(f"typst compile {(time.perf_counter() - t) * 1000:.1f} ms")
-    Path(output_path).write_bytes(pdf)
-    return str(output_path)
+    return pdf
 
 
 def _try_typst_pdf(yaml_data, output_path, template_name, icons_dir, fallback):
