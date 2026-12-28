@@ -149,7 +149,7 @@ const SECTIONS: LegalSection[] = [
           <li>
             <strong>Resume wizard</strong> (Build my resume step by step, when you start without a resume): the job you want,
             your level, course and finish date, and for each thing you have done its title and dates, what you tapped and
-            what you typed about it, your skills, and about how many years you have worked. It is sent as you go through
+            what you typed about it, your skills, what people count on you for, and about how many years you have worked. It is sent as you go through
             the steps. The school and &quot;Where&quot; boxes are not sent, and an entry with an email address, link or
             phone number is left out.
           </li>
