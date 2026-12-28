@@ -6,6 +6,10 @@ import { useNavigate } from "react-router-dom";
 import { useResumeParser } from "../hooks/useResumeParser";
 import { useAuth } from "../contexts/AuthContext";
 import { apiClient } from "../lib/api-client";
+import type { Section } from "../types";
+import { NO_ANSWERS, type Answers } from "../utils/firstResume";
+import AiMark from "./icons/AiMark";
+import StartQuestions from "./StartQuestions";
 
 interface TemplateStartModalProps {
   isOpen: boolean;
@@ -13,6 +17,8 @@ interface TemplateStartModalProps {
   onSelectEmpty: () => void;
   onSelectExample: () => void;
   onSelectImport: (yaml: string, confidence: number, warnings: string[]) => void;
+  /** Resolves false when the resume could not be created, so the answers stay on screen. */
+  onSelectQuestions: (title: string, sections: Section[]) => Promise<boolean>;
   templateName: string;
   /** Thumbnail of the chosen template, shown beside the heading on sm+. */
   templateImageUrl?: string;
@@ -30,11 +36,15 @@ export const TemplateStartModal: React.FC<TemplateStartModalProps> = ({
   onSelectEmpty,
   onSelectExample,
   onSelectImport,
+  onSelectQuestions,
   templateName,
   templateImageUrl,
 }) => {
   const [isDragging, setIsDragging] = useState(false);
   const [parseResult, setParseResult] = useState<any>(null);
+  const [asking, setAsking] = useState(false);
+  // Kept here so that closing the window by accident loses nothing
+  const [answers, setAnswers] = useState<Answers>(NO_ANSWERS);
   const titleId = useId();
   const descId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -82,6 +92,7 @@ export const TemplateStartModal: React.FC<TemplateStartModalProps> = ({
       cancelAutoImport();
       setIsDragging(false);
       setParseResult(null);
+      setAsking(false);
       clearError();
     }
   }, [isOpen, clearError]);
@@ -173,7 +184,7 @@ export const TemplateStartModal: React.FC<TemplateStartModalProps> = ({
         )}
         <div>
           <h2 id={titleId} className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink mb-1">
-            How would you like to start?
+            {asking ? 'Your first resume' : 'How would you like to start?'}
           </h2>
           <p id={descId} className="text-base font-extralight text-ink/60">
             Every path opens your{" "}
@@ -182,6 +193,10 @@ export const TemplateStartModal: React.FC<TemplateStartModalProps> = ({
         </div>
       </div>
 
+      {asking ? (
+        <StartQuestions answers={answers} onChange={setAnswers} onBack={() => setAsking(false)} onDone={onSelectQuestions} />
+      ) : (
+        <>
       {/* Hero: import */}
       {!parsing && !parseResult && !error && (
         <button
@@ -377,8 +392,22 @@ export const TemplateStartModal: React.FC<TemplateStartModalProps> = ({
         <span className="flex-1 border-t border-black/[0.06]" />
       </div>
 
-      {/* Peers: one click each */}
+      {/* Peers */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button type="button" onClick={() => { cancelAutoImport(); setAsking(true); }} disabled={parsing} className={`${OPTION_CARD} sm:col-span-2`}>
+          <span className="p-2 rounded-lg bg-ink text-white shrink-0" aria-hidden="true">
+            <AiMark onInk className="h-6 w-6" />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block font-semibold text-base text-ink mb-0.5">No resume yet? Answer 3 questions</span>
+            <span className="block text-xs text-ink/60">AI writes your first one from what you tell it</span>
+          </span>
+          <MdArrowForward
+            className="text-xl text-ink/30 shrink-0 self-center transition-all duration-200 group-hover:text-ink group-hover:translate-x-0.5"
+            aria-hidden="true"
+          />
+        </button>
+
         <button type="button" onClick={() => { cancelAutoImport(); onSelectEmpty(); }} disabled={parsing} className={OPTION_CARD}>
           <span className="p-2 rounded-lg bg-chalk-dark text-ink shrink-0" aria-hidden="true">
             <MdEditNote className="text-2xl" />
@@ -407,6 +436,8 @@ export const TemplateStartModal: React.FC<TemplateStartModalProps> = ({
           />
         </button>
       </div>
+        </>
+      )}
     </ModalShell>
   );
 };

@@ -75,7 +75,7 @@ export function collectItems(sections: Section[]): TailorItem[] {
 const HOBBY = /hobb|interest|pastime/i;
 const isSkillList = ({ type, name, content }: Section) =>
   (type === 'inline-list' || type === 'dynamic-column-list') && Array.isArray(content) && !HOBBY.test(name);
-const sendable = (text: unknown): text is string =>
+export const sendable = (text: unknown): text is string =>
   typeof text === 'string' && !!text.trim() && !CONTACT.test(text) && !BARE_DOMAIN.test(text);
 
 /** The skill lists to send, within the request caps: 10 lists of 60 skills, 120 characters each. */

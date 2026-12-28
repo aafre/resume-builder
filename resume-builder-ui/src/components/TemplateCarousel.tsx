@@ -15,6 +15,7 @@ import AuthModal from "./AuthModal";
 import { InFeedAd, AD_CONFIG } from "./ads";
 import { useResumeCreate } from "../hooks/useResumeCreate";
 import { trackTemplateSelected } from "../lib/analytics";
+import type { Section } from "../types";
 import { resumeHasContent } from "../utils/resumeDataExtractor";
 
 interface TemplateCarouselProps {
@@ -205,6 +206,18 @@ const TemplateCarousel: React.FC<TemplateCarouselProps> = ({ showHeader = true }
     setShowRecoveryModal(false);
     // Show TemplateStartModal to let them choose empty/example
     setShowStartModal(true);
+  };
+
+  // Handle a first resume written from the three questions
+  const handleModalSelectQuestions = async (title: string, sections: Section[]) => {
+    const created = await createResume({
+      templateId: selectedTemplateForModal || 'modern',
+      title,
+      contactInfo: { name: '', location: '', email: '', phone: '', social_links: [] },
+      sections,
+      fromQuestions: true,
+    });
+    return created !== null;
   };
 
   // Handle AI resume import from TemplateStartModal
@@ -459,6 +472,7 @@ const TemplateCarousel: React.FC<TemplateCarouselProps> = ({ showHeader = true }
         onSelectEmpty={handleModalSelectEmpty}
         onSelectExample={handleModalSelectExample}
         onSelectImport={handleModalSelectImport}
+        onSelectQuestions={handleModalSelectQuestions}
         templateName={
           selectedTemplateForModal
             ? templates.find(t => t.id === selectedTemplateForModal)?.name || ''

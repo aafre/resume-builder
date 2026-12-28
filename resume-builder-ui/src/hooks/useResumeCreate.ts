@@ -61,6 +61,8 @@ export interface CreateResumeOptions {
   aiImportConfidence?: number;
   /** AI import warnings (optional) */
   aiImportWarnings?: string[];
+  /** The resume came from the three questions, not an import or a job example */
+  fromQuestions?: boolean;
 }
 
 export interface UseResumeCreateReturn {
@@ -128,7 +130,7 @@ export function useResumeCreate(): UseResumeCreateReturn {
 
       // Mirrors the create/import branch above so the method reflects the real path taken
       const method = options.contactInfo && options.sections
-        ? (options.aiImportConfidence != null ? 'ai_import' : 'job_example')
+        ? (options.fromQuestions ? 'questions' : options.aiImportConfidence != null ? 'ai_import' : 'job_example')
         : (options.loadExample ? 'example' : 'blank');
       trackResumeCreated({ template_id: options.templateId, method });
 

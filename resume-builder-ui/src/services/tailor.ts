@@ -1,5 +1,6 @@
 /** Client for the tailor-resume edge function. */
 import { trackTailorCompleted, trackTailorRequested } from '../lib/analytics';
+import type { Block } from '../utils/firstResume';
 import type { TailorItem } from '../utils/tailorResume';
 import { getTurnstileToken } from '../utils/turnstile';
 
@@ -96,7 +97,7 @@ const filled = (value: unknown) => typeof value === 'string' && !!value.trim();
 
 /** Resolves with the usable entries of each list named in `usable`. Rejects with a `TailorError`. */
 async function post<T>(
-  body: { task: 'review' | 'refine' | 'job'; job?: string; samples?: string[]; spelling?: Spelling; skills?: SkillList[]; items: ReviewItem[] },
+  body: { task: 'review' | 'refine' | 'job' | 'start'; job?: string; goal?: string; study?: string; samples?: string[]; spelling?: Spelling; skills?: SkillList[]; items: ReviewItem[] },
   usable: { [K in keyof T]: T[K] extends (infer E)[] ? (entry: E) => boolean : never },
   { accessToken, onChallenge }: Session
 ): Promise<T> {
@@ -210,4 +211,19 @@ export async function requestJobMatch({
     session
   );
   return requirements;
+}
+
+/** A first resume from rough notes: lines for each item, a "summary" and "skills". Any may be missing. */
+export async function requestStart({
+  goal,
+  study,
+  items,
+  ...session
+}: Session & { goal: string; study?: string; items: TailorItem[] }): Promise<Block[]> {
+  const { blocks } = await post<{ blocks: Block[] }>(
+    { task: 'start', goal, study, items },
+    { blocks: (b) => filled(b?.id) && Array.isArray(b.lines) && b.lines.every(filled) },
+    session
+  );
+  return blocks;
 }

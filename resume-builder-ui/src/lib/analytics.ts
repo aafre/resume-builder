@@ -217,7 +217,7 @@ export function trackWebVital(props: {
 
 export function trackResumeCreated(props: {
   template_id: string;
-  method: 'blank' | 'example' | 'ai_import' | 'job_example';
+  method: 'blank' | 'example' | 'ai_import' | 'job_example' | 'questions';
 }): void {
   run((ph) => ph.capture('resume_created', props));
 }
@@ -237,12 +237,12 @@ export function trackWordDownloaded(props: { template_id: string }): void {
 // ─── Resume review and job match ─────────────────────────────────────
 // Counts and codes only: never resume or job text.
 
-export function trackTailorRequested(props: { task: 'review' | 'refine' | 'job'; items: number }): void {
+export function trackTailorRequested(props: { task: 'review' | 'refine' | 'job' | 'start'; items: number }): void {
   run((ph) => ph.capture('tailor_requested', props));
 }
 
 export function trackTailorCompleted(props: {
-  task: 'review' | 'refine' | 'job';
+  task: 'review' | 'refine' | 'job' | 'start';
   results: number;
   success: boolean;
   code?: TailorErrorCode;
