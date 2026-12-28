@@ -2,7 +2,7 @@
 -- Run: psql -v ON_ERROR_STOP=1 -f supabase/tests/reserve_ai_call.sql
 BEGIN;
 
--- The site cap counts every row, so start from an empty table.
+-- Start from an empty table.
 DELETE FROM public.ai_usage;
 
 -- Run as the role the edge functions use.
@@ -42,12 +42,12 @@ BEGIN
   r := public.reserve_ai_call('b', u3, '1.1.1.1', 2, 3, 100);
   ASSERT r = 'ok', 'ip cap is per fn: ' || r;
 
-  -- site cap counts every function: 5 rows so far, across 'a' and 'b'
+  -- site count is per function: 3 rows for 'a' and 2 for 'b' so far
   ASSERT (SELECT count(*) FROM public.ai_usage) = 5, 'expected 5 rows';
-  r := public.reserve_ai_call('c', u3, '3.3.3.3', 2, 3, 5);
+  r := public.reserve_ai_call('a', u3, '3.3.3.3', 2, 3, 3);
   ASSERT r = 'site', 'site cap: ' || r;
-  r := public.reserve_ai_call('c', u3, '3.3.3.3', 2, 3, 6);
-  ASSERT r = 'ok', 'under site cap: ' || r;
+  r := public.reserve_ai_call('b', u3, '3.3.3.3', 2, 3, 3);
+  ASSERT r = 'ok', 'site cap is per fn: ' || r;
 END $$;
 
 -- A null IP skips the IP check, even with an IP cap of 0.
