@@ -1,4 +1,4 @@
-"""Classic downloads come from Typst; LaTeX is the rollback and the fallback."""
+"""What the classic template prints."""
 import copy
 import logging
 import re
@@ -48,47 +48,17 @@ def _links(pdf):
     return {uri.decode() for uri in re.findall(rb"/URI\s*\(([^)]*)\)", pdf.read_bytes())}
 
 
-# --- engine choice ---
-
-
-@pytest.fixture
-def latex_calls(monkeypatch):
-    calls = []
-    monkeypatch.setattr(app, "generate_latex_pdf", lambda *args: calls.append(args) or "latex")
-    return calls
-
-
-def test_typst_is_the_default(monkeypatch, tmp_path, latex_calls):
-    monkeypatch.delenv("CLASSIC_ENGINE", raising=False)
-    out = tmp_path / "r.pdf"
-    app.generate_classic_pdf(_resume(_text("x")), None, out)
-    assert b"Typst" in out.read_bytes() and latex_calls == []
-
-
-def test_env_switches_back_to_latex(monkeypatch, tmp_path, latex_calls):
-    monkeypatch.setenv("CLASSIC_ENGINE", "latex")
-    assert app.generate_classic_pdf(_resume(), "icons", tmp_path / "r.pdf") == "latex"
-    assert len(latex_calls) == 1 and not (tmp_path / "r.pdf").exists()
-
-
 @pytest.mark.parametrize("error", [ValueError, BaseException])  # a Rust panic is a BaseException
-def test_typst_failure_falls_back_without_logging_resume_text(monkeypatch, tmp_path, latex_calls, caplog, error):
-    monkeypatch.delenv("CLASSIC_ENGINE", raising=False)
-
+def test_failure_does_not_leak_resume_text(monkeypatch, tmp_path, caplog, error):
     message = "SECRET resume line"
 
-    def boom(*args):
+    def boom(*args, **kwargs):
         raise error(message)
 
-    monkeypatch.setattr(app, "generate_typst_pdf", boom)
-    data = _resume(_text("SECRET resume line"))
-    with caplog.at_level(logging.ERROR):
-        assert app.generate_classic_pdf(data, "icons", tmp_path / "r.pdf") == "latex"
-    assert latex_calls == [(data, "icons", tmp_path / "r.pdf", "classic")]
-    assert error.__name__ in caplog.text and "SECRET" not in caplog.text
-
-
-# --- what gets printed ---
+    monkeypatch.setattr(app, "_typst_compile", boom)
+    with caplog.at_level(logging.ERROR), pytest.raises(RuntimeError) as raised:
+        app.generate_typst_pdf(_resume(_text(message)), tmp_path / "r.pdf")
+    assert error.__name__ in caplog.text and "SECRET" not in caplog.text + str(raised.value)
 
 
 def test_markdown_runs_match_html_rules():

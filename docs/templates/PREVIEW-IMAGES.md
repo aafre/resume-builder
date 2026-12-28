@@ -6,7 +6,7 @@ Preview images for the 26 job example pages (`/examples/{slug}`) are generated f
 
 ```
 YAML (public/examples/*.yml)
-  → resume_generator.py (HTML/CSS → PDF via pdfkit)
+  → app.generate_typst_pdf (Typst → PDF)
     → pdf2image + Pillow (PDF → WebP)
       → Supabase Storage bucket "template-previews"
         → CDN URL used by JobExamplePage.tsx
@@ -31,7 +31,7 @@ System dependency: [Poppler](https://poppler.freedesktop.org/) (for `pdf2image`)
 - macOS: `brew install poppler`
 - Linux: `apt install poppler-utils`
 
-Also requires `wkhtmltopdf` (used by `pdfkit` inside `resume_generator.py`).
+Also needs the backend's dependencies (`pip install -r requirements.txt`): the script imports `app.py`.
 
 ## How to Update Preview Images
 

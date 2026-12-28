@@ -154,10 +154,9 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
       <div className="flex-1 min-h-0 grid place-items-center px-4 sm:px-6 py-5">
         <div
           data-testid="preview-sheet"
-          /* ponytail: Letter (8.5x11), the page size wkhtmltopdf emits here —
-             resume_generator.py passes no explicit page-size, so this tracks
-             the toolchain default. If the generator ever pins A4, change this
-             to aspect-[210/297] or the sheet will crop the page. */
+          /* ponytail: always Letter (8.5x11), classic's default. Modern defaults to A4
+             and paper_size can change either: use aspect-[210/297] for those
+             if the sheet must fit the page exactly. */
           style={{ viewTransitionName: 'resume-sheet' }}
           className="relative overflow-clip rounded-lg bg-white shadow-2xl w-full max-h-full aspect-[85/110] sm:w-auto sm:h-full sm:max-w-full"
         >

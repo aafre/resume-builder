@@ -36,7 +36,7 @@ jobs:
 
   backend-test:
     name: Backend Tests
-    runs-on: ubuntu-24.04 # ponytail: 26.04 dropped the wkhtmltopdf apt package; unpin when tests stop needing it
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
@@ -48,10 +48,10 @@ jobs:
           python-version: "3.13"
           cache: "pip"
 
-      - name: Install wkhtmltopdf
+      - name: Install poppler
         run: |
           sudo apt-get update
-          sudo apt-get install -y wkhtmltopdf
+          sudo apt-get install -y poppler-utils
 
       - name: Install Python dependencies
         run: |

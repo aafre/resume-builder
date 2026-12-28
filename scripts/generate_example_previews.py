@@ -3,9 +3,9 @@
 Generate web-optimized preview images from job example YAML files.
 
 Converts all 26 job example YAMLs into WebP preview images using the
-existing resume_generator.py subprocess workflow (same as app.py production).
+app's own PDF engine.
 
-Flow: flat YAML → template YAML → resume_generator.py subprocess → PDF → WebP
+Flow: flat YAML → template data → Typst → PDF → WebP
 
 Output: docs/templates/examples/{slug}.webp (800w) + {slug}-sm.webp (400w)
 
@@ -16,7 +16,6 @@ Usage:
 
 import argparse
 import logging
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -26,12 +25,14 @@ from pdf2image import convert_from_path
 from PIL import Image
 
 PROJECT_ROOT = Path(__file__).parent.parent.resolve()
+sys.path.insert(0, str(PROJECT_ROOT))
+
+import app  # noqa: E402
 
 EXAMPLES_DIR = PROJECT_ROOT / "resume-builder-ui" / "public" / "examples"
 OUTPUT_DIR = PROJECT_ROOT / "docs" / "templates" / "examples"
 
-# All examples rendered with modern HTML template (classic requires LaTeX,
-# professional/minimal don't have HTML template directories).
+# professional/minimal in the YAML have no template directory, so every example uses modern
 TEMPLATE_NAME = "modern"
 
 # Image settings
@@ -193,42 +194,9 @@ def process_example(yml_path: Path) -> bool:
 
         template_data = convert_flat_to_template_yaml(resume)
 
-        # Write temp YAML in template format (what resume_generator.py expects)
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".yml", delete=False, dir=str(PROJECT_ROOT / "output")
-        ) as tmp_yml:
-            yaml.dump(template_data, tmp_yml, default_flow_style=False)
-            tmp_yml_path = tmp_yml.name
-
-        # Generate PDF via subprocess — same workflow as app.py:180
         with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tmp_pdf:
             tmp_pdf_path = tmp_pdf.name
-
-        cmd = [
-            "python", "resume_generator.py",
-            "--template", TEMPLATE_NAME,
-            "--input", tmp_yml_path,
-            "--output", tmp_pdf_path,
-        ]
-
-        result = subprocess.run(
-            cmd, capture_output=True, text=True, cwd=str(PROJECT_ROOT)
-        )
-
-        # Clean up temp YAML
-        Path(tmp_yml_path).unlink(missing_ok=True)
-
-        if result.returncode != 0:
-            log.error(f"  resume_generator.py failed: {result.stderr.strip()}")
-            Path(tmp_pdf_path).unlink(missing_ok=True)
-            return False
-
-        # Verify PDF was created
-        if not Path(tmp_pdf_path).exists() or Path(tmp_pdf_path).stat().st_size == 0:
-            log.error(f"  PDF not created or empty")
-            Path(tmp_pdf_path).unlink(missing_ok=True)
-            return False
-
+        app.generate_typst_pdf(template_data, tmp_pdf_path, TEMPLATE_NAME, app.ICONS_DIR)
         log.info(f"  PDF generated ({Path(tmp_pdf_path).stat().st_size} bytes)")
 
         # Convert to WebP images

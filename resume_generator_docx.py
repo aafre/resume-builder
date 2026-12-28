@@ -9,7 +9,7 @@ from docx.oxml.ns import qn
 from docx.shared import Inches, Mm, Pt, RGBColor
 from docx.text.run import Run
 
-from resume_generator import (
+from utils.markdown import (
     convert_markdown_formatting_to_html,
     convert_markdown_links_to_html,
 )

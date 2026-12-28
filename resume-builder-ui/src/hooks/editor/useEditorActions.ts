@@ -248,8 +248,7 @@ export const useEditorActions = ({
           }
         }
 
-        // Server-side render: Jinja lays the sections into the template, then
-        // pdfkit prints them. We can't observe the split, so it's one honest
+        // Server-side render. We can't observe its steps, so it's one honest
         // phase named after what the user handed over, not a fake percentage.
         setDownloadPhase(
           `Typesetting ${processedSections.length} ${

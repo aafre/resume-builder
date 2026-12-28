@@ -41,7 +41,7 @@ graph TD
 **Path Filtering**:
 - `resume-builder-ui/**` - Frontend code
 - `app.py` - Backend API
-- `resume_generator*.py` - PDF generation
+- `resume_generator_docx.py` - Word export
 - `templates/**` - Resume templates
 - `requirements.txt` - Python dependencies
 - `package*.json` - Node dependencies
@@ -172,7 +172,7 @@ The pipeline uses intelligent path filtering to skip unnecessary work:
 ```yaml
 - 'resume-builder-ui/**'     # Frontend React code
 - 'app.py'                   # Flask backend
-- 'resume_generator*.py'     # PDF generation scripts
+- 'resume_generator_docx.py' # Word export
 - 'templates/**'             # Resume templates
 - 'requirements.txt'         # Python dependencies
 - 'package*.json'            # Node.js dependencies

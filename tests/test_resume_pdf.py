@@ -25,24 +25,6 @@ from conftest import (
 )
 
 
-# Check if pdfkit is available
-def is_pdfkit_available():
-    """Check if pdfkit and wkhtmltopdf are available."""
-    try:
-        import pdfkit
-        pdfkit.configuration()
-        return True
-    except Exception:
-        return False
-
-
-PDFKIT_AVAILABLE = is_pdfkit_available()
-requires_pdfkit = pytest.mark.skipif(
-    not PDFKIT_AVAILABLE,
-    reason="pdfkit or wkhtmltopdf not installed"
-)
-
-
 class TestGeneratePdfFromSavedResume:
     """Tests for POST /api/resumes/<id>/pdf endpoint."""
 
@@ -139,7 +121,7 @@ class TestGeneratePdfFromSavedResume:
             create_mock_response([]),  # get icons - empty
         ]
 
-        # We can't test actual PDF generation without pdfkit,
+        # We can't test actual PDF generation here,
         # but we can verify the database queries are correct
         # The actual PDF generation will fail, but that's expected
 
@@ -269,30 +251,7 @@ class TestPdfGenerationTemplateMapping:
             headers=auth_headers
         )
 
-        # Verify the response (may fail at PDF gen stage, but that's expected without pdfkit)
-
-    def test_generate_pdf_classic_template_uses_latex(self, flask_test_client, auth_headers, sample_resume_data):
-        """Verify classic templates use LaTeX PDF generation path."""
-        client, mock_sb, _ = flask_test_client
-
-        # Configure mock auth
-        mock_user = MagicMock()
-        mock_user.id = TEST_USER_ID
-        mock_sb.auth.get_user.return_value = MagicMock(user=mock_user)
-
-        # Test with classic template
-        resume_classic = {**sample_resume_data, 'template_id': 'classic-alex-rivera'}
-
-        mock_sb.table.return_value.execute.side_effect = [
-            create_mock_response([resume_classic]),
-            create_mock_response([]),  # icons
-        ]
-
-        # The actual PDF generation will fail (no xelatex), but we're testing template mapping
-        response = client.post(
-            f'/api/resumes/{TEST_RESUME_ID}/pdf',
-            headers=auth_headers
-        )
+        # Verify the response (may fail at PDF gen stage)
 
         # Response may fail but that's expected in test environment
 
@@ -300,33 +259,12 @@ class TestPdfGenerationTemplateMapping:
 class TestPdfGenerationMetadata:
     """Tests for PDF metadata updates."""
 
-    @pytest.mark.skip(reason="Requires full integration test with pdfkit")
+    @pytest.mark.skip(reason="Requires full integration test")
     def test_generate_pdf_updates_pdf_generated_at(self, flask_test_client, auth_headers, sample_resume_data):
         """Verify pdf_generated_at timestamp is updated after generation."""
         pass
 
-    @pytest.mark.skip(reason="Requires full integration test with pdfkit")
+    @pytest.mark.skip(reason="Requires full integration test")
     def test_generate_pdf_preserves_updated_at(self, flask_test_client, auth_headers, sample_resume_data):
         """Verify updated_at is preserved when only generating PDF."""
         pass
-
-
-def test_xelatex_run_without_shell_escape(monkeypatch, tmp_path):
-    import resume_generator_latex as g
-
-    calls = []
-
-    def fake_run(cmd, **kw):
-        calls.append((cmd, kw))
-        raise RuntimeError("stop")
-
-    monkeypatch.setattr(g.subprocess, "run", fake_run)
-    try:
-        g.generate_latex_pdf("classic", {"contact_info": {"name": "A"}, "sections": []}, tmp_path / "o.pdf")
-    except Exception:
-        pass
-    cmd, kw = calls[0]
-    assert "-no-shell-escape" in cmd
-    assert cmd[-1] == "o.tex"
-    assert kw["cwd"] == str(tmp_path)
-    assert kw["env"]["openin_any"] == "p"

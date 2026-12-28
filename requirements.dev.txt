@@ -37,7 +37,6 @@ mdurl==0.1.2
 mmh3==5.2.0
 multidict==6.7.0
 packaging==25.0
-pdfkit==1.0.0
 pluggy==1.6.0
 postgrest==2.27.0
 propcache==0.4.1

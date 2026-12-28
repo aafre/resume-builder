@@ -15,7 +15,6 @@ dependencies = [
   "uvicorn==0.34.0",
   "pydantic==2.10.6",
   "jinja2==3.1.5",
-  "pdfkit==1.0.0",
   "PyYAML==6.0.2",
   "python-multipart==0.0.20"
 ]
@@ -47,7 +46,4 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
-markers = [
-    "requires_pdfkit: marks tests that require pdfkit and wkhtmltopdf to be installed",
-]
 testpaths = ["tests"]

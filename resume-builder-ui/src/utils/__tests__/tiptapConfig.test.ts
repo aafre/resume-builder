@@ -311,7 +311,7 @@ describe('bidirectional conversion', () => {
       // that produces semantically correct but structurally imperfect HTML.
       // This doesn't affect actual usage since we only use:
       // - htmlToMarkdown for storage (frontend)
-      // - markdown → LaTeX for PDF generation (backend)
+      // - markdown → Typst for PDF generation (backend)
       // The round-trip HTML → markdown → HTML is not used in production.
       const result = markdownToHtml(markdown);
 

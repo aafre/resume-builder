@@ -200,7 +200,7 @@ API will be available at `http://localhost:5000`
 
 **Direct PDF Generation (No API)**
 ```bash
-python resume_generator.py --template modern --input samples/modern/john_doe.yml --output output/resume.pdf
+python -c "import app, yaml; app.generate_typst_pdf(yaml.safe_load(open('samples/modern/john_doe.yml', encoding='utf-8')), 'resume.pdf', 'modern', app.ICONS_DIR)"
 ```
 
 
@@ -217,8 +217,7 @@ python resume_generator.py --template modern --input samples/modern/john_doe.yml
 
 ### Backend
 - **Flask** - Lightweight Python web framework
-- **Jinja2** - Template engine for dynamic HTML generation
-- **pdfkit** - PDF generation from HTML/CSS
+- **Typst** - PDF generation
 - **Python 3.8+** - Core backend language
 
 ### Development & Testing

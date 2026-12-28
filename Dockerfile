@@ -41,7 +41,7 @@ RUN --mount=type=cache,target=/root/.cache/ms-playwright \
     npm run build:prerender
 
 
-# Step 2: Set up Flask with Python 3.13 on Bookworm (LaTeX-friendly)
+# Step 2: Set up Flask with Python 3.13 on Bookworm
 FROM ghcr.io/astral-sh/uv:python3.13-bookworm-slim AS flask
 
 # Create non-root user for security
@@ -49,19 +49,12 @@ RUN groupadd -r appuser && useradd -r -g appuser appuser
 
 WORKDIR /app
 
-# Install system dependencies for HTML PDF generation and LaTeX support
+# curl: health check. poppler-utils: resume thumbnails. PDFs need nothing from apt.
 # Use cache mount to speed up apt operations
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     apt-get update && \
     apt-get install -y --no-install-recommends \
-        wkhtmltopdf \
-        texlive-xetex \
-        texlive-fonts-recommended \
-        texlive-latex-recommended \
-        texlive-plain-generic \
-        texlive-fonts-extra \
-        fontconfig \
         curl \
         poppler-utils && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
@@ -74,7 +67,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 # Copy only necessary application files (excludes resume-builder-ui via .dockerignore patterns)
 # Copy Python files
-COPY --chown=appuser:appuser app.py resume_generator*.py job_engine.py job_feeds.py jobs_pseo.py jobs_content.py generate_jobs_matrix.py ./
+COPY --chown=appuser:appuser app.py resume_generator_docx.py job_engine.py job_feeds.py jobs_pseo.py jobs_content.py generate_jobs_matrix.py ./
 COPY --chown=appuser:appuser jobs_matrix.json ./
 
 # Copy directories needed for the application
@@ -95,7 +88,6 @@ RUN mkdir -p /home/appuser && \
 # Set environment variables for cache directories and HOME
 ENV HOME=/home/appuser
 ENV XDG_CACHE_HOME=/tmp/.cache
-ENV FONTCONFIG_CACHE=/tmp/.cache/fontconfig
 
 # Security: Set production environment variables
 ENV FLASK_ENV=production

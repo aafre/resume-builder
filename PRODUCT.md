@@ -46,7 +46,7 @@ Secondary differentiators: local-first data handling (the resume lives on the us
 - Live preview of the generated resume.
 
 **Technical constraints**
-- PDF is generated server-side (Flask + Jinja2 + pdfkit) from HTML/CSS templates — the editor's visual language and the PDF's visual language are separate systems and must not be conflated.
+- PDF is generated server-side (Flask + Typst) from `templates/*/resume.typ` — the editor's visual language and the PDF's visual language are separate systems and must not be conflated.
 - Frontend is React 18 + TypeScript + Vite + Tailwind; the design system is documented in `CLAUDE.md` ("Design System (2026 Revamp)") with tokens in `tailwind.config.js`.
 - SEO pages are prerendered; Core Web Vitals (especially LCP and CLS) are actively monitored and have historically been regressed by layout and ad changes.
 

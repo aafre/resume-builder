@@ -2,7 +2,6 @@
 import copy
 import io
 import json
-import logging
 from pathlib import Path
 
 import pytest
@@ -57,7 +56,7 @@ def _icon(folder, name, fmt="PNG"):
 
 
 def test_every_word_is_where_wkhtmltopdf_put_it(tmp_path):
-    """The fixture was read from the wkhtmltopdf PDF. scripts/compare_modern_engines.py covers far more."""
+    """The fixture was read from the wkhtmltopdf PDF."""
     data = yaml.safe_load((ROOT / "samples/modern/john_doe.yml").read_text(encoding="utf-8"))
     pdf = _pdf(tmp_path, data)
     expected = json.loads((ROOT / "tests/fixtures/modern_john_doe_words.json").read_text(encoding="utf-8"))
@@ -131,43 +130,37 @@ def test_paper_size(tmp_path, size, width):
     assert _pdf(tmp_path, _resume(_section("text", "x"), paper_size=size))[0].rect.width == width
 
 
-# --- engine choice ---
+# --- both templates ---
+
+PRINTED = {
+    "R&D, AT&T, C++/C#, <b>tag</b>, \"quoted\" 'single', 50% $100": None,
+    '<iframe src="file:///etc/passwd"></iframe>': None,
+    "Zoë O'Brien &amp; Sons &lt;b&gt;tag&lt;/b&gt;": "Zoë O'Brien & Sons <b>tag</b>",
+}
 
 
-@pytest.fixture
-def html_calls(monkeypatch):
-    calls = []
-    monkeypatch.setattr(app, "_dispatch_html_pdf_generation", lambda *args: calls.append(args))
-    return calls
+@pytest.mark.parametrize("template", ["modern", "classic"])
+@pytest.mark.parametrize("typed", PRINTED)
+def test_user_text_prints_literally_in_every_field(tmp_path, template, typed):
+    data = _resume(
+        _section("text", typed, typed),
+        _section("bulleted-list", [typed]),
+        _section("experience", [{"company": typed, "title": typed, "dates": typed, "description": [typed]}]),
+        name=typed, location=typed,
+    )
+    app.generate_typst_pdf(data, tmp_path / "r.pdf", template, ROOT / "icons")
+    with pymupdf.open(tmp_path / "r.pdf") as pdf:
+        text = "".join("".join(page.get_text().split()) for page in pdf)
+    assert text.count("".join((PRINTED[typed] or typed).split())) == 9
 
 
-def _generate(tmp_path):
-    out = tmp_path / "r.pdf"
-    app.generate_modern_pdf(_resume(_section("text", "SECRET")), "r.yml", ROOT / "icons", out, "sid")
-    return out
-
-
-def test_typst_is_the_default(monkeypatch, tmp_path, html_calls):
-    monkeypatch.delenv("MODERN_ENGINE", raising=False)
-    assert b"Typst" in _generate(tmp_path).read_bytes() and html_calls == []
-
-
-def test_env_switches_back_to_html(monkeypatch, tmp_path, html_calls):
-    monkeypatch.setenv("MODERN_ENGINE", "html")
-    out = _generate(tmp_path)
-    assert html_calls == [("modern", "r.yml", out, ROOT / "icons", "sid")] and not out.exists()
-
-
-def test_typst_failure_falls_back_to_html(monkeypatch, tmp_path, html_calls, caplog):
-    monkeypatch.delenv("MODERN_ENGINE", raising=False)
-
-    message = "SECRET"
-
-    def boom(*args):
-        raise ValueError(message)
-
-    monkeypatch.setattr(app, "generate_typst_pdf", boom)
-    with caplog.at_level(logging.ERROR):
-        _generate(tmp_path)
-    assert len(html_calls) == 1
-    assert "ValueError" in caplog.text and "SECRET" not in caplog.text
+@pytest.mark.parametrize("template", ["modern", "classic"])
+@pytest.mark.parametrize("degree, school, year, printed", [
+    ("BSc", "Uni", "2027", "BSc, Uni - 2027"), ("BSc", "", "2027", "BSc - 2027"), ("BSc", "Uni", "", "BSc, Uni"),
+    ("", "Uni", "2027", "Uni - 2027"), ("", "", "2027", "2027"),
+])
+def test_a_blank_field_takes_its_separator_with_it(tmp_path, template, degree, school, year, printed):
+    data = _resume(_section("education", [{"degree": degree, "school": school, "year": year, "field_of_study": "Maths"}]))
+    app.generate_typst_pdf(data, tmp_path / "r.pdf", template, ROOT / "icons")
+    with pymupdf.open(tmp_path / "r.pdf") as pdf:
+        assert "".join(f"Section{printed}Maths".split()) in "".join(pdf[0].get_text().split())

@@ -1,4 +1,4 @@
-// Typst version of base.html + styles.css, laid out on wkhtmltopdf's own pixel grid.
+// The modern design, first made in HTML and laid out on wkhtmltopdf's own pixel grid.
 // Data arrives as in templates/classic/resume.typ: values and pre-split markdown runs.
 // Icons arrive as a path under the compile root, or none when there is no usable image.
 
@@ -25,7 +25,7 @@
 #set strike(offset: -4.4 * px, stroke: 1 * px)
 
 // Qt cuts every glyph advance down to 1/64 pixel. This is the mean loss per character, by font size;
-// without it a line that just fits in wkhtmltopdf wraps here.
+// without it some lines wrap earlier than they did in the HTML version.
 #let qt-tracking = ("13": -0.008, "14": -0.0086, "15": -0.0066, "16": -0.0045, "20": -0.007, "36": -0.0067)
 // CSS line box: font size, then pixels above and below the baseline
 #let styled(size, above, below, body, ..args) = {
