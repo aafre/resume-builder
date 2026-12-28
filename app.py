@@ -2454,7 +2454,8 @@ def create_resume():
     Request JSON:
         {
             "template_id": "modern-with-icons",  // optional, defaults to modern-with-icons
-            "load_example": true  // optional, if true loads example data, if false loads empty structure
+            "load_example": true,  // optional, if true loads example data, if false loads empty structure
+            "name": "Alex Rivera"  // optional, goes on the new resume
         }
 
     Response:
@@ -2522,6 +2523,11 @@ def create_resume():
                 {"name": "Education", "type": "education", "content": []},
                 {"name": "Skills", "type": "inline-list", "content": []},
             ]
+
+        name = data.get("name")
+        if isinstance(name, str) and name.strip():
+            # A copy: the template config is cached and shared between requests
+            contact_info = {**contact_info, "name": name.strip()[:100]}
 
         # Create resume row with template data
         new_resume = {

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { withViewTransition } from "../lib/viewTransition";
 import { fetchTemplates, STATIC_TEMPLATES, type Template } from "../services/templates";
 import { apiClient } from "../lib/api-client";
@@ -45,6 +45,8 @@ const TemplateCarousel: React.FC<TemplateCarouselProps> = ({ showHeader = true }
   const [existingResumeTitle, setExistingResumeTitle] = useState<string>('');
   const [processingRecoveryRedirect, setProcessingRecoveryRedirect] = useState(false);
   const navigate = useNavigate();
+  // Typed into the landing page's closing form
+  const name: string | undefined = useLocation().state?.name;
   const { session, isAnonymous, isAuthenticated, anonMigrationInProgress } = useAuth();
   const { createResume, creating } = useResumeCreate();
 
@@ -158,6 +160,7 @@ const TemplateCarousel: React.FC<TemplateCarouselProps> = ({ showHeader = true }
     await createResume({
       templateId: selectedTemplateForModal,
       loadExample: false,
+      name,
     });
   };
 
@@ -169,6 +172,7 @@ const TemplateCarousel: React.FC<TemplateCarouselProps> = ({ showHeader = true }
     await createResume({
       templateId: selectedTemplateForModal,
       loadExample: true,
+      name,
     });
   };
 

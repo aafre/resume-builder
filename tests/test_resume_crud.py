@@ -85,6 +85,27 @@ class TestCreateResume:
         insert_call = mock_sb.table.return_value.insert.call_args
         assert insert_call is not None
 
+    def test_create_resume_puts_the_given_name_on_that_resume_only(self, flask_test_client, auth_headers):
+        client, mock_sb, _ = flask_test_client
+        mock_sb.auth.get_user.return_value = MagicMock(user=MagicMock(id=TEST_USER_ID))
+
+        def created_name(**body):
+            mock_sb.table.return_value.execute.side_effect = [
+                create_mock_response([], count=0),
+                create_mock_response([{'id': 'new-resume-id'}]),
+                create_mock_response([]),
+            ]
+            response = client.post('/api/resumes/create', json=body, headers=auth_headers)
+            assert response.status_code == 201
+            return mock_sb.table.return_value.insert.call_args[0][0]['contact_info']['name']
+
+        sample = created_name(load_example=True)
+        assert created_name(load_example=True, name='  Sam Lee ') == 'Sam Lee'
+        assert created_name(load_example=False, name='Sam Lee') == 'Sam Lee'
+        assert created_name(load_example=False, name=['x']) == ''
+        # The template config is cached: one visitor's name must not reach the next
+        assert created_name(load_example=True) == sample != 'Sam Lee'
+
     @pytest.mark.parametrize('template_id', ['modern-with-icons', 'modern-no-icons', 'classic-alex-rivera', 'classic-jane-doe'])
     def test_create_resume_empty_structure_when_load_example_false(self, flask_test_client, auth_headers, template_id):
         """Verify load_example=False gives the generic blank set for every template."""

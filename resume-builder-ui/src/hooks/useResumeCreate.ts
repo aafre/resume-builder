@@ -57,6 +57,8 @@ export interface CreateResumeOptions {
   sections?: Section[];
   /** Icons for import (for /api/resumes) */
   icons?: IconData[];
+  /** Name to put on an empty or example resume (optional) */
+  name?: string;
   /** AI import confidence score (optional) */
   aiImportConfidence?: number;
   /** AI import warnings (optional) */
@@ -119,6 +121,7 @@ export function useResumeCreate(): UseResumeCreateReturn {
         response = await apiClient.post("/api/resumes/create", {
           template_id: options.templateId,
           load_example: options.loadExample ?? false,
+          ...(options.name && { name: options.name }),
         }, { session });
       }
 
