@@ -4,13 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Resume Builder is a full-stack application with Flask backend and React frontend. The app generates professional PDF resumes from YAML templates using HTML/CSS templates and pdfkit.
+Resume Builder is a full-stack application with Flask backend and React frontend. The app generates professional PDF resumes from YAML using Typst templates.
 
 **Architecture:**
 - **Frontend**: React + TypeScript + Vite (resume-builder-ui/)
 - **Backend**: Flask app (app.py) - serves React app and handles API requests
-- **PDF Generation**: Typst, in-process (`generate_typst_pdf` in app.py, `templates/{modern,classic}/resume.typ`). Rollback and fallback: wkhtmltopdf for modern (`MODERN_ENGINE=html`, resume_generator.py), LaTeX for classic (`CLASSIC_ENGINE=latex`). A visual change to modern goes in `resume.typ`; check it with `scripts/compare_modern_engines.py`
-- **Templates**: HTML/CSS templates in templates/ directory (currently "modern" theme)
+- **PDF Generation**: Typst, in-process (`generate_typst_pdf` in app.py, `templates/{modern,classic}/resume.typ`)
+- **Templates**: `modern` and `classic` in templates/, one `resume.typ` each
 
 ## Development Commands
 
@@ -32,7 +32,7 @@ python app.py        # Start Flask development server on port 5000
 
 ### PDF Generation
 ```bash
-python resume_generator.py --template modern --input samples/modern/john_doe.yml --output output/resume.pdf
+python -c "import app, yaml; app.generate_typst_pdf(yaml.safe_load(open('samples/modern/john_doe.yml', encoding='utf-8')), 'resume.pdf', 'modern', app.ICONS_DIR)"
 ```
 
 ### Testing
@@ -56,13 +56,12 @@ docker build -t resume-script -f Dockerfile.dev.script .
 ### Data Flow
 1. User uploads YAML file + optional icons via React frontend
 2. Flask backend receives files, validates YAML structure
-3. resume_generator.py processes YAML using Jinja2 templates
-4. HTML is rendered with custom CSS styling
-5. The PDF is returned to the user (steps 3-4 are the modern fallback; Typst reads the YAML data directly)
+3. `generate_typst_pdf` turns the data into JSON (markdown pre-split into styled runs) and shrinks the icons
+4. Typst compiles `resume.typ` in-process and the PDF is returned to the user
 
 ### Template System
 - Templates are in templates/{template_name}/ directories
-- Each template has base.html, styles.css, and component HTML files
+- Each template is one resume.typ, plus the fonts or icons it needs. Modern's sizes are CSS pixels (`px`), carried over from the old HTML version
 - YAML structure defined by TypeScript interfaces in resume-builder-ui/src/types.ts
 - Sample YAML files in samples/ directory show expected structure
 
@@ -96,7 +95,7 @@ The YAML resume format supports these section types:
 
 ### File Structure Notes
 - app.py is the Flask app that serves the React frontend and handles API requests
-- Templates use Jinja2 with custom functions like calculate_columns() for dynamic layouts
+- resume_generator_docx.py is the Word export
 
 ### Preview Hook Dependency Pattern
 The `usePreview` hook follows React best practices for dependency arrays to ensure data freshness and prevent stale closures.

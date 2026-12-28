@@ -336,7 +336,7 @@
      [pytest]
      testpaths = tests
      python_files = test_*.py
-     addopts = -v --cov=app --cov=resume_generator --cov-report=html
+     addopts = -v --cov=app --cov=resume_generator_docx --cov-report=html
      ```
 
      #### 3.3 Test Scenarios (10-15 tests)
