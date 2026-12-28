@@ -181,89 +181,26 @@ def classify_thumbnail_error(error):
 def pdf_generation_worker(
     template_name, yaml_path, output_path, session_icons_dir, session_id
 ):
-    """
-    Worker function for process pool PDF generation.
+    """Build one HTML-template PDF. Runs on a PDF_THREAD_POOL thread.
 
-    This runs in an isolated process to prevent Qt WebKit state contamination.
-    wkhtmltopdf (used by pdfkit) has Qt threading issues when called directly
-    from Flask's multi-threaded context, causing "QNetworkReplyImplPrivate" errors.
-
-    By running each PDF generation in a separate process, we ensure:
-    - Fresh Qt state for each request (no contamination)
-    - Complete isolation from Flask's threading model
-    - Reliable PDF generation without Qt concurrency issues
+    pdfkit starts wkhtmltopdf as its own process, so every PDF already gets fresh Qt state.
     """
+    import resume_generator
+
     try:
-        import logging
-        import subprocess
-        from pathlib import Path
-
-        # Set up logging for worker process
-        logging.basicConfig(
-            level=logging.INFO, format="%(asctime)s [WORKER] %(message)s"
+        data = resume_generator.normalize_sections(
+            resume_generator.load_resume_data(yaml_path)
         )
-
-        cmd = [
-            "python",
-            "resume_generator.py",
-            "--template",
-            template_name,
-            "--input",
-            str(yaml_path),
-            "--output",
-            str(output_path),
-            "--session-icons-dir",
-            str(session_icons_dir),
-            "--session-id",
-            session_id,
-        ]
-
-        logging.debug(f"Worker running command: {' '.join(cmd)}")
-
-        # Get the project root (worker process needs proper cwd)
-        project_root = Path(__file__).parent.resolve()
-
-        result = subprocess.run(
-            cmd, capture_output=True, text=True, cwd=str(project_root)
+        resume_generator.generate_pdf(
+            template_name, data, str(output_path), str(session_icons_dir), session_id=session_id
         )
-
-        if result.returncode != 0:
-            # Enhanced error logging for subprocess failures
-            logging.error(
-                f"Worker subprocess failed with return code {result.returncode}"
-            )
-            logging.error(f"Command executed: {' '.join(cmd)}")
-            logging.error(f"Subprocess stdout: {result.stdout}")
-            logging.error(f"Subprocess stderr: {result.stderr}")
-            logging.error(f"Working directory: {project_root}")
-            logging.error(f"Template: {template_name}, Session: {session_id}")
-            error_msg = f"Worker subprocess failed: {result.stderr}"
-            return {"success": False, "error": error_msg}
-
-        # Verify PDF was created and has content
         pdf_path = Path(output_path)
         if not pdf_path.exists() or pdf_path.stat().st_size == 0:
-            # Enhanced error logging for missing or empty PDF
-            if not pdf_path.exists():
-                logging.error("PDF file was not created by worker subprocess")
-            else:
-                logging.error("PDF file was created but is empty (0 bytes)")
-            logging.error(f"Expected PDF at: {output_path}")
-            logging.error(f"Command executed: {' '.join(cmd)}")
-            logging.error(f"Subprocess stdout: {result.stdout}")
-            logging.error(f"Subprocess stderr: {result.stderr}")
-            logging.error(f"Working directory: {project_root}")
-            logging.error(f"Template: {template_name}, Session: {session_id}")
-            error_msg = "PDF file was not created by worker subprocess"
-            return {"success": False, "error": error_msg}
-
-        logging.info("Worker PDF generation completed successfully")
+            raise RuntimeError("PDF file was not created")
         return {"success": True, "output": str(output_path)}
-
     except Exception as e:
-        error_msg = f"Worker process failed: {str(e)}"
-        logging.error(error_msg)
-        return {"success": False, "error": error_msg}
+        logging.error(f"PDF worker failed. Template: {template_name}, Session: {session_id}: {e}")
+        return {"success": False, "error": f"Worker process failed: {e}"}
 
 
 def _dispatch_html_pdf_generation(
@@ -321,15 +258,11 @@ def _dispatch_html_pdf_generation(
 
 # Initialize thread pool for PDF generation dispatch
 #
-# Architecture: ThreadPoolExecutor dispatches to subprocess.run() calls
-# - subprocess.run() spawns fresh Python processes for each PDF generation
-# - This provides complete isolation (fresh Python interpreter + Qt state)
-# - ThreadPoolExecutor is lightweight for dispatching I/O-bound work
-# - Avoids ProcessPoolExecutor overhead since subprocess already provides isolation
+# Architecture: each thread renders the HTML, then waits on its own wkhtmltopdf process
 #
 # Configuration:
-# - max_workers=5: Threads are cheap since they just wait on subprocess I/O
-# - Each worker dispatches a subprocess that runs wkhtmltopdf (~100-200MB RAM each)
+# - max_workers=5: Threads are cheap since they mostly wait on wkhtmltopdf
+# - Each worker runs one wkhtmltopdf process (~100-200MB RAM each)
 # - Additional requests queue until a worker is available
 # - Cloud Run horizontal scaling handles additional concurrency across instances
 PDF_THREAD_POOL = None
