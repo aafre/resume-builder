@@ -207,7 +207,7 @@
         \BLOCK{for job in section.content}
             \rjobtitle{\VAR{job.title | markdown_links | markdown_formatting}}
             \BLOCK{if job.company or job.dates}
-                \rcompanydate{\BLOCK{if job.company}\textit{\VAR{job.company | markdown_links | markdown_formatting}}\BLOCK{endif}\BLOCK{if job.company and job.dates} \enspace $\cdot$ \enspace \BLOCK{endif}\VAR{job.dates or '' | markdown_links | markdown_formatting}}
+                \rcompanydate{\BLOCK{if job.company}\textit{\VAR{job.company | markdown_links | markdown_formatting}}\BLOCK{endif}\BLOCK{if job.company and job.dates} \enspace $\cdot$ \enspace \BLOCK{endif}\VAR{(job.dates or '') | markdown_links | markdown_formatting}}
             \BLOCK{endif}
             \BLOCK{if job.description and job.description|length > 0}
                 \begin{itemize}[leftmargin=1.5em,label=\textbullet,itemsep=0.15em,parsep=0pt,topsep=0.1em]
@@ -223,7 +223,7 @@
     \BLOCK{elif section_type == "education"}
         \BLOCK{for edu in section.content}
             \needspace{2\baselineskip}
-            \reducationentry{\BLOCK{if edu.degree}\textbf{\VAR{edu.degree | markdown_links | markdown_formatting}}\BLOCK{endif}\BLOCK{if edu.degree and edu.school}, \BLOCK{endif}\BLOCK{if edu.school}\textit{\VAR{edu.school | markdown_links | markdown_formatting}}\BLOCK{endif}\BLOCK{if edu.year and (edu.degree or edu.school)} - \BLOCK{endif}\VAR{edu.year or '' | markdown_links | markdown_formatting}}
+            \reducationentry{\BLOCK{if edu.degree}\textbf{\VAR{edu.degree | markdown_links | markdown_formatting}}\BLOCK{endif}\BLOCK{if edu.degree and edu.school}, \BLOCK{endif}\BLOCK{if edu.school}\textit{\VAR{edu.school | markdown_links | markdown_formatting}}\BLOCK{endif}\BLOCK{if edu.year and (edu.degree or edu.school)} - \BLOCK{endif}\VAR{(edu.year or '') | markdown_links | markdown_formatting}}
             \BLOCK{if edu.field_of_study}
                 {\small \noindent\textit{\VAR{edu.field_of_study | markdown_links | markdown_formatting}}\par\vspace{0.1em}}
             \BLOCK{endif}
