@@ -147,9 +147,11 @@ const SECTIONS: LegalSection[] = [
             or phone number is left out.
           </li>
           <li>
-            <strong>First resume</strong> (Answer 3 questions, when you start without a resume): the job you want, your
-            course, and the role and notes for each thing you have done, as you typed them. The school, place and date
-            boxes are not sent, and a note with an email address, link or phone number is left out.
+            <strong>Resume wizard</strong> (Build my resume step by step, when you start without a resume): the job you want,
+            your level, course and finish date, and for each thing you have done its title and dates, what you tapped and
+            what you typed about it, your skills, and about how many years you have worked. It is sent as you go through
+            the steps. The school and &quot;Where&quot; boxes are not sent, and an entry with an email address, link or
+            phone number is left out.
           </li>
         </ul>
         <p>
