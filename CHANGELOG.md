@@ -2,6 +2,32 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.40.0] - 2026-12-28
+
+### 🚀 Features
+
+- **pdf:** Build classic downloads with Typst, LaTeX as fallback
+
+### 🐛 Bug Fixes
+
+- **pdf:** Keep classic link addresses free of LaTeX escaping
+- **pdf:** Give the standalone LaTeX script the same link addresses
+- **modern:** Keep headings with their content across pages
+- **editor:** Warn only for scripts the classic PDF cannot draw
+- **pdf:** Keep a Modern PDF when wkhtmltopdf only complains
+
+### ⚡ Performance
+
+- **pdf:** Build Modern PDFs without a second Python process
+
+### 🧪 Testing
+
+- **modern:** Cover kept headings and split lists
+
+### ⚙️ Miscellaneous Tasks
+
+- **scripts:** Add classic engine comparison harness
+
 ## [3.39.0] - 2026-12-28
 
 ### 🚀 Features
