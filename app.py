@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import tempfile
 import time
+import traceback
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -41,6 +42,7 @@ from werkzeug.utils import secure_filename
 
 from supabase import Client, create_client
 from utils.entities import decode_entities
+from utils.latex import LATEX_SPECIAL_CHARS, latex_link_target
 from utils.markdown import (
     BOLD_UNDERSCORE,
     ITALIC_UNDERSCORE,
@@ -179,89 +181,32 @@ def classify_thumbnail_error(error):
 def pdf_generation_worker(
     template_name, yaml_path, output_path, session_icons_dir, session_id
 ):
-    """
-    Worker function for process pool PDF generation.
+    """Build one HTML-template PDF. Runs on a PDF_THREAD_POOL thread.
 
-    This runs in an isolated process to prevent Qt WebKit state contamination.
-    wkhtmltopdf (used by pdfkit) has Qt threading issues when called directly
-    from Flask's multi-threaded context, causing "QNetworkReplyImplPrivate" errors.
-
-    By running each PDF generation in a separate process, we ensure:
-    - Fresh Qt state for each request (no contamination)
-    - Complete isolation from Flask's threading model
-    - Reliable PDF generation without Qt concurrency issues
+    pdfkit starts wkhtmltopdf as its own process, so every PDF already gets fresh Qt state.
     """
+    import resume_generator
+
     try:
-        import logging
-        import subprocess
-        from pathlib import Path
-
-        # Set up logging for worker process
-        logging.basicConfig(
-            level=logging.INFO, format="%(asctime)s [WORKER] %(message)s"
+        data = resume_generator.normalize_sections(
+            resume_generator.load_resume_data(yaml_path)
         )
-
-        cmd = [
-            "python",
-            "resume_generator.py",
-            "--template",
-            template_name,
-            "--input",
-            str(yaml_path),
-            "--output",
-            str(output_path),
-            "--session-icons-dir",
-            str(session_icons_dir),
-            "--session-id",
-            session_id,
-        ]
-
-        logging.debug(f"Worker running command: {' '.join(cmd)}")
-
-        # Get the project root (worker process needs proper cwd)
-        project_root = Path(__file__).parent.resolve()
-
-        result = subprocess.run(
-            cmd, capture_output=True, text=True, cwd=str(project_root)
-        )
-
-        if result.returncode != 0:
-            # Enhanced error logging for subprocess failures
-            logging.error(
-                f"Worker subprocess failed with return code {result.returncode}"
-            )
-            logging.error(f"Command executed: {' '.join(cmd)}")
-            logging.error(f"Subprocess stdout: {result.stdout}")
-            logging.error(f"Subprocess stderr: {result.stderr}")
-            logging.error(f"Working directory: {project_root}")
-            logging.error(f"Template: {template_name}, Session: {session_id}")
-            error_msg = f"Worker subprocess failed: {result.stderr}"
-            return {"success": False, "error": error_msg}
-
-        # Verify PDF was created and has content
         pdf_path = Path(output_path)
+        try:
+            resume_generator.generate_pdf(
+                template_name, data, str(output_path), str(session_icons_dir), session_id=session_id
+            )
+        except OSError as e:
+            # wkhtmltopdf reports a missing icon as an error but still writes the PDF
+            if not pdf_path.exists() or pdf_path.stat().st_size == 0:
+                raise
+            logging.warning(f"PDF written with a problem. Session: {session_id}: {e}")
         if not pdf_path.exists() or pdf_path.stat().st_size == 0:
-            # Enhanced error logging for missing or empty PDF
-            if not pdf_path.exists():
-                logging.error("PDF file was not created by worker subprocess")
-            else:
-                logging.error("PDF file was created but is empty (0 bytes)")
-            logging.error(f"Expected PDF at: {output_path}")
-            logging.error(f"Command executed: {' '.join(cmd)}")
-            logging.error(f"Subprocess stdout: {result.stdout}")
-            logging.error(f"Subprocess stderr: {result.stderr}")
-            logging.error(f"Working directory: {project_root}")
-            logging.error(f"Template: {template_name}, Session: {session_id}")
-            error_msg = "PDF file was not created by worker subprocess"
-            return {"success": False, "error": error_msg}
-
-        logging.info("Worker PDF generation completed successfully")
+            raise RuntimeError("PDF file was not created")
         return {"success": True, "output": str(output_path)}
-
     except Exception as e:
-        error_msg = f"Worker process failed: {str(e)}"
-        logging.error(error_msg)
-        return {"success": False, "error": error_msg}
+        logging.error(f"PDF worker failed. Template: {template_name}, Session: {session_id}: {e}")
+        return {"success": False, "error": f"Worker process failed: {e}"}
 
 
 def _dispatch_html_pdf_generation(
@@ -319,15 +264,11 @@ def _dispatch_html_pdf_generation(
 
 # Initialize thread pool for PDF generation dispatch
 #
-# Architecture: ThreadPoolExecutor dispatches to subprocess.run() calls
-# - subprocess.run() spawns fresh Python processes for each PDF generation
-# - This provides complete isolation (fresh Python interpreter + Qt state)
-# - ThreadPoolExecutor is lightweight for dispatching I/O-bound work
-# - Avoids ProcessPoolExecutor overhead since subprocess already provides isolation
+# Architecture: each thread renders the HTML, then waits on its own wkhtmltopdf process
 #
 # Configuration:
-# - max_workers=5: Threads are cheap since they just wait on subprocess I/O
-# - Each worker dispatches a subprocess that runs wkhtmltopdf (~100-200MB RAM each)
+# - max_workers=5: Threads are cheap since they mostly wait on wkhtmltopdf
+# - Each worker runs one wkhtmltopdf process (~100-200MB RAM each)
 # - Additional requests queue until a worker is available
 # - Cloud Run horizontal scaling handles additional concurrency across instances
 PDF_THREAD_POOL = None
@@ -515,25 +456,8 @@ def _escape_latex(text):
     # Stored text may carry HTML entities (&amp;) from the editor; decode them first
     text = decode_entities(text)
 
-    latex_special_chars = {
-        "\\": r"\textbackslash{}",
-        "&": r"\&",
-        "%": r"\%",
-        "$": r"\$",
-        "#": r"\#",
-        # "_": r"\_",  # Don't escape: used for markdown italic/bold (_text_ and __text__)
-        "{": r"\{",
-        "}": r"\}",
-        # "~": r"\textasciitilde{}",  # Don't escape: used for markdown strikethrough (~~text~~)
-        "^": r"\textasciicircum{}",
-        "<": r"\textless{}",
-        ">": r"\textgreater{}",
-        "|": r"\textbar{}",
-        "-": r"{-}",
-    }
-
-    pattern = re.compile("|".join(re.escape(key) for key in latex_special_chars.keys()))
-    escaped_text = pattern.sub(lambda match: latex_special_chars[match.group(0)], text)
+    pattern = re.compile("|".join(map(re.escape, LATEX_SPECIAL_CHARS)))
+    escaped_text = pattern.sub(lambda match: LATEX_SPECIAL_CHARS[match.group(0)], text)
     return escaped_text
 
 
@@ -551,13 +475,13 @@ def normalize_sections(data):
     if "sections" not in data:
         return data
 
-    for section in data["sections"]:
+    for section in data["sections"] or []:
         # Skip if section already has a type attribute
         if "type" in section and section["type"]:
             continue
 
         # Check section name and add appropriate type
-        section_name_lower = section.get("name", "").lower()
+        section_name_lower = str(section.get("name") or "").lower()
 
         if section_name_lower == "experience":
             section["type"] = "experience"
@@ -590,7 +514,9 @@ def convert_markdown_links_to_html(text):
 
 def convert_markdown_links_to_latex(text):
     r"""Convert Markdown-style links [text](url) to LaTeX \href{url}{text} commands."""
-    return _convert_markdown_links(text, r"\\href{\2}{\1}")
+    return _convert_markdown_links(
+        text, lambda m: rf"\href{{{latex_link_target(m.group(2))}}}{{{m.group(1)}}}"
+    )
 
 
 # Markdown formatting rules: (pattern, html_replacement, latex_replacement)
@@ -657,8 +583,12 @@ def _escape_remaining_latex_chars(text):
     # Escape underscores NOT already escaped (negative lookbehind for backslash)
     text = re.sub(r"(?<!\\)_", r"\\_", text)
 
-    # Escape tildes NOT already escaped
-    text = re.sub(r"(?<!\\)~", r"\\textasciitilde{}", text)
+    # Escape tildes NOT already escaped. A link address keeps its own.
+    text = outside_link_targets(
+        r"\\href\{[^}]*\}",
+        text,
+        lambda value: re.sub(r"(?<!\\)~", r"\\textasciitilde{}", value),
+    )
 
     return text
 
@@ -770,6 +700,139 @@ def _process_social_links(contact_info):
     return contact_info
 
 
+# --- Typst engine for classic (LaTeX is the rollback and fallback) ---
+_MD_OPEN = {"b": "", "i": "", "s": "", "u": ""}
+_MD_CLOSE = {k: chr(ord(v) + 0x10) for k, v in _MD_OPEN.items()}
+_MD_LINK = ("", "", "")  # start, url|text sep, end
+_MD_RULE_STYLE = ["b", "b", "i", "i", "s", "u"]  # parallel to _MARKDOWN_FORMATTING_RULES
+# hide markdown chars inside URLs from the formatting regexes (a_b_c must not become italic)
+_MD_URL_HIDE = str.maketrans("*_~+", "")
+_MD_URL_SHOW = str.maketrans("", "*_~+")
+_TYPST_FONTS = None
+
+
+def _markdown_to_runs(text):
+    """Same regexes as the HTML/LaTeX paths, emitted as styled runs for Typst."""
+    text = re.sub("[-]", "", str(text))
+    text = re.sub(_MARKDOWN_LINK_PATTERN, lambda m: f"{_MD_LINK[0]}{m[2].translate(_MD_URL_HIDE)}{_MD_LINK[1]}{m[1]}{_MD_LINK[2]}", text)
+    for (pattern, *_), style in zip(_MARKDOWN_FORMATTING_RULES, _MD_RULE_STYLE):
+        text = re.sub(pattern, lambda m, s=style: _MD_OPEN[s] + m[1] + _MD_CLOSE[s], text)
+    runs, buf, state, href, in_url = [], "", dict.fromkeys("bisu", False), None, False
+
+    def flush():
+        nonlocal buf
+        if buf:
+            runs.append({"t": buf, **state, "l": href})
+        buf = ""
+
+    for ch in text:
+        style = next((k for k, v in _MD_OPEN.items() if v == ch), None) or next((k for k, v in _MD_CLOSE.items() if v == ch), None)
+        if in_url:
+            if ch == _MD_LINK[1]:
+                in_url = False
+            elif not style:
+                href += ch.translate(_MD_URL_SHOW)
+        elif style:
+            flush()
+            state[style] = ch == _MD_OPEN[style]
+        elif ch == _MD_LINK[0]:
+            flush()
+            href, in_url = "", True
+        elif ch == _MD_LINK[2]:
+            flush()
+            href = None
+        else:
+            buf += ch
+    flush()
+    return runs
+
+
+def _to_runs(item):
+    if isinstance(item, dict):
+        return {k: _to_runs(v) for k, v in item.items()}
+    if isinstance(item, list):
+        return [_to_runs(v) for v in item]
+    return item if item is None else _markdown_to_runs(item)
+
+
+def _undrawable_chars(text):
+    """Regex class of the characters in ``text`` no embedded font has a glyph for.
+
+    Typst prints those as empty boxes; the template blanks them. Found by drawing each one
+    on its own SVG page and comparing its glyph with that of an unassigned code point.
+    """
+    import typst
+
+    chars = sorted({c for c in text if ord(c) > 127})
+    if chars:
+        probe = '#set text(font: "New Computer Modern")\n' + "#pagebreak()\n".join(
+            f'#"\\u{{{ord(c):x}}}"' for c in ["\u0378", *chars]
+        )
+        pages = typst.compile(
+            {"main.typ": probe.encode()}, format="svg", font_paths=_TYPST_FONTS, ignore_system_fonts=True
+        )
+        glyphs = [re.search(rb'href="#(\w+)"', page) for page in pages]
+        missing = [c for c, g in zip(chars, glyphs[1:]) if g and g[1] == glyphs[0][1]]
+        if missing:
+            return "[" + "".join(rf"\x{{{ord(c):x}}}" for c in missing) + "]"
+    return r"[^\s\S]"  # matches nothing
+
+
+def generate_typst_pdf(yaml_data, output_path, template_name="classic"):
+    import typst
+
+    from resume_generator import decode_resume_text
+
+    global _TYPST_FONTS
+    if _TYPST_FONTS is None:
+        _TYPST_FONTS = typst.Fonts(include_system_fonts=False)
+    data = decode_resume_text(copy.deepcopy(normalize_sections(yaml_data)))
+    ci = _process_social_links(data.get("contact_info") or {})
+    for s in ci.get("social_links", []):
+        s["text"] = s.get("display_text") or s.get("handle") or s.get("platform")
+    data["contact_info"] = ci
+    data["sections"] = drop_empty_sections(data.get("sections"))
+    for sec in data["sections"]:
+        sec["name"] = str(sec.get("name") or "")
+        sec["type"] = _normalize_section_type(sec.get("type"))
+        content = sec["content"] if sec["type"] else []  # unknown type: heading only
+        if sec["type"] == "experience":
+            content = [
+                {**job, "description": [job["description"]]}
+                if isinstance(job.get("description"), str)
+                else job
+                for job in content
+            ]
+        sec["content"] = _to_runs(content)
+    data["undrawable"] = _undrawable_chars(json.dumps(data, ensure_ascii=False, default=str))
+    template_dir = PROJECT_ROOT / "templates" / template_name
+    files = {"main.typ": (template_dir / "resume.typ").read_bytes(), "data.json": json.dumps(data, default=str).encode()}
+    for icon in (template_dir / "icons").glob("*.svg"):
+        files[f"icons/{icon.name}"] = icon.read_bytes()
+    t = time.perf_counter()
+    pdf = typst.compile(files, format="pdf", font_paths=_TYPST_FONTS, ignore_system_fonts=True)
+    logging.info(f"typst compile {(time.perf_counter() - t) * 1000:.1f} ms")
+    Path(output_path).write_bytes(pdf)
+    return str(output_path)
+
+
+def generate_classic_pdf(yaml_data, icons_dir, output_path, template_name="classic"):
+    """Typst. CLASSIC_ENGINE=latex rolls back, and LaTeX also covers a Typst failure."""
+    if os.environ.get("CLASSIC_ENGINE") != "latex":
+        try:
+            return generate_typst_pdf(yaml_data, output_path, template_name)
+        except (KeyboardInterrupt, SystemExit):
+            raise
+        except BaseException as e:  # a Rust panic is not an Exception
+            # Type and code lines only: the message can quote resume text
+            logging.error(
+                "Typst failed, falling back to LaTeX: %s\n%s",
+                type(e).__name__,
+                "".join(traceback.format_tb(e.__traceback__)),
+            )
+    return generate_latex_pdf(yaml_data, icons_dir, output_path, template_name)
+
+
 def generate_latex_pdf(yaml_data, icons_dir, output_path, template_name="classic"):
     """
     Generate PDF from YAML data using LaTeX template and XeLaTeX compilation.
@@ -810,6 +873,7 @@ def generate_latex_pdf(yaml_data, icons_dir, output_path, template_name="classic
         latex_env.filters["markdown_formatting"] = convert_markdown_formatting_to_latex
         # Contact fields print as typed; a bare "_" would become a subscript
         latex_env.filters["stray_markdown"] = _escape_remaining_latex_chars
+        latex_env.filters["link_target"] = latex_link_target
 
         # Render the LaTeX template
         template = latex_env.get_template("resume.tex")
@@ -2291,7 +2355,7 @@ def generate_resume():
             actual_template = TEMPLATE_DIR_MAP[template]
 
             if actual_template == "classic":
-                generate_latex_pdf(
+                generate_classic_pdf(
                     yaml_data, str(session_icons_dir), str(output_path), actual_template
                 )
             else:
@@ -3897,7 +3961,7 @@ def generate_pdf_for_saved_resume(resume_id):
 
             # Generate PDF using appropriate method
             if actual_template == "classic":
-                generate_latex_pdf(
+                generate_classic_pdf(
                     yaml_data, str(session_icons_dir), str(output_path), actual_template
                 )
             else:
@@ -4140,7 +4204,7 @@ def generate_thumbnail_for_resume(resume_id):
 
             # Generate PDF using appropriate method
             if actual_template == "classic":
-                generate_latex_pdf(
+                generate_classic_pdf(
                     yaml_data, str(session_icons_dir), str(output_path), actual_template
                 )
             else:

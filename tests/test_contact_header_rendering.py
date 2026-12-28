@@ -78,3 +78,37 @@ def test_classic_contact_and_headings_keep_underscores(monkeypatch):
     assert r"\href{mailto:a_b_c@x.co}{a\_b\_c@x.co}" in tex
     assert r"\href{https://github.com/z_o}{z\_o}" in tex
     assert r"J\_D" in tex and r"\section*{My\_Skills}" in tex
+
+
+def test_classic_link_targets_are_the_real_address(monkeypatch):
+    """Text escaping ("-" -> "{-}", "~" -> \\textasciitilde{}) must not reach an \\href address."""
+    url = "https://a-b.com/x--y/~me/c_d?e=1|2"
+    data = {
+        "contact_info": {"name": "Jo", "email": "jo-x@my-co.com",
+                         "social_links": [{"platform": "linkedin", "url": "linkedin.com/in/jo-doe"}]},
+        "sections": [{"name": "S", "type": "text", "content": f"[my-site]({url}) ~5"}],
+    }
+    tex = classic_tex(monkeypatch, data)
+    assert r"\href{mailto:jo-x@my-co.com}{jo{-}x@my{-}co.com}" in tex
+    assert r"\href{https://linkedin.com/in/jo-doe}{" in tex
+    assert r"\href{https://a-b.com/x--y/~me/c\_d?e=1\%7C2}{my{-}site}" in tex  # hyperref reads \_ as _
+    assert r"\textasciitilde{}5" in tex
+
+
+def test_standalone_latex_script_has_real_link_addresses(monkeypatch, tmp_path):
+    """resume_generator_latex.py renders the same template, so it needs the same filters."""
+    import resume_generator_latex
+
+    def stop(*args, **kwargs):
+        raise Stop
+
+    monkeypatch.setattr(resume_generator_latex.subprocess, "run", stop)
+    data = {
+        "contact_info": {"name": "Jo", "email": "jo-x@my-co.com"},
+        "sections": [{"name": "S", "type": "text", "content": "[my-site](https://a-b.com)"}],
+    }
+    with pytest.raises(RuntimeError):
+        resume_generator_latex.generate_latex_pdf("classic", data, tmp_path / "o.pdf")
+    tex = (tmp_path / "o.tex").read_text(encoding="utf-8")
+    assert r"\href{mailto:jo-x@my-co.com}{" in tex
+    assert r"\href{https://a-b.com}{my{-}site}" in tex
