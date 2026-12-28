@@ -252,12 +252,36 @@
   from { background: rgba(255, 255, 255, 0.24); clip-path: inset(9px 0 round 3px); }
 }
 
+/* Resume wizard: a step slides in, and a tapped line travels to the page */
+.wiz-step {
+  animation: wiz-step 0.35s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes wiz-step {
+  from { opacity: 0; transform: translateX(var(--from, 24px)); }
+}
+
+.wiz-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 10;
+  max-width: 20rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.5rem;
+  background: #0c0c0c;
+  color: #fff;
+  font-size: 0.8125rem;
+  pointer-events: none;
+}
+
 /* Delays outlive the global reduced-motion rule, so these stop outright */
 @media (prefers-reduced-motion: reduce) {
   .ai-writing,
   .coach-word,
   .coach-cell,
-  .coach-reading::after {
+  .coach-reading::after,
+  .wiz-step {
     animation: none !important;
   }
 }

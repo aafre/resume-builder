@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useId, useRef } from "react";
+import React, { lazy, Suspense, useState, useEffect, useId, useRef } from "react";
 import ModalShell from "./shared/ModalShell";
 import { MdEditNote, MdPreview, MdClose, MdArrowForward } from "react-icons/md";
 import { DocumentArrowUpIcon, CheckCircleIcon, ExclamationTriangleIcon, ClockIcon } from "@heroicons/react/24/solid";
@@ -7,9 +7,10 @@ import { useResumeParser } from "../hooks/useResumeParser";
 import { useAuth } from "../contexts/AuthContext";
 import { apiClient } from "../lib/api-client";
 import type { Section } from "../types";
-import { NO_ANSWERS, type Answers } from "../utils/firstResume";
 import AiMark from "./icons/AiMark";
-import StartQuestions from "./StartQuestions";
+
+const loadWizard = () => import("./wizard/ResumeWizard");
+const ResumeWizard = lazy(loadWizard);
 
 interface TemplateStartModalProps {
   isOpen: boolean;
@@ -20,6 +21,8 @@ interface TemplateStartModalProps {
   /** Resolves false when the resume could not be created, so the answers stay on screen. */
   onSelectQuestions: (title: string, sections: Section[]) => Promise<boolean>;
   templateName: string;
+  /** The person's name, when they gave it on the way here. */
+  name?: string;
   /** Thumbnail of the chosen template, shown beside the heading on sm+. */
   templateImageUrl?: string;
 }
@@ -38,13 +41,12 @@ export const TemplateStartModal: React.FC<TemplateStartModalProps> = ({
   onSelectImport,
   onSelectQuestions,
   templateName,
+  name,
   templateImageUrl,
 }) => {
   const [isDragging, setIsDragging] = useState(false);
   const [parseResult, setParseResult] = useState<any>(null);
   const [asking, setAsking] = useState(false);
-  // Kept here so that closing the window by accident loses nothing
-  const [answers, setAnswers] = useState<Answers>(NO_ANSWERS);
   const titleId = useId();
   const descId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -98,6 +100,10 @@ export const TemplateStartModal: React.FC<TemplateStartModalProps> = ({
   }, [isOpen, clearError]);
 
   useEffect(() => cancelAutoImport, []);
+  // Ready by the time someone reads the options
+  useEffect(() => {
+    if (isOpen) loadWizard().catch(() => {});
+  }, [isOpen]);
 
   const handleFileUpload = async (file: File) => {
     try {
@@ -150,6 +156,14 @@ export const TemplateStartModal: React.FC<TemplateStartModalProps> = ({
     }
   };
 
+  if (isOpen && asking) {
+    return (
+      <Suspense fallback={null}>
+        <ResumeWizard name={name} onClose={onClose} onBack={() => setAsking(false)} onDone={onSelectQuestions} />
+      </Suspense>
+    );
+  }
+
   // Escape belongs to ModalShell's focus trap; every option here is a one-click
   // action, so there is no pending selection for Enter to confirm.
   return (
@@ -184,25 +198,15 @@ export const TemplateStartModal: React.FC<TemplateStartModalProps> = ({
         )}
         <div>
           <h2 id={titleId} className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink mb-1">
-            {asking ? 'Your first resume' : 'How would you like to start?'}
+            How would you like to start?
           </h2>
           <p id={descId} className="text-base font-extralight text-ink/60">
-            {asking ? (
-              'AI turns your answers into a resume. You can edit all of it.'
-            ) : (
-              <>
-                Every path opens your{" "}
-                <span className="font-semibold text-ink">{templateName}</span> resume in the same editor.
-              </>
-            )}
+            Every path opens your{" "}
+            <span className="font-semibold text-ink">{templateName}</span> resume in the same editor.
           </p>
         </div>
       </div>
 
-      {asking ? (
-        <StartQuestions answers={answers} onChange={setAnswers} onBack={() => setAsking(false)} onDone={onSelectQuestions} />
-      ) : (
-        <>
       {/* Hero: import */}
       {!parsing && !parseResult && !error && (
         <button
@@ -405,8 +409,8 @@ export const TemplateStartModal: React.FC<TemplateStartModalProps> = ({
             <AiMark onInk className="h-6 w-6" />
           </span>
           <span className="flex-1 min-w-0">
-            <span className="block font-semibold text-base text-ink mb-0.5">No resume yet? Answer 3 questions</span>
-            <span className="block text-xs text-ink/60">AI writes your first one from what you tell it</span>
+            <span className="block font-semibold text-base text-ink mb-0.5">Build my resume step by step</span>
+            <span className="block text-xs text-ink/60">Nothing to import? Tap what you have done and AI writes it up</span>
           </span>
           <MdArrowForward
             className="text-xl text-ink/30 shrink-0 self-center transition-all duration-200 group-hover:text-ink group-hover:translate-x-0.5"
@@ -442,8 +446,6 @@ export const TemplateStartModal: React.FC<TemplateStartModalProps> = ({
           />
         </button>
       </div>
-        </>
-      )}
     </ModalShell>
   );
 };

@@ -63,7 +63,7 @@ export interface CreateResumeOptions {
   aiImportConfidence?: number;
   /** AI import warnings (optional) */
   aiImportWarnings?: string[];
-  /** The resume came from the three questions, not an import or a job example */
+  /** The resume came from the step-by-step wizard, not an import or a job example */
   fromQuestions?: boolean;
 }
 

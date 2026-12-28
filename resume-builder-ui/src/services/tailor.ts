@@ -1,7 +1,8 @@
 /** Client for the tailor-resume edge function. */
 import { trackTailorCompleted, trackTailorRequested } from '../lib/analytics';
-import type { Block } from '../utils/firstResume';
-import type { TailorItem } from '../utils/tailorResume';
+import type { Answers, Place, Written } from '../utils/resumeWizard';
+import { allSkills, baseRequest, isFilled, placeRequest, yearsWorked } from '../utils/resumeWizard';
+import { sendable, type TailorItem } from '../utils/tailorResume';
 import { getTurnstileToken } from '../utils/turnstile';
 
 const CODES = ['invalid', 'auth', 'bot_check', 'limit_user', 'limit_ip', 'busy', 'failed'] as const;
@@ -95,15 +96,18 @@ interface Session {
 
 const filled = (value: unknown) => typeof value === 'string' && !!value.trim();
 
+export type TailorTask = 'review' | 'refine' | 'job' | 'places' | 'details' | 'talents' | 'write';
+
 /** Resolves with the usable entries of each list named in `usable`. Rejects with a `TailorError`. */
 async function post<T>(
-  body: { task: 'review' | 'refine' | 'job' | 'start'; job?: string; goal?: string; study?: string; samples?: string[]; spelling?: Spelling; skills?: SkillList[]; items: ReviewItem[] },
+  body: { task: TailorTask } & Record<string, unknown>,
   usable: { [K in keyof T]: T[K] extends (infer E)[] ? (entry: E) => boolean : never },
   { accessToken, onChallenge }: Session
 ): Promise<T> {
-  const { task, items } = body;
+  const { task } = body;
+  const sent = (body.items ?? body.places) as unknown[] | undefined;
   const turnstileToken = await getTurnstileToken(onChallenge);
-  trackTailorRequested({ task, items: items.length });
+  trackTailorRequested({ task, items: sent?.length ?? 0 });
 
   const started = Date.now();
   let status = 0;
@@ -213,17 +217,65 @@ export async function requestJobMatch({
   return requirements;
 }
 
-/** A first resume from rough notes: lines for each item, a "summary" and "skills". Any may be missing. */
-export async function requestStart({
-  goal,
-  study,
-  items,
-  ...session
-}: Session & { goal: string; study?: string; items: TailorItem[] }): Promise<Block[]> {
-  const { blocks } = await post<{ blocks: Block[] }>(
-    { task: 'start', goal, study, items },
-    { blocks: (b) => filled(b?.id) && Array.isArray(b.lines) && b.lines.every(filled) },
+/** Somewhere they may have picked up experience. */
+export interface PlaceIdea {
+  label: string;
+  title: string;
+  kind: Place['kind'];
+}
+
+/** What people commonly did in one place, to tap. */
+export interface Details {
+  id: string;
+  prompt: string;
+  tasks: string[];
+  tools: string[];
+  asks: { question: string; options: string[] }[];
+  /** A question about what got better because of them. Paid jobs only. */
+  win: string | null;
+}
+
+/** Up to ten places to tap. `seen` are ideas they were already shown. */
+export async function requestPlaces(answers: Answers, seen: string[], session: Session): Promise<PlaceIdea[]> {
+  const jobs = answers.places.filter((p) => p.kind === 'job').map(placeRequest).map(({ title, dates }) => ({ title, dates }));
+  const { places } = await post<{ places: PlaceIdea[] }>(
+    { task: 'places', ...baseRequest(answers), jobs, seen: seen.slice(-40) },
+    { places: (p) => filled(p?.label) && filled(p.title) },
     session
   );
-  return blocks;
+  return places;
+}
+
+/** Things to tap for each place. One that failed is left out. */
+export async function requestDetails(answers: Answers, places: Place[], session: Session): Promise<Details[]> {
+  const { details } = await post<{ details: Details[] }>(
+    { task: 'details', ...baseRequest(answers), places: places.map(placeRequest) },
+    { details: (d) => filled(d?.id) && [d.tasks, d.tools, d.asks].every(Array.isArray) },
+    session
+  );
+  return details;
+}
+
+export async function requestTalents(answers: Answers, session: Session): Promise<string[]> {
+  const { skills } = await post<{ skills: string[] }>(
+    { task: 'talents', ...baseRequest(answers), places: answers.places.map(placeRequest), have: allSkills(answers).filter(sendable) },
+    { skills: filled },
+    session
+  );
+  return skills;
+}
+
+export async function requestResume(answers: Answers, session: Session): Promise<Written> {
+  const { summary, places, skills } = await post<{ summary: string[]; places: Written['places']; skills: string[] }>(
+    {
+      task: 'write',
+      ...baseRequest(answers),
+      places: answers.places.filter(isFilled).map(placeRequest),
+      skills: allSkills(answers).filter(sendable),
+      years: yearsWorked(answers),
+    },
+    { summary: filled, places: (p) => filled(p?.id) && Array.isArray(p.lines) && p.lines.every(filled), skills: filled },
+    session
+  );
+  return { summary: summary[0] ?? '', places, skills };
 }

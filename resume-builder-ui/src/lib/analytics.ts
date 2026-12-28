@@ -10,7 +10,7 @@
 
 import type { PostHog } from 'posthog-js';
 import type { Feedback } from '../components/FeedbackQuestion';
-import type { TailorErrorCode } from '../services/tailor';
+import type { TailorErrorCode, TailorTask } from '../services/tailor';
 
 // ─── Config ──────────────────────────────────────────────────────────
 const POSTHOG_KEY = import.meta.env.VITE_POSTHOG_KEY as string | undefined;
@@ -237,12 +237,12 @@ export function trackWordDownloaded(props: { template_id: string }): void {
 // ─── Resume review and job match ─────────────────────────────────────
 // Counts and codes only: never resume or job text.
 
-export function trackTailorRequested(props: { task: 'review' | 'refine' | 'job' | 'start'; items: number }): void {
+export function trackTailorRequested(props: { task: TailorTask; items: number }): void {
   run((ph) => ph.capture('tailor_requested', props));
 }
 
 export function trackTailorCompleted(props: {
-  task: 'review' | 'refine' | 'job' | 'start';
+  task: TailorTask;
   results: number;
   success: boolean;
   code?: TailorErrorCode;

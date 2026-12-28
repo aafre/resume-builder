@@ -212,7 +212,7 @@ const TemplateCarousel: React.FC<TemplateCarouselProps> = ({ showHeader = true }
     setShowStartModal(true);
   };
 
-  // Handle a first resume written from the three questions
+  // Handle a resume built in the wizard
   const handleModalSelectQuestions = async (title: string, sections: Section[]) => {
     const created = await createResume({
       templateId: selectedTemplateForModal || 'modern',
@@ -477,6 +477,7 @@ const TemplateCarousel: React.FC<TemplateCarouselProps> = ({ showHeader = true }
         onSelectExample={handleModalSelectExample}
         onSelectImport={handleModalSelectImport}
         onSelectQuestions={handleModalSelectQuestions}
+        name={name}
         templateName={
           selectedTemplateForModal
             ? templates.find(t => t.id === selectedTemplateForModal)?.name || ''
