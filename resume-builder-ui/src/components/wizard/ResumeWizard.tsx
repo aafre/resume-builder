@@ -130,7 +130,8 @@ export default function ResumeWizard({ name, onClose, onBack, onDone }: Props) {
       go((step - 1) as Step);
     }
   };
-  const sections = buildResume(answers, written);
+  const all = buildResume(answers, written);
+  const sections = step === 6 ? all.filter((s) => s.content?.length) : all;
   const open = async () => {
     setOpening(true);
     if (await onDone(answers.goal.trim(), withoutCut(sections, cut))) wizard.finish();
@@ -176,12 +177,9 @@ export default function ResumeWizard({ name, onClose, onBack, onDone }: Props) {
       </div>
     );
 
-  const togglePlace = (title: string, kind: Place['kind']) =>
-    setAnswers((old) => {
-      const has = old.places.some((p) => includes([p.title], title));
-      if (!has && old.places.length >= MAX_PLACES) return {};
-      return { places: has ? old.places.filter((p) => !includes([p.title], title)) : [...old.places, newPlace(old, title, kind)] };
-    });
+  const addPlace = (title: string, kind: Place['kind']) =>
+    setAnswers((old) => (old.places.length < MAX_PLACES ? { places: [...old.places, newPlace(old, title, kind)], made: old.made + 1 } : {}));
+  const removePlace = (gone: Place) => setAnswers((old) => ({ places: old.places.filter((p) => p.id !== gone.id) }));
   const toggleSkill = (skill: string) =>
     setAnswers((old) =>
       includes(allSkills(old), skill)
@@ -230,19 +228,21 @@ export default function ResumeWizard({ name, onClose, onBack, onDone }: Props) {
       hint: `It does not have to be paid work. Pick up to ${MAX_PLACES}.`,
       body: () => {
         const full = answers.places.length >= MAX_PLACES;
-        const typed = answers.places.filter((p) => !ideas.some((i) => includes([i.title], p.title)));
+        // Two jobs can share a title, so an idea stands for the first place that has its title
+        const placeOf = (title: string) => answers.places.find((p) => includes([p.title], title));
+        const typed = answers.places.filter((p) => !ideas.some((i) => placeOf(i.title) === p));
         return (
           <>
             {typed.length > 0 && (
               <div className="mb-3">
-                <Pills label="Added by you">{typed.map((p) => <Pill key={p.id} on onClick={() => togglePlace(p.title, p.kind)}>{p.title}</Pill>)}</Pills>
+                <Pills label="Added by you">{typed.map((p) => <Pill key={p.id} on onClick={() => removePlace(p)}>{p.title}</Pill>)}</Pills>
               </div>
             )}
             {ideas.length > 0 && (
               <Pills label="Ideas">
                 {ideas.map((idea) => {
-                  const on = answers.places.some((p) => includes([p.title], idea.title));
-                  return <Pill key={idea.label} on={on} disabled={full && !on} onClick={() => togglePlace(idea.title, idea.kind)}>{idea.label}</Pill>;
+                  const picked = placeOf(idea.title);
+                  return <Pill key={idea.label} on={!!picked} disabled={full && !picked} onClick={() => (picked ? removePlace(picked) : addPlace(idea.title, idea.kind))}>{idea.label}</Pill>;
                 })}
               </Pills>
             )}
@@ -254,7 +254,7 @@ export default function ResumeWizard({ name, onClose, onBack, onDone }: Props) {
               <AddOwn
                 label="Had a job already? Add each one"
                 placeholder="e.g. Shop manager"
-                onAdd={(title) => !answers.places.some((p) => includes([p.title], title)) && togglePlace(title, 'job')}
+                onAdd={(title) => addPlace(title, 'job')}
               />
             )}
             {stuck && <p className="mt-4 text-sm text-ink/60">Pick at least one, or go back and add what you studied.</p>}

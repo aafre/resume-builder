@@ -22,7 +22,7 @@ interface Draft {
 }
 
 const EMPTY: Draft = { step: 1, at: 0, answers: NO_ANSWERS, ideas: [], details: {}, talents: [], ideasFor: '', talentsFor: '', cut: [] };
-const KEY = 'resume-wizard';
+const KEY = 'resume-steps';
 
 // Private windows can refuse storage: the wizard then only forgets on a reload
 function load(): Draft {
@@ -103,7 +103,7 @@ export function useWizard() {
     );
   };
   const loadTalents = () => {
-    const talentsFor = [answers.goal, ...answers.places.map((p) => p.title)].join('|');
+    const talentsFor = [answers.goal, ...answers.places.flatMap((p) => [p.title, ...p.tasks, ...p.tools])].join('|');
     if (talentsFor === draft.talentsFor && draft.talents.length) return;
     run('talents', (s) => requestTalents(answers, s), (talents) => patch({ talents, talentsFor }));
   };

@@ -28,10 +28,12 @@ export interface Answers {
   school: string;
   finish: string;
   places: Place[];
+  /** Places ever added. Ids are never used twice, or a new place would get a removed one's ideas. */
+  made: number;
   skills: string[];
 }
 
-export const NO_ANSWERS: Answers = { goal: '', level: '', course: '', school: '', finish: '', places: [], skills: [] };
+export const NO_ANSWERS: Answers = { goal: '', level: '', course: '', school: '', finish: '', places: [], made: 0, skills: [] };
 
 /** What the AI wrote. Anything it left out stays in the person's own words. */
 export interface Written {
@@ -41,7 +43,7 @@ export interface Written {
 }
 
 export const newPlace = (answers: Answers, title: string, kind: Place['kind']): Place => ({
-  id: `p${Math.max(0, ...answers.places.map((p) => Number(p.id.slice(1)))) + 1}`,
+  id: `p${answers.made + 1}`,
   title, kind, where: '', when: '', tasks: [], tools: [], facts: {}, about: '', win: '',
 });
 

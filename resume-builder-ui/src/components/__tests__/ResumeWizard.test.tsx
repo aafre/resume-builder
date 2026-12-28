@@ -73,7 +73,7 @@ describe('the resume wizard', () => {
       { content: [{ title: 'Shop Assistant', description: ['Ran the till every week'] }] },
       { content: ['Card payments'] },
     ]);
-    expect(sessionStorage.getItem('resume-wizard')).toBeNull();
+    expect(sessionStorage.getItem('resume-steps')).toBeNull();
   });
 
   it('starts with nothing picked, and shows each tap on the page', async () => {
@@ -104,7 +104,7 @@ describe('the resume wizard', () => {
     await click('Write my resume');
     await userEvent.click(await screen.findByRole('button', { name: 'Carry on with my own words' }));
     await click('Open in the editor');
-    expect(onDone.mock.calls[0][1][2].content).toMatchObject([{ title: 'Waiter', description: ['Served 40 tables'] }]);
+    expect(onDone.mock.calls[0][1].find((s: { name: string }) => s.name === 'Experience').content).toMatchObject([{ title: 'Waiter', description: ['Served 40 tables'] }]);
   });
 
   it('is where they left it after closing', async () => {
@@ -130,6 +130,50 @@ describe('the resume wizard', () => {
     await waitFor(() => expect(requestPlaces).toHaveBeenCalledTimes(2));
   });
 
+  it('asks what they did again after swapping one place for another', async () => {
+    vi.mocked(requestPlaces).mockResolvedValue([{ label: 'Shop job', title: 'Shop Assistant', kind: 'job' }, { label: 'Choir', title: 'Choir Member', kind: 'activity' }]);
+    await toPlace();
+    await screen.findByRole('button', { name: 'Ran the till' });
+    await click('Back');
+    await click('Shop job');
+    await click('Choir');
+    await click('Next');
+    await waitFor(() => expect(requestDetails).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(requestDetails).mock.calls[1][1]).toMatchObject([{ title: 'Choir Member' }]);
+    expect(screen.queryByRole('button', { name: 'Ran the till' })).toBeNull();
+  });
+
+  it('asks for skills again when what they did changes', async () => {
+    await toSkills();
+    await click('Back');
+    await click('Served customers');
+    await click('Next');
+    await waitFor(() => expect(requestTalents).toHaveBeenCalledTimes(2));
+  });
+
+  it('keeps two jobs with the same title apart', async () => {
+    await start();
+    await click('Barista');
+    await click('Next');
+    await click('Skip');
+    const box = await screen.findByLabelText(/Had a job already/);
+    await userEvent.type(box, 'Cashier{Enter}');
+    await userEvent.type(box, 'Cashier{Enter}');
+    expect(screen.getAllByRole('button', { name: 'Cashier' })).toHaveLength(2);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Cashier' })[0]);
+    expect(screen.getAllByRole('button', { name: 'Cashier' })).toHaveLength(1);
+  });
+
+  it('leaves empty sections off the finished resume', async () => {
+    vi.mocked(requestPlaces).mockResolvedValue([{ label: 'Shop job', title: 'Choir Member', kind: 'activity' }]);
+    await toSkills();
+    await click('Write my resume');
+    await screen.findByRole('heading', { name: 'Is this all true?' });
+    expect(screen.queryByRole('heading', { name: 'Experience' })).toBeNull();
+    await click('Open in the editor');
+    expect(onDone.mock.calls[0][1].map((s: { name: string }) => s.name)).toEqual(['Professional Summary', 'Education', 'Projects and Activities', 'Skills']);
+  });
+
   it('stays on the page when the resume cannot be created', async () => {
     onDone.mockResolvedValue(false);
     await toSkills();
@@ -137,6 +181,6 @@ describe('the resume wizard', () => {
     await screen.findByRole('heading', { name: 'Is this all true?' });
     await click('Open in the editor');
     await waitFor(() => expect(screen.getByRole('button', { name: 'Open in the editor' })).toBeEnabled());
-    expect(sessionStorage.getItem('resume-wizard')).not.toBeNull();
+    expect(sessionStorage.getItem('resume-steps')).not.toBeNull();
   });
 });
