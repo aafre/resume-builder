@@ -25,11 +25,12 @@ describe('findUnsupportedChar', () => {
     expect(findUnsupportedChar(text, 'classic-jane-doe')).toBeNull();
   });
 
-  it('flags Thai everywhere, Devanagari only on modern, Tamil and Urdu on classic', () => {
+  it('flags Thai and Tamil everywhere, Devanagari nowhere, Urdu on classic', () => {
     expect(findUnsupportedChar('ไทย', 'classic-jane-doe')).toBe('ไ');
     expect(findUnsupportedChar('ไทย', 'modern-no-icons')).toBe('ไ');
     expect(findUnsupportedChar('हिन्दी', 'classic-jane-doe')).toBeNull();
-    expect(findUnsupportedChar('हिन्दी', 'modern-no-icons')).toBe('ह');
+    expect(findUnsupportedChar('हिन्दी', 'modern-no-icons')).toBeNull();
+    expect(findUnsupportedChar('தமிழ்', 'modern-no-icons')).toBe('த');
     expect(findUnsupportedChar('தமிழ்', 'classic-jane-doe')).toBe('த');
     expect(findUnsupportedChar('ہیں', 'classic-jane-doe')).toBe('ہ');
   });
