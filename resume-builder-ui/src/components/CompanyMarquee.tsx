@@ -65,6 +65,8 @@ export default function CompanyMarquee({
             className="flex-shrink-0 w-36 me-6 h-16 flex items-center justify-center group cursor-default"
           >
             <img
+              // Before src, or React starts the download before it is lazy.
+              loading="lazy"
               src={company.logo}
               alt={company.alt}
               className="w-28 h-10 object-contain grayscale opacity-60 group-hover:grayscale-0 group-hover:opacity-100 transition duration-500"
