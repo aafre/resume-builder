@@ -32,6 +32,8 @@ describe("hero sheets", () => {
     const { container } = render(<MemoryRouter><HeroFan /></MemoryRouter>);
     expect(container.querySelectorAll("img")).toHaveLength(7);
     expect(container.querySelector('img[loading="lazy"]')).toBeNull();
+    const first = Array.from(container.querySelectorAll('img[fetchpriority="high"]'), (img) => img.getAttribute("src"));
+    expect(first).toEqual(["/hero/fan/teacher-400.webp", "/hero/fan/software-engineer-400.webp"]);
   });
 
   it("opens a real example page from every sheet, with no crawlable link", () => {

@@ -213,8 +213,10 @@ export default function HeroFan() {
             height={566}
             decoding="async"
             className="w-full h-auto rounded-xl"
+            // The most tilted sheet covers the most area, so the first one is the
+            // LCP; the front one is what visitors look at. The rest can wait.
             // React 18.3 drops the camelCase prop, so the hint must be lowercase.
-            {...({ fetchpriority: Math.abs(i - MID) === MID ? "low" : "high" } as unknown as React.ImgHTMLAttributes<HTMLImageElement>)}
+            {...({ fetchpriority: i === 0 || i === MID ? "high" : "low" } as unknown as React.ImgHTMLAttributes<HTMLImageElement>)}
           />
           <span
             data-label
