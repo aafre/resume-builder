@@ -271,6 +271,14 @@ describe('detectSeniority', () => {
 });
 
 describe('estimateYearsExperience', () => {
+  it.each([
+    ['leaves out a gap', ['2010 - 2011', '2025 - 2026'], 2],
+    ['counts overlapping jobs once', ['2015 - 2020', '2016 - 2018', '2019 - 2022'], 7],
+    ['sees no gap between neighbouring years', ['2021 - 2024', '2018 - 2020'], 6],
+  ])('%s', (_, dates, years) => {
+    expect(estimateYearsExperience(dates.map((d) => ({ company: '', title: '', dates: d, description: [] })))).toBe(years);
+  });
+
   it('calculates years from date ranges', () => {
     const items: ExperienceItem[] = [
       { company: 'Co1', title: 'Dev', dates: '2020 - 2024', description: [] },

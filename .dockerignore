@@ -36,7 +36,7 @@ __pycache__/
 # Node.js / JavaScript
 # ============================================
 # Dependencies
-node_modules/
+**/node_modules/
 
 # Build artifacts
 dist/

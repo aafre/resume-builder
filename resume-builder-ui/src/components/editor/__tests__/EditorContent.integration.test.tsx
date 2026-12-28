@@ -8,6 +8,9 @@ import React from 'react';
 import { EditorContent, EditorContentProps } from '../EditorContent';
 import { Section, ContactInfo } from '../../../types';
 
+// Needs the review provider, which Editor supplies. See ResumeReview.test.tsx.
+vi.mock('../ReviewBar', () => ({ default: () => null }));
+
 // Keep some mocks but make others more realistic for integration testing
 vi.mock('../../ContactInfoSection', () => ({
   default: ({

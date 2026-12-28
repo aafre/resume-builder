@@ -42,6 +42,7 @@ def render_classic_resume(section):
     )
     env.filters["markdown_links"] = app.convert_markdown_links_to_latex
     env.filters["markdown_formatting"] = app.convert_markdown_formatting_to_latex
+    env.filters["stray_markdown"] = app._escape_remaining_latex_chars
 
     template = env.get_template("resume.tex")
     return template.render(
@@ -130,3 +131,14 @@ def test_classic_latex_omits_field_of_study_when_empty():
     )
 
     assert "{\\small \\noindent\\textit{" not in latex
+
+
+def test_classic_latex_formats_dates():
+    # Filters bind tighter than "or", so an unbracketed fallback skipped them
+    latex = render_classic_resume(education_section([{"degree": "BSc", "year": "**2022** a_b"}]))
+    assert "\\textbf{2022} a\\_b" in latex
+
+    latex = render_classic_resume(
+        {"name": "Work", "type": "experience", "content": [{"title": "Dev", "dates": "**2020** a_b"}]}
+    )
+    assert "\\textbf{2020} a\\_b" in latex

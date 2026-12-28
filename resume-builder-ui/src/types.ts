@@ -16,6 +16,7 @@ export interface ContactInfo {
   linkedin?: string; // Deprecated: kept for backward compatibility
   linkedin_display?: string; // Deprecated: kept for backward compatibility
   social_links?: SocialLink[]; // New: array of social media links
+  paper_size?: "a4" | "letter"; // Unset: the design's default (Classic letter, Modern A4)
   show_page_numbers?: boolean; // PDF footer page numbers; lives here so it round-trips with no schema change
 }
 

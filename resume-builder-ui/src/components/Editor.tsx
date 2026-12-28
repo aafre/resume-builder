@@ -4,6 +4,7 @@ import { toast } from "react-hot-toast";
 import { useIconRegistry } from "../hooks/useIconRegistry";
 import { usePreview } from "../hooks/usePreview";
 import { useAuth } from "../contexts/AuthContext";
+import { ResumeCoachProvider } from "../hooks/useResumeCoach";
 import { useConversion } from "../contexts/ConversionContext";
 import { processSectionsForExport } from "../services/yamlService";
 import usePreferencePersistence from "../hooks/usePreferencePersistence";
@@ -123,6 +124,7 @@ const Editor: React.FC = () => {
   } = editorState;
 
   const [showTemplatePicker, setShowTemplatePicker] = useState(false);
+  const [jobOpen, setJobOpen] = useState(false);
 
   // Central icon registry for all uploaded icons
   const iconRegistry = useIconRegistry();
@@ -135,7 +137,7 @@ const Editor: React.FC = () => {
   const { hasShownDownloadToast, markDownloadToastShown, hasShownIdleNudge, markIdleNudgeShown } = useConversion();
 
   // AI warning state (not yet displayed in UI, but used by useResumeLoader)
-  const [_aiWarnings, setAIWarnings] = useState<string[]>([]);
+  const [aiWarnings, setAIWarnings] = useState<string[]>([]);
   const [_aiConfidence, setAIConfidence] = useState(0);
 
   // Tour persistence
@@ -382,6 +384,7 @@ const Editor: React.FC = () => {
 
   // ===== Main Render =====
   return (
+    <ResumeCoachProvider key={resumeIdFromUrl} resumeId={resumeIdFromUrl} sections={sections} setSections={setSections}>
     <div className="min-h-screen bg-chalk">
       {/* Editor Content - Main content area */}
       <EditorContent
@@ -389,9 +392,16 @@ const Editor: React.FC = () => {
         setContactInfo={setContactInfo}
         sections={sections}
         supportsIcons={supportsIcons}
+        aiWarnings={aiWarnings}
         templateId={templateId}
         iconRegistry={iconRegistry}
         onChangeTemplate={() => setShowTemplatePicker(true)}
+        onMatchJob={() => {
+          setJobOpen(true);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+        jobOpen={jobOpen}
+        onJobOpenChange={setJobOpen}
         isAnonymous={isAnonymous}
         isAuthenticated={isAuthenticated}
         contactForm={{
@@ -454,6 +464,7 @@ const Editor: React.FC = () => {
         }}
         editorActions={{
           handleGenerateResume: editorActions.handleGenerateResume,
+          handleDownloadWord: editorActions.handleDownloadWord,
           handleOpenPreview: editorActions.handleOpenPreview,
           handleStartFresh: editorActions.handleStartFresh,
           isDownloading: editorActions.isDownloading,
@@ -545,6 +556,7 @@ const Editor: React.FC = () => {
         sections={sections}
       />
     </div>
+    </ResumeCoachProvider>
   );
 };
 

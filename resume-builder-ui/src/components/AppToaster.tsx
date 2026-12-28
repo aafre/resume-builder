@@ -51,7 +51,8 @@ const TOAST_OPTIONS: DefaultToastOptions = {
 /**
  * The one toast surface. Desktop: top-right, clear of the sticky header.
  * Below lg: bottom-centre in the thumb zone, lifted over the editor's
- * MobileActionBar (~116px mid-save) and the safe area.
+ * MobileActionBar (~116px mid-save) and the safe area. Offsets are classes, not
+ * containerStyle: hydration keeps the prerendered (desktop) inline style.
  */
 export default function AppToaster() {
   const { isDesktop } = useResponsive();
@@ -63,12 +64,7 @@ export default function AppToaster() {
     <div onFocus={handlers.startPause} onBlur={handlers.endPause}>
       <Toaster
         position={isDesktop ? 'top-right' : 'bottom-center'}
-        containerClassName="app-toaster"
-        containerStyle={
-          isDesktop
-            ? { zIndex: 10001, top: '5rem' }
-            : { zIndex: 10001, bottom: 'calc(8rem + env(safe-area-inset-bottom))' }
-        }
+        containerClassName="app-toaster !z-[10001] lg:!top-20 max-lg:!bottom-[calc(8rem+env(safe-area-inset-bottom)+var(--review-dock-height,0rem))]"
         toastOptions={TOAST_OPTIONS}
       />
     </div>

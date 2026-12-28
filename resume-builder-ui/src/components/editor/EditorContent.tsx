@@ -28,6 +28,7 @@ import { DragLevel } from '../../hooks/editor/useUnifiedDragDrop';
 import ContactInfoSection from '../ContactInfoSection';
 import FormattingHelp from '../FormattingHelp';
 import ReviewAsk from '../ReviewAsk';
+import ReviewBar from './ReviewBar';
 import SectionRenderer from './SectionRenderer';
 import MobileActionBar from '../MobileActionBar';
 import MobileNavigationDrawer from '../MobileNavigationDrawer';
@@ -121,6 +122,7 @@ export interface EditorContentFileOperationsProps {
  */
 export interface EditorContentEditorActionsProps {
   handleGenerateResume: () => Promise<void>;
+  handleDownloadWord: () => Promise<void>;
   handleOpenPreview: () => Promise<void>;
   handleStartFresh: () => void;
   isDownloading: boolean;
@@ -179,9 +181,14 @@ export interface EditorContentProps {
   setContactInfo: React.Dispatch<React.SetStateAction<ContactInfo | null>>;
   sections: Section[];
   supportsIcons: boolean;
+  /** What the AI import may have missed or changed */
+  aiWarnings?: string[];
   templateId: string | null;
   iconRegistry: EditorContentIconRegistry;
   onChangeTemplate?: () => void;
+  onMatchJob?: () => void;
+  jobOpen: boolean;
+  onJobOpenChange: (open: boolean) => void;
 
   // Auth state
   isAnonymous: boolean;
@@ -239,9 +246,13 @@ export const EditorContent: React.FC<EditorContentProps> = ({
   setContactInfo,
   sections,
   supportsIcons,
+  aiWarnings = [],
   templateId,
   iconRegistry,
   onChangeTemplate,
+  onMatchJob,
+  jobOpen,
+  onJobOpenChange,
   isAnonymous,
   isAuthenticated,
   contactForm,
@@ -263,6 +274,10 @@ export const EditorContent: React.FC<EditorContentProps> = ({
     ? () => setContactInfo((prev) => prev && { ...prev, show_page_numbers: !prev.show_page_numbers })
     : undefined;
 
+  const paperSize = contactInfo?.paper_size ?? (templateId?.startsWith('classic') ? 'letter' : 'a4');
+  const togglePaperSize = () =>
+    setContactInfo((prev) => prev && { ...prev, paper_size: paperSize === 'a4' ? 'letter' : 'a4' });
+
   // Handler for adding new section
   const handleAddNewSectionClick = () => {
     modals.openSectionTypeModal();
@@ -278,7 +293,7 @@ export const EditorContent: React.FC<EditorContentProps> = ({
 
   return (
     <div
-      className={`mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-[calc(var(--mobile-action-bar-height)+1rem)] lg:pb-[1rem] max-w-4xl transition-all duration-300 ${
+      className={`mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-[calc(var(--mobile-action-bar-height)+var(--review-dock-height,0rem)+1rem)] lg:pb-[1rem] max-w-4xl transition-all duration-300 ${
         navigation.isSidebarCollapsed
           ? 'lg:max-w-[calc(64rem+88px)] lg:pr-[88px]'
           : 'lg:max-w-[calc(64rem+296px)] lg:pr-[296px]'
@@ -303,6 +318,13 @@ export const EditorContent: React.FC<EditorContentProps> = ({
             <p className="text-xs mt-1 text-ink/80">
               Please review all information for accuracy and completeness.
             </p>
+            {aiWarnings.length > 0 && (
+              <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-ink/80 break-words">
+                {aiWarnings.map((warning) => (
+                  <li key={warning}>{warning}</li>
+                ))}
+              </ul>
+            )}
           </div>
           <button
             onClick={modals.closeAIWarning}
@@ -355,6 +377,8 @@ export const EditorContent: React.FC<EditorContentProps> = ({
 
       <ReviewAsk page="editor" />
 
+      <ReviewBar sections={sections} jobOpen={jobOpen} onJobOpenChange={onJobOpenChange} />
+
       {/* Contact Information Section — the one .section-card with no drag grip
           beneath it, so it carries the section step itself rather than
           inheriting it from the next card's grip. */}
@@ -392,6 +416,8 @@ export const EditorContent: React.FC<EditorContentProps> = ({
           {sections.map((section, index) => (
             <DragHandle key={section.id || index} id={section.id || `section-${index}`} disabled={false}>
               <div
+                data-section={index}
+                className="focus:outline-none"
                 ref={(el) => {
                   refs.sectionRefs.current[index] = el;
                   if (index === sections.length - 1) {
@@ -551,7 +577,12 @@ export const EditorContent: React.FC<EditorContentProps> = ({
         loadingLoad={fileOperations.loadingLoad}
         showPageNumbers={Boolean(contactInfo?.show_page_numbers)}
         onTogglePageNumbers={togglePageNumbers}
+        paperSize={paperSize}
+        onTogglePaperSize={togglePaperSize}
+        onDownloadWord={editorActions.handleDownloadWord}
+        isGenerating={editorActions.isDownloading}
         onChangeTemplate={onChangeTemplate}
+        onMatchJob={onMatchJob}
       />
 
       {/* Desktop Section Navigator Sidebar */}
@@ -579,7 +610,11 @@ export const EditorContent: React.FC<EditorContentProps> = ({
         contactInfo={contactInfo}
         resumeSections={sections}
         onTogglePageNumbers={togglePageNumbers}
+        paperSize={paperSize}
+        onTogglePaperSize={togglePaperSize}
+        onDownloadWord={editorActions.handleDownloadWord}
         onChangeTemplate={onChangeTemplate}
+        onMatchJob={onMatchJob}
       />
 
       {/* Hidden file input */}

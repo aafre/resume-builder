@@ -122,7 +122,7 @@ const SECTIONS: LegalSection[] = [
           Adzuna&apos;s own privacy policy applies.
         </p>
         <p>
-          <strong>AI Features (OpenAI):</strong> Three features use OpenAI&apos;s gpt-6-luna model, called from
+          <strong>AI Features (OpenAI):</strong> Five features use OpenAI&apos;s gpt-6-luna model, called from
           our Supabase functions. We send OpenAI only what each feature needs, and use the result only to
           perform that feature:
         </p>
@@ -138,13 +138,30 @@ const SECTIONS: LegalSection[] = [
           <li>
             <strong>Related-role suggestions:</strong> your job title, skills and previous job titles.
           </li>
+          <li>
+            <strong>Resume review</strong> (Review my resume, in the editor): your summary, bullet points and skill lists with
+            their job titles and section names, whether each job is current, the answers you type, and the job post if you
+            paste one. With a job post, we also send your degrees, the names of your certificates and about how many years
+            you have worked. Your text is sent as you typed it, including any name, employer or school you wrote inside
+            it. The contact, employer and school fields are not sent, and an entry with an email address, link
+            or phone number is left out.
+          </li>
+          <li>
+            <strong>Resume wizard</strong> (Build my resume step by step, when you start without a resume): the job you want,
+            your level, course and finish date, and for each thing you have done its title and dates, what you tapped and
+            what you typed about it, your skills, what people count on you for, and about how many years you have worked. It is sent as you go through
+            the steps. The school and &quot;Where&quot; boxes are not sent, and an entry with an email address, link or
+            phone number is left out.
+          </li>
         </ul>
         <p>
           To import the same file again without a second AI call, we store the import result in our database,
           linked to your account or guest session: a fingerprint (hash) of the file, its name and size, the
           extracted text and the parsed resume. A stored result is reused for 30 days. There is currently no
           automatic deletion after those 30 days; the record stays until your account or guest data is deleted (see Your Rights). Job-title and related-role suggestions are not stored
-          in our database. Per{' '}
+          in our database. For resume review, we do not save the job post, your answers or the suggestions you turn
+          down. To enforce daily limits we record your account or guest session ID, your IP address and the time of
+          each request. Records older than 7 days are deleted when a later request comes in. Per{' '}
           <a
             href="https://developers.openai.com/api/docs/guides/your-data"
             target="_blank"
@@ -245,7 +262,7 @@ const SECTIONS: LegalSection[] = [
 const PrivacyPolicy = () => (
   <LegalDocument
     title="Privacy Policy"
-    lastUpdated="26 December 2026"
+    lastUpdated="27 December 2026"
     intro={
       <p>
         At <strong>EasyFreeResume.com</strong>, your privacy is important to us. This Privacy Policy

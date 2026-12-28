@@ -258,8 +258,8 @@ export function extractKeywords(jobDescription: string): string[] {
       continue;
     }
 
-    // (A) Bigrams must appear 2+ times
-    if (wordCount === 2 && count < 2) continue;
+    // (A) Bigrams must appear 2+ times, unless they are a listed skill ("machine learning")
+    if (wordCount === 2 && count < 2 && !isKnownSkill(keyword)) continue;
 
     // (4b) Single words: need count >= 2 UNLESS they are a hard known skill or look technical
     // Only dictionary-recognized hard skills bypass the frequency gate at count=1.

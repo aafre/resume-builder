@@ -7,6 +7,7 @@ from utils.entities import decode_entities
 import re
 import logging  # For clean, thoughtful logging
 
+from utils.markdown import BOLD_UNDERSCORE, ITALIC_UNDERSCORE, UNDERLINE
 from utils.yaml_converter import break_long_tokens, drop_empty_sections
 
 # Set up logging for this module
@@ -68,19 +69,19 @@ def convert_markdown_formatting_to_latex(text):
     text = re.sub(r'\*\*(.+?)\*\*', r'\\textbf{\1}', text)
 
     # 2. Bold with __ (must come before single _)
-    text = re.sub(r'__(.+?)__', r'\\textbf{\1}', text)
+    text = re.sub(BOLD_UNDERSCORE, r'\\textbf{\1}', text)
 
     # 3. Italic with * (after ** is processed)
     text = re.sub(r'\*(.+?)\*', r'\\textit{\1}', text)
 
     # 4. Italic with _ (after __ is processed)
-    text = re.sub(r'_(.+?)_', r'\\textit{\1}', text)
+    text = re.sub(ITALIC_UNDERSCORE, r'\\textit{\1}', text)
 
     # 5. Strikethrough with ~~
     text = re.sub(r'~~(.+?)~~', r'\\sout{\1}', text)
 
     # 6. Underline with ++ (custom syntax)
-    text = re.sub(r'\+\+(.+?)\+\+', r'\\underline{\1}', text)
+    text = re.sub(UNDERLINE, r'\\underline{\1}', text)
 
     # 7. Escape remaining dangerous characters that weren't consumed by markdown
     text = _escape_remaining_latex_chars(text)
@@ -385,6 +386,8 @@ def generate_latex_pdf(template_name: str, data: dict, output_file: Path):
     # Register custom Jinja2 filters for markdown to LaTeX conversion
     env.filters['markdown_links'] = convert_markdown_links_to_latex
     env.filters['markdown_formatting'] = convert_markdown_formatting_to_latex
+    # Contact fields print as typed; a bare "_" would become a subscript
+    env.filters["stray_markdown"] = _escape_remaining_latex_chars
 
     logger.debug("Jinja2 environment configured with LaTeX-compatible delimiters and custom filters.")
 

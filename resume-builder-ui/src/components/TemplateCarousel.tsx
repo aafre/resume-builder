@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { withViewTransition } from "../lib/viewTransition";
 import { fetchTemplates, STATIC_TEMPLATES, type Template } from "../services/templates";
 import { apiClient } from "../lib/api-client";
@@ -15,6 +15,7 @@ import AuthModal from "./AuthModal";
 import { InFeedAd, AD_CONFIG } from "./ads";
 import { useResumeCreate } from "../hooks/useResumeCreate";
 import { trackTemplateSelected } from "../lib/analytics";
+import type { Section } from "../types";
 import { resumeHasContent } from "../utils/resumeDataExtractor";
 
 interface TemplateCarouselProps {
@@ -44,6 +45,8 @@ const TemplateCarousel: React.FC<TemplateCarouselProps> = ({ showHeader = true }
   const [existingResumeTitle, setExistingResumeTitle] = useState<string>('');
   const [processingRecoveryRedirect, setProcessingRecoveryRedirect] = useState(false);
   const navigate = useNavigate();
+  // Typed into the landing page's closing form
+  const name: string | undefined = useLocation().state?.name;
   const { session, isAnonymous, isAuthenticated, anonMigrationInProgress } = useAuth();
   const { createResume, creating } = useResumeCreate();
 
@@ -157,6 +160,7 @@ const TemplateCarousel: React.FC<TemplateCarouselProps> = ({ showHeader = true }
     await createResume({
       templateId: selectedTemplateForModal,
       loadExample: false,
+      name,
     });
   };
 
@@ -168,6 +172,7 @@ const TemplateCarousel: React.FC<TemplateCarouselProps> = ({ showHeader = true }
     await createResume({
       templateId: selectedTemplateForModal,
       loadExample: true,
+      name,
     });
   };
 
@@ -205,6 +210,18 @@ const TemplateCarousel: React.FC<TemplateCarouselProps> = ({ showHeader = true }
     setShowRecoveryModal(false);
     // Show TemplateStartModal to let them choose empty/example
     setShowStartModal(true);
+  };
+
+  // Handle a resume built in the wizard
+  const handleModalSelectQuestions = async (title: string, sections: Section[]) => {
+    const created = await createResume({
+      templateId: selectedTemplateForModal || 'modern',
+      title,
+      contactInfo: { name: name ?? '', location: '', email: '', phone: '', social_links: [] },
+      sections,
+      fromQuestions: true,
+    });
+    return created !== null;
   };
 
   // Handle AI resume import from TemplateStartModal
@@ -459,6 +476,8 @@ const TemplateCarousel: React.FC<TemplateCarouselProps> = ({ showHeader = true }
         onSelectEmpty={handleModalSelectEmpty}
         onSelectExample={handleModalSelectExample}
         onSelectImport={handleModalSelectImport}
+        onSelectQuestions={handleModalSelectQuestions}
+        name={name}
         templateName={
           selectedTemplateForModal
             ? templates.find(t => t.id === selectedTemplateForModal)?.name || ''

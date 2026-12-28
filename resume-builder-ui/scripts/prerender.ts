@@ -20,7 +20,7 @@
  *   5. Shuts down the server
  */
 
-import { chromium } from '@playwright/test';
+import { chromium, type BrowserContext } from '@playwright/test';
 import * as http from 'http';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -70,6 +70,17 @@ const PRERENDER_ONLY = process.env.PRERENDER_ONLY;
 const ROUTES_TO_PRERENDER = PRERENDER_ONLY
   ? PRERENDER_ONLY.split(',').map((r) => r.trim()).filter(Boolean)
   : buildRoutesToPrerender();
+
+/** Ad hosts. The browser running the prerender must never reach these. */
+const AD_HOSTS = /(^|\.)(googlesyndication|doubleclick|googleadservices|fundingchoicesmessages\.google|adtrafficquality)\./;
+
+/**
+ * Ad markup that must never be saved. The inline loader in index.html injects
+ * AdSense in the visitor's browser; a saved copy loads it twice, and saved
+ * injected scripts lose `async`, so they block rendering.
+ */
+const AD_MARKUP =
+  /<(?:script|iframe)\b[^>]*\ssrc="[^"]*(?:googlesyndication|doubleclick|googleadservices|fundingchoicesmessages|adtrafficquality)[^>]*>|<ins\b[^>]*adsbygoogle[^>]*>|<meta\b[^>]*origin-trial[^>]*>/i;
 
 /**
  * Simple static file server for the dist directory.
@@ -213,6 +224,28 @@ function cleanPrerenderedHtml(html: string, localPort: number): string {
   return cleaned;
 }
 
+/**
+ * Load a saved page and fail if React rebuilt it instead of hydrating it. The
+ * production bundle drops console errors, so a broken hydration is silent: the
+ * page still works, but its LCP waits for JavaScript.
+ */
+async function assertHydratesInPlace(context: BrowserContext, port: number, route: string) {
+  const file = path.join(PRERENDER_DIR, route, 'index.html');
+  // Classic inline script: runs before the deferred app bundle.
+  const html = fs
+    .readFileSync(file, 'utf-8')
+    .replace('</body>', '<script>window.__h1 = document.querySelector("h1")</script></body>');
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const url = `http://localhost:${port}${route}`;
+  await page.route(url, (request) => request.fulfill({ contentType: 'text/html', body: html }));
+  await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
+  await page.waitForTimeout(500);
+  const kept = await page.evaluate(() => (window as unknown as { __h1: Element | null }).__h1?.isConnected);
+  await page.close();
+  if (!kept) throw new Error(`${route} was re-rendered on load: prerendered HTML does not match the first client render`);
+}
+
 async function prerender() {
   const port = 4173;
 
@@ -237,9 +270,11 @@ async function prerender() {
   const context = await browser.newContext({
     userAgent: 'EasyFreeResume-Prerender/1.0',
   });
+  await context.route((url) => AD_HOSTS.test(url.hostname), (request) => request.abort());
 
   let successCount = 0;
   let failCount = 0;
+  const adLeaks: string[] = [];
 
   for (const route of ROUTES_TO_PRERENDER) {
     const page = await context.newPage();
@@ -259,6 +294,52 @@ async function prerender() {
 
       // Small delay for any remaining async rendering
       await page.waitForTimeout(500);
+
+      // The inline loader still adds its (blocked) script tag, and AdContainer
+      // renders an <ins> only after mount, so neither belongs in the snapshot.
+      // Nor does a toast that happened to be open, or the preload Vite adds when
+      // the app imports the Supabase SDK on demand: saved, it competes with the LCP.
+      await page.evaluate(() => {
+        document
+          .querySelectorAll('script[src*="googlesyndication"], ins.adsbygoogle, .app-toaster > *, link[rel="modulepreload"][href*="/assets/supabase-"]')
+          .forEach((el) => el.remove());
+      });
+
+      // React's server renderer marks Suspense boundaries and splits adjacent
+      // text nodes with comments; a DOM snapshot has neither. Without them
+      // hydrateRoot throws the page away and renders it again.
+      // Fiber tags (React 18): 5 host element, 6 host text, 13 Suspense.
+      // No named functions in here: tsx would wrap them in an undefined helper.
+      await page.evaluate(() => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- React internals
+        const root = document.getElementById('root') as any;
+        const key = Object.keys(root).find((k) => k.startsWith('__reactContainer$'))!;
+        const fibers = [root[key].stateNode.current];
+        while (fibers.length) {
+          const fiber = fibers.pop();
+          if (fiber.sibling) fibers.push(fiber.sibling);
+          if (fiber.child) fibers.push(fiber.child);
+          if (fiber.tag !== 13) continue;
+          const nodes: ChildNode[] = [];
+          const inner = [fiber.child];
+          while (inner.length) {
+            const f = inner.pop();
+            if (f.sibling) inner.push(f.sibling);
+            if (f.tag === 5 || f.tag === 6) nodes.push(f.stateNode);
+            else if (f.child) inner.push(f.child);
+          }
+          if (!nodes.length) throw new Error('Suspense boundary rendered nothing: cannot mark it for hydration');
+          nodes[0].before(document.createComment('$'));
+          nodes[nodes.length - 1].after(document.createComment('/$'));
+        }
+
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        const texts: Node[] = [];
+        while (walker.nextNode()) texts.push(walker.currentNode);
+        for (const t of texts) {
+          if (t.nextSibling?.nodeType === Node.TEXT_NODE) (t as Text).after(document.createComment(' '));
+        }
+      });
 
       // Get the full rendered HTML
       let html = await page.content();
@@ -284,6 +365,12 @@ async function prerender() {
         throw new Error('Prerendered HTML contains noindex meta tag — page likely rendered ErrorPage or NotFound');
       }
 
+      const adTag = html.match(AD_MARKUP);
+      if (adTag) {
+        adLeaks.push(route);
+        throw new Error(`Prerendered HTML contains ad markup: ${adTag[0].slice(0, 200)}`);
+      }
+
       // Save to file
       const outputPath = route === '/'
         ? path.join(PRERENDER_DIR, 'index.html')
@@ -306,6 +393,18 @@ async function prerender() {
     }
   }
 
+  // Every route app.py serves prerendered to all visitors (PRERENDER_TO_ALL_ROUTES).
+  for (const route of [
+    '/',
+    '/templates',
+    '/ats-resume-templates',
+    '/resume-keywords',
+    '/free-resume-builder-no-sign-up',
+    '/free-cv-builder-no-sign-up',
+  ]) {
+    if (ROUTES_TO_PRERENDER.includes(route)) await assertHydratesInPlace(context, port, route);
+  }
+
   await browser.close();
   server.close();
 
@@ -315,6 +414,9 @@ async function prerender() {
     console.log(`  Failed: ${failCount}/${ROUTES_TO_PRERENDER.length}`);
   }
   console.log(`  Output: ${PRERENDER_DIR}`);
+  if (adLeaks.length > 0) {
+    throw new Error(`Ad markup in prerendered HTML: ${adLeaks.join(', ')}`);
+  }
 }
 
 prerender().catch((error) => {

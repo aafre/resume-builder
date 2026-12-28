@@ -57,7 +57,8 @@ export default function useFocusTrap(
       : null;
 
     const focusableElements = getFocusableElements(containerRef.current);
-    (initialFocusRef?.current ?? focusableElements[0] ?? containerRef.current)?.focus();
+    // preventScroll: a tall dialog must open at its top, not at the button it focuses
+    (initialFocusRef?.current ?? focusableElements[0] ?? containerRef.current)?.focus({ preventScroll: true });
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {

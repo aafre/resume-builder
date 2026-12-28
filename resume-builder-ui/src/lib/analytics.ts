@@ -10,12 +10,13 @@
 
 import type { PostHog } from 'posthog-js';
 import type { Feedback } from '../components/FeedbackQuestion';
+import type { TailorErrorCode, TailorTask } from '../services/tailor';
 
 // ─── Config ──────────────────────────────────────────────────────────
 const POSTHOG_KEY = import.meta.env.VITE_POSTHOG_KEY as string | undefined;
 const POSTHOG_HOST = (import.meta.env.VITE_POSTHOG_HOST as string) || 'https://us.i.posthog.com';
 /** Must match the userAgent set in scripts/prerender.ts. */
-const PRERENDER_UA = 'EasyFreeResume-Prerender';
+export const PRERENDER_UA = 'EasyFreeResume-Prerender';
 
 // ─── State ───────────────────────────────────────────────────────────
 let posthog: PostHog | null = null;
@@ -216,7 +217,7 @@ export function trackWebVital(props: {
 
 export function trackResumeCreated(props: {
   template_id: string;
-  method: 'blank' | 'example' | 'ai_import' | 'job_example';
+  method: 'blank' | 'example' | 'ai_import' | 'job_example' | 'questions';
 }): void {
   run((ph) => ph.capture('resume_created', props));
 }
@@ -226,6 +227,35 @@ export function trackPdfDownloaded(props: {
   source: 'editor' | 'my_resumes';
 }): void {
   run((ph) => ph.capture('pdf_downloaded', props));
+}
+
+/** Separate from pdf_downloaded so existing funnels keep their meaning. */
+export function trackWordDownloaded(props: { template_id: string }): void {
+  run((ph) => ph.capture('word_downloaded', props));
+}
+
+// ─── Resume review and job match ─────────────────────────────────────
+// Counts and codes only: never resume or job text.
+
+export function trackTailorRequested(props: { task: TailorTask; items: number }): void {
+  run((ph) => ph.capture('tailor_requested', props));
+}
+
+export function trackTailorCompleted(props: {
+  task: TailorTask;
+  results: number;
+  success: boolean;
+  code?: TailorErrorCode;
+  duration_ms: number;
+}): void {
+  run((ph) => ph.capture('tailor_completed', props));
+}
+
+export function trackTailorApplied(props: {
+  kind: 'rewrite' | 'fix' | 'lead' | 'gap' | 'skill';
+  count: number;
+}): void {
+  run((ph) => ph.capture('tailor_applied', props));
 }
 
 /** A one-tap answer. Ids only, see components/FeedbackQuestion. */
@@ -276,7 +306,9 @@ export function categorizeError(message: string): string {
   if (m.includes('icon')) return 'missing_icons';
   if (m.includes('extraction')) return 'text_extraction';
   if (m.includes('too large') || m.includes('file size')) return 'file_too_large';
+  if (m.includes('find any text')) return 'no_text';
   if (m.includes('file type') || m.includes('pdf or docx')) return 'unsupported_file_type';
+  if (m.includes('low confidence')) return 'not_a_resume';
   if (m.includes('valid')) return 'validation';
   return 'other';
 }

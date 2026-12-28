@@ -40,7 +40,7 @@ export const RichTextArea: React.FC<RichTextAreaProps> = ({
     },
     editorProps: {
       attributes: {
-        class: 'focus:outline-none prose prose-sm max-w-none',
+        class: 'focus:outline-none prose prose-sm max-w-none max-lg:text-base',
         role: 'textbox',
       },
     },
@@ -51,7 +51,8 @@ export const RichTextArea: React.FC<RichTextAreaProps> = ({
     if (editor) {
       const currentContent = htmlToMarkdown(editor.getHTML());
       if (currentContent !== value) {
-        editor.commands.setContent(markdownToHtml(value));
+        // Not typing: an echo would carry the parent's old data and undo other changes
+        editor.commands.setContent(markdownToHtml(value), { emitUpdate: false });
       }
     }
   }, [value, editor]);

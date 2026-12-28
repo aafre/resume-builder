@@ -1126,3 +1126,11 @@ describe('scanResume', () => {
     });
   });
 });
+
+describe('two-word skills', () => {
+  it('counts a listed skill mentioned once, but not any random pair', () => {
+    const keywords = extractKeywords('Requirements: machine learning and stakeholder management. Purple elephants welcome.');
+    expect(keywords).toEqual(expect.arrayContaining(['machine learning', 'stakeholder management']));
+    expect(keywords).not.toContain('purple elephants');
+  });
+});

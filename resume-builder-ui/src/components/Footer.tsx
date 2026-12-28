@@ -126,7 +126,8 @@ export default function Footer() {
           <div className="flex flex-col items-center gap-4">
             {/* Copyright */}
             <div className="text-center">
-              <p className="text-sm text-ink/60">
+              {/* A page prerendered last year must still hydrate this year. */}
+              <p className="text-sm text-ink/60" suppressHydrationWarning>
                 © {new Date().getFullYear()}{" "}
                 <span className="font-semibold">EasyFreeResume.com</span>
               </p>

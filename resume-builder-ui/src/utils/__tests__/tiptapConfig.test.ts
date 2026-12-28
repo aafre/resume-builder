@@ -359,6 +359,22 @@ describe('HTML entities', () => {
   });
 });
 
+describe('text that only looks like formatting', () => {
+  it.each(['Modern C++ (C++17)', 'C++/C++11', 'Notepad++, g++', 'snake_case_name', 'file_name and other_name'])(
+    '%s stays as typed',
+    (text) => expect(markdownToHtml(text)).toBe(text)
+  );
+
+  it('keeps underscores in a link address through an editor pass', () => {
+    const editor = new Editor({
+      extensions: getSingleLineExtensions(),
+      content: markdownToHtml('**[a](https://x.com/a_b_c)** ++C++++ _it_'),
+    });
+    expect(htmlToMarkdown(editor.getHTML())).toBe('[**a**](https://x.com/a_b_c) ++C++++ *it*');
+    editor.destroy();
+  });
+});
+
 describe('markdown link input/paste rule', () => {
   // jsdom has no ClipboardEvent; TipTap's paste-rule plugin constructs one
   globalThis.ClipboardEvent ??= class extends Event {} as typeof ClipboardEvent;

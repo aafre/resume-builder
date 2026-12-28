@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { affiliateConfig } from '../config/affiliate';
 
 // Last answer, so repeat visits render the nav without waiting on the request.
@@ -14,6 +14,8 @@ function readCache(): boolean | null {
     return null;
   }
 }
+
+const noSubscribe = () => () => {};
 
 /**
  * Asks the backend whether a configured job feed serves the visitor's country
@@ -46,18 +48,20 @@ function fetchJobsAvailable(): Promise<boolean> {
  */
 export function useJobsAvailable(): boolean | null {
   const enabled = affiliateConfig.jobSearch.enabled;
-  const [available, setAvailable] = useState<boolean | null>(() => (enabled ? readCache() : false));
+  // Server snapshot is null so hydrating prerendered HTML never mismatches.
+  const cached = useSyncExternalStore(noSubscribe, readCache, () => null);
+  const [fetched, setFetched] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (!enabled) return;
     let live = true;
     fetchJobsAvailable().then((a) => {
-      if (live) setAvailable(a);
+      if (live) setFetched(a);
     });
     return () => {
       live = false;
     };
   }, [enabled]);
 
-  return available;
+  return enabled ? fetched ?? cached : false;
 }

@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from 'react';
-import { supabase } from '../lib/supabase';
 import type { Session } from '@supabase/supabase-js';
 
 type PreferenceKey = 'tour_completed' | 'idle_nudge_shown';
@@ -59,6 +58,7 @@ export default function usePreferencePersistence({
         return;
       }
 
+      const { supabase } = await import('../lib/supabase');
       if (!supabase) {
         setIsLoading(false);
         return;
@@ -136,6 +136,7 @@ export default function usePreferencePersistence({
       return;
     }
 
+    const { supabase } = await import('../lib/supabase');
     if (!supabase) {
       console.warn('Supabase not initialized');
       return;

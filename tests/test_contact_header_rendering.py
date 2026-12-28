@@ -65,3 +65,16 @@ def test_modern_header_skips_empty_fields(monkeypatch):
     assert "<h1>" not in html
     assert "phone.png" not in html
     assert "location.png" in html and "email.png" in html
+
+
+def test_classic_contact_and_headings_keep_underscores(monkeypatch):
+    """A bare "_" is a LaTeX subscript: a_b@x.co printed as "ab@x.co"."""
+    data = {
+        "contact_info": {"name": "J_D", "location": "L", "phone": "1", "email": "a_b_c@x.co",
+                         "social_links": [{"platform": "github", "url": "github.com/z_o"}]},
+        "sections": [{"name": "My_Skills", "type": "text", "content": "x"}],
+    }
+    tex = classic_tex(monkeypatch, data)
+    assert r"\href{mailto:a_b_c@x.co}{a\_b\_c@x.co}" in tex
+    assert r"\href{https://github.com/z_o}{z\_o}" in tex
+    assert r"J\_D" in tex and r"\section*{My\_Skills}" in tex

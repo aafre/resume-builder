@@ -32,6 +32,13 @@ export default function TemplatesPage() {
     <SEOPageLayout seoConfig={config.seo} schemas={schemas}>
       <PageHero config={config.hero} />
 
+      {/* Mobile-top slot, below the hero on this route (App.tsx SELF_MOBILE_TOP_ROUTES).
+          Above it, the 400px box pushed the hero text off a phone screen and Google's
+          consent dialog became the largest element painted. */}
+      <div className="md:hidden">
+        <InContentAd adSlot={AD_CONFIG.slots.mobileTop} size="large" marginY={16} />
+      </div>
+
       {/* Template Gallery Section - Embedded TemplateCarousel */}
       <section id="template-gallery" className="py-8 -mx-4 sm:-mx-6 md:-mx-8">
         <TemplateCarousel showHeader={false} />

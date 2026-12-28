@@ -247,6 +247,30 @@ describe('UserMenu', () => {
       expect(mockSignOut).toHaveBeenCalledTimes(1);
     });
 
+    it('should forget stored reviews, and nothing else, on sign out', async () => {
+      const user = createMockUser();
+
+      renderWithProviders(<UserMenu />, {
+        authContext: createMockAuthContext({
+          user,
+          session: { user },
+          signOut: mockSignOut,
+        }),
+      });
+
+      // Open menu
+      const menuButton = screen.getByLabelText('User menu');
+      fireEvent.click(menuButton);
+
+      sessionStorage.setItem('efr-review-r1', '{}');
+      sessionStorage.setItem('jobSearchPrefill', 'kept');
+      const signOutButton = await screen.findByText('Sign Out');
+      fireEvent.click(signOutButton);
+
+      await waitFor(() => expect(sessionStorage.getItem('efr-review-r1')).toBeNull());
+      expect(sessionStorage.getItem('jobSearchPrefill')).toBe('kept');
+    });
+
     it('should show "Start Fresh" instead of "Sign Out" for anonymous users', async () => {
       const anonymousUser = {
         ...createMockUser(),

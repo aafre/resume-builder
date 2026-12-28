@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useId, useRef } from "react";
+import React, { lazy, Suspense, useState, useEffect, useId, useRef } from "react";
 import ModalShell from "./shared/ModalShell";
 import { MdEditNote, MdPreview, MdClose, MdArrowForward } from "react-icons/md";
 import { DocumentArrowUpIcon, CheckCircleIcon, ExclamationTriangleIcon, ClockIcon } from "@heroicons/react/24/solid";
@@ -6,6 +6,11 @@ import { useNavigate } from "react-router-dom";
 import { useResumeParser } from "../hooks/useResumeParser";
 import { useAuth } from "../contexts/AuthContext";
 import { apiClient } from "../lib/api-client";
+import type { Section } from "../types";
+import AiMark from "./icons/AiMark";
+
+const loadWizard = () => import("./wizard/ResumeWizard");
+const ResumeWizard = lazy(loadWizard);
 
 interface TemplateStartModalProps {
   isOpen: boolean;
@@ -13,7 +18,11 @@ interface TemplateStartModalProps {
   onSelectEmpty: () => void;
   onSelectExample: () => void;
   onSelectImport: (yaml: string, confidence: number, warnings: string[]) => void;
+  /** Resolves false when the resume could not be created, so the answers stay on screen. */
+  onSelectQuestions: (title: string, sections: Section[]) => Promise<boolean>;
   templateName: string;
+  /** The person's name, when they gave it on the way here. */
+  name?: string;
   /** Thumbnail of the chosen template, shown beside the heading on sm+. */
   templateImageUrl?: string;
 }
@@ -30,11 +39,14 @@ export const TemplateStartModal: React.FC<TemplateStartModalProps> = ({
   onSelectEmpty,
   onSelectExample,
   onSelectImport,
+  onSelectQuestions,
   templateName,
+  name,
   templateImageUrl,
 }) => {
   const [isDragging, setIsDragging] = useState(false);
   const [parseResult, setParseResult] = useState<any>(null);
+  const [asking, setAsking] = useState(false);
   const titleId = useId();
   const descId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -82,11 +94,16 @@ export const TemplateStartModal: React.FC<TemplateStartModalProps> = ({
       cancelAutoImport();
       setIsDragging(false);
       setParseResult(null);
+      setAsking(false);
       clearError();
     }
   }, [isOpen, clearError]);
 
   useEffect(() => cancelAutoImport, []);
+  // Ready by the time someone reads the options
+  useEffect(() => {
+    if (isOpen) loadWizard().catch(() => {});
+  }, [isOpen]);
 
   const handleFileUpload = async (file: File) => {
     try {
@@ -138,6 +155,14 @@ export const TemplateStartModal: React.FC<TemplateStartModalProps> = ({
       onSelectImport(parseResult.yaml, parseResult.confidence, parseResult.warnings);
     }
   };
+
+  if (isOpen && asking) {
+    return (
+      <Suspense fallback={null}>
+        <ResumeWizard name={name} onClose={onClose} onBack={() => setAsking(false)} onDone={onSelectQuestions} />
+      </Suspense>
+    );
+  }
 
   // Escape belongs to ModalShell's focus trap; every option here is a one-click
   // action, so there is no pending selection for Enter to confirm.
@@ -246,7 +271,7 @@ export const TemplateStartModal: React.FC<TemplateStartModalProps> = ({
               style={{ width: `${progress}%` }}
             />
           </div>
-          <p className="text-center text-xs text-ink/60 mt-3">
+          <p className="text-center text-sm font-semibold text-ink mt-3">
             {progressMessage || 'Processing…'}
           </p>
         </div>
@@ -377,8 +402,22 @@ export const TemplateStartModal: React.FC<TemplateStartModalProps> = ({
         <span className="flex-1 border-t border-black/[0.06]" />
       </div>
 
-      {/* Peers: one click each */}
+      {/* Peers */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button type="button" onClick={() => { cancelAutoImport(); setAsking(true); }} disabled={parsing} className={`${OPTION_CARD} sm:col-span-2`}>
+          <span className="p-2 rounded-lg bg-ink text-white shrink-0" aria-hidden="true">
+            <AiMark onInk className="h-6 w-6" />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block font-semibold text-base text-ink mb-0.5">Build my resume step by step</span>
+            <span className="block text-xs text-ink/60">Nothing to import? Tap what you have done and AI writes it up</span>
+          </span>
+          <MdArrowForward
+            className="text-xl text-ink/30 shrink-0 self-center transition-all duration-200 group-hover:text-ink group-hover:translate-x-0.5"
+            aria-hidden="true"
+          />
+        </button>
+
         <button type="button" onClick={() => { cancelAutoImport(); onSelectEmpty(); }} disabled={parsing} className={OPTION_CARD}>
           <span className="p-2 rounded-lg bg-chalk-dark text-ink shrink-0" aria-hidden="true">
             <MdEditNote className="text-2xl" />

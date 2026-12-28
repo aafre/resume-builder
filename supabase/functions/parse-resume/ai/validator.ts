@@ -20,6 +20,13 @@ const VALID_SECTION_TYPES = [
   'education',
 ];
 
+/** Flatten whatever the AI returned for a list item into printable text. */
+function toText(value: any): string {
+  if (value === null || value === undefined) return '';
+  if (typeof value !== 'object') return String(value);
+  return Object.values(value).map(toText).filter(Boolean).join(', ');
+}
+
 /**
  * Sanitize education year field
  * Extracts 4-digit graduation year from malformed strings
@@ -91,24 +98,27 @@ export function validateResumeSchema(data: any): ValidationResult {
       section.type = section.type ? String(section.type) : 'text';
     }
 
+    // Templates skip types they don't know, so the section would vanish from the PDF
+    if (!VALID_SECTION_TYPES.includes(section.type)) {
+      section.type = typeof section.content === 'string' ? 'text' : 'bulleted-list';
+    }
+
     // Fix content based on section type
     if (section.type === 'text') {
       // Coerce to string
       if (typeof section.content !== 'string') {
-        section.content = section.content ? String(section.content) : '';
+        section.content = Array.isArray(section.content)
+          ? section.content.map(toText).join('\n')
+          : toText(section.content);
       }
     }
 
     if (['bulleted-list', 'inline-list', 'dynamic-column-list'].includes(section.type)) {
       // Coerce to array of strings
-      if (!Array.isArray(section.content)) {
-        section.content = [];
-      } else {
-        // Ensure each item is a string
-        section.content = section.content.map((item: any) =>
-          typeof item === 'string' ? item : String(item || '')
-        );
-      }
+      const items = Array.isArray(section.content)
+        ? section.content
+        : toText(section.content).split('\n');
+      section.content = items.map(toText).filter((item: string) => item.trim());
     }
 
     if (section.type === 'experience') {

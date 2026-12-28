@@ -259,7 +259,7 @@ supabase/functions/parse-resume/
 ├── README.md                     # This file
 ├── utils/
 │   ├── hash.ts                   # SHA-256 hashing
-│   ├── resume-detector.ts        # Guard rail (keyword check)
+│   ├── clean-text.ts             # Text cleanup + no-text (scan) check
 │   ├── yaml-converter.ts         # JSON → YAML
 │   └── file-validator.ts         # File validation
 ├── extractors/
@@ -308,7 +308,7 @@ supabase functions logs parse-resume --limit 50
 
 ### Issue: "File does not appear to be a resume"
 **Solution:**
-- Upload must contain resume keywords (experience, education, skills, etc.)
+- File must contain readable text (scans are rejected); low AI confidence rejects non-resumes
 - Try a different resume file
 - Check if PDF is scanned (use text-based PDF, not image)
 
@@ -364,7 +364,7 @@ supabase functions logs parse-resume --limit 10
 - ✅ **JWT authentication required** - Users must be authenticated
 - ✅ **File size limit (10MB)** - Prevents abuse
 - ✅ **File type validation (magic numbers)** - Prevents malicious files
-- ✅ **Resume keyword detection (guard rail)** - Rejects non-resume files
+- ✅ **No-text check** - Rejects scans; the AI confidence score rejects non-resumes
 - ✅ **Prompt injection prevention** - Text sanitization
 - ✅ **Text truncation (50K chars max)** - Cost control
 - ✅ **Schema validation** - Ensures output quality

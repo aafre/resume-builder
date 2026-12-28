@@ -1,17 +1,21 @@
-import React, { useEffect } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import React, { Suspense, useEffect } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import SEOHead from "./SEOHead";
 import { generateSoftwareApplicationSchema, generateWebSiteSchema, generateFAQPageSchema, generateVideoObjectSchema, wrapInGraph } from "../utils/schemaGenerators";
 import CompanyMarquee from "./CompanyMarquee";
+import HeroFan from "./HeroFan";
 import RevealSection from "./shared/RevealSection";
+import Faq, { type TopicFaq } from "./landing/Faq";
+import Guides from "./landing/Guides";
+import HowItWorks from "./landing/HowItWorks";
+import NameCta from "./landing/NameCta";
+import TailorDemo from "./landing/TailorDemo";
+import WhyFree from "./landing/WhyFree";
 import { useAuth } from "../contexts/AuthContext";
 import { useResumeCount } from "../hooks/useResumeCount";
 import { useScrollReveal } from "../hooks/useScrollReveal";
 import { InContentAd, AD_CONFIG } from "./ads";
-import {
-  ArrowRightIcon,
-  ChevronDownIcon,
-} from "@heroicons/react/24/solid";
+import { ArrowRightIcon } from "@heroicons/react/24/solid";
 import { TUTORIAL_VIDEO } from "../config/videoContent";
 import { Odometer } from "./Odometer";
 
@@ -35,17 +39,6 @@ const InfinityComet = ({ className }: { className: string }) => (
     ))}
   </g>
 );
-
-// Animation-delay for the hero build sequence (consumed by hero-* classes in styles.css).
-// Static values only — the landing route must prerender/hydrate byte-identical.
-const d = (delay: string) => ({ "--d": delay }) as React.CSSProperties;
-
-// The templates the hero deals through, as pre-rendered WebP crops of the real
-// PDF output (public/hero/, generated from docs/templates/*.png). Three, not
-// four: modern-no-icons and modern-with-icons are the same John Doe document
-// and read as duplicates at this size, so only one is in the stack. Order is
-// the resting front-to-back order; .hero-sheet[data-i] keys off the index.
-const HERO_SHEETS = ["alex_rivera", "jane_doe", "modern-with-icons"] as const;
 
 const LandingPage: React.FC = () => {
   const navigate = useNavigate();
@@ -77,129 +70,98 @@ const LandingPage: React.FC = () => {
     // No auto-redirect for authenticated users - let them see landing page
   }, [searchParams, navigate]);
 
-  // Starts the hero build sequence when the card scrolls into view (mobile:
-  // the card sits below the CTAs, so a load-triggered run would finish unseen)
-  const heroVisualRef = useScrollReveal<HTMLDivElement>({ threshold: 0.3 });
-
-  // Pauses the hero's ambient loops (glow, float, bob, title sheen) once the
-  // hero scrolls out of view. They are infinite, and the title sheen repaints
-  // the LCP element via background-clip every 6s — left unpaused they burn
-  // main-thread paint for the whole session on a page users scroll 8000px of.
-  // once:false keeps the observer alive; it toggles 'offscreen', never
-  // un-reveals, so the one-shot build sequence does not replay on scroll-back.
-  const heroFrameRef = useScrollReveal<HTMLElement>({ once: false, rootMargin: '0px' });
-
   // Triggers the stats odometer roll (.odo-band.revealed in styles.css)
   // once:false so .offscreen can pause the ∞ tracer loop (styles.css)
   const statsRef = useScrollReveal<HTMLDivElement>({ threshold: 0.5, once: false });
 
-  // Features data
-  const features = [
-    {
-      title: "Beat the ATS",
-      description:
-        "Get past automated screening systems with templates optimized for Applicant Tracking Systems.",
-    },
-    {
-      title: "Simple & Intuitive",
-      description:
-        "Build your resume with an easy-to-use editor that shows exactly how your resume will look.",
-    },
-    {
-      title: "Ready in Minutes",
-      description:
-        "Download your professional PDF resume immediately - no waiting, no registration required.",
-    },
-    {
-      title: "Hiring Manager Approved",
-      description:
-        "Clean, modern designs that recruiters love and that help you stand out from the crowd.",
-    },
-    {
-      title: "No Sign-Up Needed",
-      description:
-        "Start building without an account or an email address. We never sell your resume data.",
-    },
-    {
-      title: "100% Free & Unlimited",
-      description:
-        "Build unlimited resumes at no cost. No hidden fees, no premium upgrades, no catch.",
-    },
-  ];
-
   // FAQs
-  const faqs = [
+  const faqs: TopicFaq[] = [
     {
+      topic: "Cost and accounts",
       question: "Is this resume builder really free?",
       answer:
         "Yes, 100% free. There are no paywalls for downloading PDFs and no hidden subscriptions. Even our premium features like Cloud Auto-Save and the Multi-Resume Dashboard are completely free for registered users.",
     },
     {
+      topic: "Templates and downloads",
       question: "Are the templates ATS-friendly?",
       answer:
         "All our templates are designed to pass Applicant Tracking Systems used by most companies. Your resume will be properly formatted and easily readable by both ATS and human recruiters.",
     },
     {
+      topic: "Cost and accounts",
       question: "Do I need to sign up or create an account?",
       answer:
         "No! You can build and download your resume instantly as a guest without signing up. However, creating a free account unlocks Cloud Storage, allowing you to save your work securely, access it from any device, and manage multiple resume versions.",
     },
     {
+      topic: "Importing and AI",
       question: "Can I import my existing resume (PDF or DOCX)?",
       answer:
         "Yes! If you have an existing resume in PDF or Word format, you can upload it and our AI will automatically extract your information and populate the editor. This saves you time re-typing everything. After import, you can review and edit any details before downloading.",
     },
     {
+      topic: "Importing and AI",
       question: "How accurate is the AI resume import feature?",
       answer:
         "It depends on the layout of your file. After the import, you see a confidence score and a warning for anything that may be wrong. Check your contact details, dates and job descriptions before you download.",
     },
     {
+      topic: "Importing and AI",
       question: "What file formats can I import?",
       answer:
         "You can upload PDF (.pdf) or Microsoft Word (.docx) files up to 10MB in size. The file must be a resume or CV - other document types will be rejected. For best results, use clearly formatted resumes with standard sections like work experience, education, and skills.",
     },
     {
+      topic: "Importing and AI",
       question: "Is my uploaded resume data secure and private?",
       answer:
         "We read the text from your file and send that text to OpenAI to sort it into sections. We do not send OpenAI the file itself. We store the extracted text and the result under your account or guest session. The privacy policy explains what we keep and how to delete it.",
     },
     {
+      topic: "Templates and downloads",
       question: "What format will my resume be downloaded in?",
       answer:
         "Your resume is generated as a high-quality PDF that's perfect for email applications and printing. The PDF maintains professional formatting across all devices.",
     },
     {
+      topic: "Saving your work",
       question: "How do I save my resume to edit it later?",
       answer:
         "The editor saves as you type. As a guest, your resume is saved on our servers under an anonymous ID linked to your browser. Create a free account to open it on another phone or laptop.",
     },
     {
+      topic: "Saving your work",
       question: "Can I create specific resumes for different jobs?",
       answer:
         "Yes! With a free account, you can create and manage up to 5 different resume versions in your Dashboard. This is perfect for tailoring your CV to specific job applications (e.g., one for Customer Service, one for Admin).",
     },
     {
+      topic: "Saving your work",
       question: "I started a resume but didn't sign in. Did I lose my work?",
       answer:
         "Likely not! Our smart recovery system attempts to find your previous session when you return to the site. If we find unsaved work, we will prompt you to restore it. We recommend signing in to ensure you never lose your progress.",
     },
     {
+      topic: "Cost and accounts",
       question: "How is EasyFreeResume different from other free resume builders?",
       answer:
         "Most 'free' resume builders lock PDF downloads behind a paywall or require a subscription. EasyFreeResume lets you build, edit, and download unlimited PDF resumes without ever paying or signing up. No watermarks, no trial limits, no credit card required.",
     },
     {
+      topic: "Importing and AI",
       question: "Can I use AI to help write my resume?",
       answer:
-        "The editor does not write text for you. You can draft bullet points in ChatGPT, Claude or Gemini with our free prompts, then paste them in. We use AI to read a resume you import and to suggest related job titles.",
+        "Yes. The editor can review your resume, suggest sharper wording and check it against a job ad. You approve every change. It is free, with a daily limit. You can also use our free prompts for ChatGPT, Claude or Gemini and paste the result in.",
     },
     {
+      topic: "Templates and downloads",
       question: "What are resume keywords and why do they matter?",
       answer:
         "Resume keywords are specific terms and phrases that Applicant Tracking Systems (ATS) scan for when filtering candidates. Including the right keywords from the job description significantly increases your chances of passing the automated screening. Our Resume Keywords tool helps you find the best keywords for your industry, and our free ATS Keyword Scanner lets you check your resume against any job description instantly.",
     },
     {
+      topic: "Cost and accounts",
       question: "How does EasyFreeResume make money if it's free?",
       answer:
         "We're supported by non-intrusive advertising, which allows us to keep every feature — including PDF downloads, all templates, cloud storage, and resume import — completely free for all users. We will never introduce paywalls or premium tiers.",
@@ -225,116 +187,50 @@ const LandingPage: React.FC = () => {
         ])}
       />
 
-      {/* ═══════════ HERO — light, asymmetric ═══════════ */}
-      <section ref={heroFrameRef} className="hero-frame relative bg-chalk pt-12 pb-20 md:pt-20 md:pb-28">
-        <div className="max-w-6xl mx-auto w-full grid lg:grid-cols-2 gap-y-10 gap-x-12 lg:gap-x-16 items-center">
-          {/* Eyebrow + headline (mobile: card follows immediately, so both share the first viewport) */}
-          <div>
-            <span className="font-mono text-xs tracking-[0.15em] text-accent-text uppercase mb-6 block">
-              FREE FOREVER. NO SIGN-UP.
-            </span>
-            {/* Two-tier headline, set on the Two-Weight Rule: the kicker is 200
-                and the promise is 800, so the contrast lives inside the H1
-                itself. Both lines use a single continuous clamp — the previous
-                per-breakpoint lg: overrides resolved SMALLER than the base
-                clamp, so the headline shrank by 6px as the viewport crossed
-                1024px and every section H2 outranked it. [text-wrap:balance]
-                keeps the promise line from orphaning a word; the highlighted
-                phrase stays an unbreakable inline-block so the underline never
-                splits across lines. */}
-            <h1 className="font-display tracking-tight text-ink">
-              <span className="block text-[clamp(1.125rem,4.6vw,1.75rem)] font-extralight leading-tight mb-2 lg:mb-3">
-                Free Resume Builder
-              </span>{' '}
-              <span className="block text-[clamp(2.125rem,8.6vw,4.5rem)] font-extrabold leading-[1.08] [text-wrap:balance]">
-                Build Resumes That{' '}
-                <span className="relative inline-block">
-                  <span className="relative z-10">Get You Hired</span>
-                  <span className="hero-underline absolute left-0 bottom-1 lg:bottom-2 w-full h-3 lg:h-4 bg-accent/30 rounded-sm" aria-hidden="true" />
-                </span>
+      {/* ═══════════ HERO: centered, deck of example resumes ═══════════ */}
+      <section className="bg-chalk pt-10 md:pt-12 -mx-4 sm:-mx-6 md:-mx-8 2xl:mx-0 px-4 overflow-clip">
+        <div className="max-w-4xl mx-auto text-center">
+          <span className="font-mono text-xs tracking-[0.15em] text-accent-text uppercase mb-6 block">
+            FREE FOREVER. NO SIGN-UP.
+          </span>
+          {/* The H1 never animates: it is the page's LCP candidate. */}
+          <h1 className="font-display tracking-tight text-ink">
+            <span className="block text-[clamp(1.125rem,4.6vw,1.75rem)] font-extralight leading-tight mb-2 lg:mb-3">
+              Free Resume Builder
+            </span>{' '}
+            <span className="block text-[clamp(2rem,8.2vw,4.5rem)] font-extrabold leading-[1.08] [text-wrap:balance]">
+              Build Resumes That{' '}
+              <span className="relative inline-block">
+                <span className="relative z-10">Get You Hired</span>
+                <span className="hero-underline absolute left-0 bottom-1 lg:bottom-2 w-full h-3 lg:h-4 bg-accent/30 rounded-sm" aria-hidden="true" />
               </span>
-            </h1>
+            </span>
+          </h1>
+          <p className="font-display text-lg md:text-xl font-extralight text-ink/60 max-w-lg mx-auto leading-relaxed mt-5 mb-7">
+            Build your resume for free online with ATS-friendly templates. Download as PDF instantly — no sign up, no payment, no watermarks.
+          </p>
+          <div className="flex flex-wrap justify-center gap-4 mb-5">
+            <button
+              type="button"
+              className="btn-primary group px-7 text-base font-display"
+              onClick={() => navigate(hasResumes ? "/my-resumes" : "/templates")}
+            >
+              {hasResumes ? "My Resumes" : "Build My Free Resume"}
+              <ArrowRightIcon className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform duration-200" />
+            </button>
+            <button
+              type="button"
+              className="btn-secondary group px-7 text-base font-display"
+              onClick={() => navigate("/templates")}
+            >
+              View Templates
+            </button>
           </div>
-
-          {/* Subtitle + CTAs. Previously order-last, which pushed the primary
-              CTA to y=833 on a 390x844 viewport — the fold cut the button in
-              half and left the "100% free / no sign-up" reassurance line 125px
-              below it. Visual order now matches DOM and AT order. The mockup
-              still lands inside the first viewport, and its sequence is gated
-              on scroll-into-view anyway, so it plays when it is actually seen. */}
-          <div className="lg:col-start-1 lg:row-start-2">
-            <p className="font-display text-lg md:text-xl font-extralight text-ink/60 max-w-lg leading-relaxed mb-8">
-              Build your resume for free online with ATS-friendly templates. Download as PDF instantly — no sign up, no payment, no watermarks.
-            </p>
-
-            <div className="flex flex-wrap gap-4 mb-8">
-              <button
-                type="button"
-                className="btn-primary group px-7 text-base font-display"
-                onClick={() => navigate(hasResumes ? "/my-resumes" : "/templates")}
-              >
-                {hasResumes ? "My Resumes" : "Build My Free Resume"}
-                <ArrowRightIcon className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform duration-200" />
-              </button>
-              <button
-                type="button"
-                className="btn-secondary group px-7 text-base font-display"
-                onClick={() => navigate("/templates")}
-              >
-                View Templates
-              </button>
-            </div>
-
-            <p className="font-mono text-xs tracking-wide text-ink/60">
-              100% free · No sign-up · No paywall
-            </p>
-          </div>
-
-          {/* The deal — three real rendered templates stacked as paper, the
-              top sheet lifting off and settling at the back on a loop. Replaces
-              the previous skeleton-bar wireframe: the page now shows actual
-              output above the fold. Sheets are pre-rendered WebP crops of the
-              real PDFs; resting positions live in .hero-sheet's base transform,
-              so reduced motion leaves a static fan of three real resumes rather
-              than an empty frame. Desktop: right column spanning both text rows.
-              Mobile: below the CTAs, still within the first viewport; the cycle
-              is gated on scroll-into-view so it never plays unseen. */}
-          <div
-            ref={heroVisualRef}
-            className="hero-seq flex items-center justify-center lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-center"
-            aria-hidden="true"
-          >
-            {/* Separate wrapper: carries the scroll-driven exit only, so it
-                never fights hero-card-in's entrance transform. */}
-            <div className="hero-stack-exit">
-              <div className="hero-card-in" style={d('0.15s')}>
-                <div className="hero-stack">
-                  {HERO_SHEETS.map((sheet, i) => (
-                    <img
-                      key={sheet}
-                      data-i={i}
-                      className="hero-sheet"
-                      src={`/hero/${sheet}.webp`}
-                      alt=""
-                      width={640}
-                      height={828}
-                      decoding="async"
-                      loading={i === 0 ? "eager" : "lazy"}
-                      // React 18 types accept `fetchPriority`, but the 18.3
-                      // runtime does not map it to an attribute — it warns and
-                      // drops the prop, so the priority hint never reaches the
-                      // fetch. The lowercase spelling passes straight through.
-                      // The back sheets go out at low priority so they cannot
-                      // compete with the face-up one, which is the LCP
-                      // candidate on the page carrying 97% of site clicks.
-                      {...({ fetchpriority: i === 0 ? "high" : "low" } as unknown as React.ImgHTMLAttributes<HTMLImageElement>)}
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
+          <p className="font-mono text-xs tracking-wide text-ink/60">
+            100% free · No sign-up · No paywall
+          </p>
         </div>
+        <HeroFan />
       </section>
 
       <div className="block md:hidden container mx-auto max-w-4xl px-4">
@@ -393,326 +289,13 @@ const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* ═══════════ FEATURES — light, numbered list ═══════════ */}
-      <section className="bg-chalk-dark py-20 px-4 cv-auto cv-h-600">
-        <div className="max-w-4xl mx-auto">
-          <RevealSection>
-            <span className="font-mono text-xs tracking-[0.15em] text-accent-text uppercase mb-4 block">
-              WHY US
-            </span>
-            <h2 className="font-display text-3xl md:text-5xl font-extrabold text-ink mb-4 tracking-tight">
-              Why Job Seekers Choose Our Free Resume Builder
-            </h2>
-            <p className="font-display text-lg font-extralight text-ink/60 mb-16 max-w-2xl">
-              Trusted by job seekers worldwide to create resumes that stand out
-            </p>
-          </RevealSection>
-
-          <RevealSection stagger>
-            <div className="space-y-0">
-              {features.map((item, index) => (
-                <div
-                  key={index}
-                  className="flex items-start gap-6 py-8 border-b border-black/[0.06] last:border-b-0"
-                >
-                  <span className="font-mono text-3xl md:text-4xl text-accent-text flex-shrink-0 leading-none mt-1 w-12 md:w-16 text-right">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <div>
-                    <h3 className="font-display text-xl font-extrabold text-ink mb-2">
-                      {item.title}
-                    </h3>
-                    <p className="font-display font-extralight text-ink/60 leading-relaxed">
-                      {item.description}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </RevealSection>
-        </div>
-      </section>
-
-      {/* ═══════════ INTERACTIVE DEMO ═══════════ */}
-      <section className="bg-chalk py-24 px-4 cv-auto cv-h-500">
-        <div className="max-w-5xl mx-auto">
-          <RevealSection className="text-center mb-16">
-            <span className="font-mono text-xs tracking-[0.15em] text-accent-text uppercase mb-4 block">
-              HOW IT WORKS
-            </span>
-            <h2 className="font-display text-3xl md:text-5xl font-extrabold text-ink tracking-tight">
-              From blank page to polished PDF.
-            </h2>
-          </RevealSection>
-
-          <RevealSection variant="fade-in">
-            {/* YouTube video embed */}
-            <div className="bg-ink-light rounded-2xl border border-white/10 overflow-hidden shadow-2xl max-w-3xl mx-auto">
-              {/* Browser-style title bar */}
-              <div className="flex items-center gap-2 px-4 py-3 border-b border-white/10">
-                <div className="flex gap-1.5">
-                  <div className="w-3 h-3 rounded-full bg-white/10" />
-                  <div className="w-3 h-3 rounded-full bg-white/10" />
-                  <div className="w-3 h-3 rounded-full bg-white/10" />
-                </div>
-                <div className="flex-1 flex justify-center">
-                  <div className="bg-white/5 rounded-md px-4 py-1">
-                    <span className="font-mono text-[11px] text-white/60">youtube.com/@EasyFreeResume</span>
-                  </div>
-                </div>
-              </div>
-              <div className="relative w-full" style={{ paddingBottom: '56.25%' }}>
-                <iframe
-                  className="absolute inset-0 w-full h-full"
-                  src={TUTORIAL_VIDEO.embedUrl}
-                  title={TUTORIAL_VIDEO.iframeTitle}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                  loading="lazy"
-                />
-              </div>
-            </div>
-          </RevealSection>
-        </div>
-      </section>
-
-      {/* ═══════════ RESOURCE CARDS — light ═══════════ */}
-      <section className="bg-chalk py-20 px-4 cv-auto cv-h-400">
-        <div className="max-w-6xl mx-auto">
-          <RevealSection>
-            <span className="font-mono text-xs tracking-[0.15em] text-accent-text uppercase mb-4 block">
-              RESOURCES
-            </span>
-            <h2 className="font-display text-3xl md:text-4xl font-extrabold text-ink mb-12 tracking-tight">
-              Everything You Need to Succeed
-            </h2>
-          </RevealSection>
-          <RevealSection stagger>
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {[
-                {
-                  href: "/free-resume-builder-no-payment",
-                  title: "Actual Free Resume Builder",
-                  desc: "Learn why our builder is truly free - no paywalls, no watermarks, no hidden fees.",
-                },
-                {
-                  href: "/free-resume-builder-no-sign-up",
-                  title: "No Sign Up Required",
-                  desc: "Start building immediately. No registration, no account, just instant access to all features.",
-                },
-                {
-                  href: "/ats-resume-templates",
-                  title: "ATS-Friendly Templates",
-                  desc: "Download professional templates designed to pass Applicant Tracking Systems.",
-                },
-                {
-                  href: "/resume-keywords",
-                  title: "Resume Keywords Guide",
-                  desc: "Industry-specific keywords that help your resume pass ATS and impress recruiters.",
-                },
-                {
-                  href: "/resume-keyword-scanner",
-                  title: "Free ATS Resume Checker",
-                  desc: "Paste your resume and a job description to see your keyword match score. No sign-up.",
-                },
-                {
-                  href: "/free-resume-builder-no-payment",
-                  title: "No Payment, No Catch",
-                  desc: "See how we compare to builders that charge $2-$25 for downloads. We are truly free.",
-                },
-              ].map((resource, i) => (
-                <a
-                  key={i}
-                  href={resource.href}
-                  className="group bg-chalk-dark rounded-2xl p-6 border border-transparent hover:bg-white hover:shadow-lg hover:border-black/[0.04] transition-all duration-300"
-                >
-                  <h3 className="font-display text-lg font-extrabold text-ink mb-2 flex items-center justify-between">
-                    {resource.title}
-                    <ArrowRightIcon className="w-4 h-4 text-ink/60 group-hover:text-accent-text group-hover:translate-x-1 transition-all duration-200 flex-shrink-0" />
-                  </h3>
-                  <p className="font-display font-extralight text-ink/60 text-sm leading-relaxed">
-                    {resource.desc}
-                  </p>
-                </a>
-              ))}
-            </div>
-          </RevealSection>
-        </div>
-      </section>
-
-      {/* ═══════════ WHY CHOOSE US — keyword-rich prose ═══════════ */}
-      <section className="bg-chalk-dark py-20 px-4 cv-auto cv-h-500">
-        <div className="max-w-4xl mx-auto">
-          <RevealSection>
-            <span className="font-mono text-xs tracking-[0.15em] text-accent-text uppercase mb-4 block">
-              THE EASYFREERESUME DIFFERENCE
-            </span>
-            <h2 className="font-display text-3xl md:text-5xl font-extrabold text-ink mb-12 tracking-tight">
-              Why Choose EasyFreeResume?
-            </h2>
-          </RevealSection>
-
-          <RevealSection stagger>
-            <div className="grid md:grid-cols-2 gap-10 lg:gap-14">
-              <div>
-                <h3 className="font-display text-xl font-extrabold text-ink mb-3">Truly Free Downloads — No Surprises</h3>
-                <p className="font-display font-extralight text-ink/60 leading-relaxed">
-                  Other resume builders advertise "free" but charge $2–$25 the moment you try to download your PDF. EasyFreeResume is different: every template, every download, and every feature is 100% free. No credit card, no trial, no paywall.{' '}
-                  <Link to="/free-resume-builder-no-sign-up" className="text-accent-text hover:underline">Download your resume for free</Link> as many times as you need.
-                </p>
-              </div>
-              <div>
-                <h3 className="font-display text-xl font-extrabold text-ink mb-3">No Sign-Up Required — Start Instantly</h3>
-                <p className="font-display font-extralight text-ink/60 leading-relaxed">
-                  Skip the forms and email verification. Our{' '}
-                  <Link to="/free-resume-builder-no-sign-up" className="text-accent-text hover:underline">no sign-up resume builder</Link>{' '}
-                  lets you start creating your resume the moment you arrive. Optionally create a free account later to save your work to the cloud and manage multiple versions.
-                </p>
-              </div>
-              <div>
-                <h3 className="font-display text-xl font-extrabold text-ink mb-3">ATS-Friendly Templates That Get Results</h3>
-                <p className="font-display font-extralight text-ink/60 leading-relaxed">
-                  Every template is engineered to pass{' '}
-                  <Link to="/templates/ats-friendly" className="text-accent-text hover:underline">Applicant Tracking Systems</Link>. Each one uses a clear layout, standard headings and real text that the software can read.
-                </p>
-              </div>
-              <div>
-                <h3 className="font-display text-xl font-extrabold text-ink mb-3">Free AI Resume Prompts</h3>
-                <p className="font-display font-extralight text-ink/60 leading-relaxed">
-                  Copy our prompts into the AI chat you already use, then paste the result into a template. Pair them with the right{' '}
-                  <Link to="/resume-keywords" className="text-accent-text hover:underline">resume keywords</Link>{' '}
-                  for your industry. We have prompts for{' '}
-                  <Link to="/blog/claude-resume-prompts" className="text-accent-text hover:underline">Claude</Link>,{' '}
-                  <Link to="/blog/gemini-resume-prompts" className="text-accent-text hover:underline">Gemini</Link> and ChatGPT.
-                </p>
-              </div>
-            </div>
-          </RevealSection>
-        </div>
-      </section>
-
-      {/* ═══════════ HOW TO BUILD — keyword-rich steps ═══════════ */}
-      <section className="bg-chalk py-20 px-4 cv-auto cv-h-400">
-        <div className="max-w-4xl mx-auto">
-          <RevealSection>
-            <span className="font-mono text-xs tracking-[0.15em] text-accent-text uppercase mb-4 block text-center">
-              GET STARTED
-            </span>
-            <h2 className="font-display text-3xl md:text-5xl font-extrabold text-ink mb-12 tracking-tight text-center">
-              How to Build Your Free Resume
-            </h2>
-          </RevealSection>
-
-          <RevealSection stagger>
-            <div className="grid md:grid-cols-3 gap-8">
-              {[
-                {
-                  step: "01",
-                  title: "Pick a Template",
-                  desc: "Browse our collection of ATS-friendly, professional resume templates. Every template is free — no premium tiers or locked designs.",
-                },
-                {
-                  step: "02",
-                  title: "Add Your Details",
-                  desc: "Fill in your experience, skills, and education using our intuitive editor. If you already have a resume, import the PDF or Word file.",
-                },
-                {
-                  step: "03",
-                  title: "Download Your Resume",
-                  desc: "Export your finished resume as a polished PDF — instantly and for free. No sign-up, no payment, no watermarks. Ready to send to employers.",
-                },
-              ].map((item, i) => (
-                <div key={i} className="bg-white rounded-2xl p-8 border border-black/[0.04] shadow-sm">
-                  <span className="font-mono text-3xl text-accent-text mb-4 block">{item.step}</span>
-                  <h3 className="font-display text-lg font-extrabold text-ink mb-2">{item.title}</h3>
-                  <p className="font-display font-extralight text-ink/60 leading-relaxed text-sm">{item.desc}</p>
-                </div>
-              ))}
-            </div>
-            <div className="text-center mt-10">
-              <button
-                className="btn-primary py-3.5 px-8 font-display"
-                onClick={() => navigate("/templates")}
-              >
-                Build My Free Resume
-                <ArrowRightIcon className="w-4 h-4 ml-2 inline" />
-              </button>
-            </div>
-          </RevealSection>
-        </div>
-      </section>
-
-      {/* ═══════════ FAQ — light, minimal ═══════════ */}
-      <section className="bg-chalk-dark py-20 px-4 cv-auto cv-h-500">
-        <div className="max-w-3xl mx-auto">
-          <RevealSection>
-            <span className="font-mono text-xs tracking-[0.15em] text-accent-text uppercase mb-4 block text-center">
-              FAQ
-            </span>
-            <h2 className="font-display text-3xl md:text-5xl font-extrabold text-ink mb-4 text-center tracking-tight">
-              Frequently Asked Questions
-            </h2>
-            <p className="font-display text-lg font-extralight text-ink/60 mb-12 text-center max-w-2xl mx-auto">
-              Everything you need to know about building your free resume
-            </p>
-          </RevealSection>
-          <div className="space-y-0">
-            {faqs.map((faq, index) => (
-              <details
-                key={index}
-                className="border-b border-black/[0.06] last:border-b-0 group"
-              >
-                <summary className="flex items-center justify-between w-full text-left py-5 cursor-pointer list-none [&::-webkit-details-marker]:hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-text focus-visible:ring-offset-2 rounded-lg">
-                  <h3 className="font-display text-base font-extrabold text-ink pr-4">
-                    {faq.question}
-                  </h3>
-                  <ChevronDownIcon
-                    className="w-5 h-5 text-ink/60 transition-all duration-300 flex-shrink-0 group-open:rotate-180 group-open:text-accent-text"
-                  />
-                </summary>
-                <div className="faq-content">
-                  <div>
-                    <p className="font-display font-extralight text-ink/60 pb-5 leading-relaxed">
-                      {faq.answer}
-                    </p>
-                  </div>
-                </div>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════════ FINAL CTA ═══════════ */}
-      <section className="bg-chalk py-20 px-4 cv-auto cv-h-400">
-        <div className="max-w-4xl mx-auto">
-          <RevealSection variant="scale-in">
-            <div className="relative bg-ink rounded-3xl py-20 px-6 md:py-24 md:px-12 overflow-hidden text-center">
-              {/* Subtle radial accent glow */}
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[400px] rounded-full bg-accent/[0.07] blur-3xl pointer-events-none" />
-
-              <div className="relative z-10">
-                <span className="font-mono text-xs tracking-[0.15em] text-accent uppercase mb-6 block">
-                  READY?
-                </span>
-                <h2 className="font-display text-3xl md:text-[3.5rem] font-extrabold text-white mb-6 tracking-tight leading-tight">
-                  Ready to Land Your Dream Job?
-                </h2>
-                <p className="font-display text-lg font-extralight text-white/60 mb-10 max-w-xl mx-auto leading-relaxed">
-                  Pick a template, fill in your details and download the PDF. It is free.
-                </p>
-                <button
-                  className="group inline-flex items-center justify-center bg-accent text-ink py-4 px-10 rounded-xl text-lg font-bold shadow-lg hover:shadow-accent/25 hover:shadow-2xl transform hover:-translate-y-0.5 transition-all duration-300 active:scale-95 font-display"
-                  onClick={() => navigate(hasResumes ? "/my-resumes" : "/templates")}
-                >
-                  {hasResumes ? "Go to My Resumes" : "Start Building Your Resume"}
-                  <ArrowRightIcon className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform duration-200" />
-                </button>
-              </div>
-            </div>
-          </RevealSection>
-        </div>
-      </section>
+      {/* Nothing here suspends: a boundary lets React hydrate the hero first and each section later */}
+      <Suspense><HowItWorks /></Suspense>
+      <Suspense><TailorDemo /></Suspense>
+      <Suspense><WhyFree /></Suspense>
+      <Suspense><Guides /></Suspense>
+      <Suspense><Faq faqs={faqs} /></Suspense>
+      <Suspense><NameCta hasResumes={hasResumes} /></Suspense>
     </>
   );
 };

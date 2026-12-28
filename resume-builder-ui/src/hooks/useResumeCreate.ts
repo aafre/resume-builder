@@ -57,10 +57,14 @@ export interface CreateResumeOptions {
   sections?: Section[];
   /** Icons for import (for /api/resumes) */
   icons?: IconData[];
+  /** Name to put on an empty or example resume (optional) */
+  name?: string;
   /** AI import confidence score (optional) */
   aiImportConfidence?: number;
   /** AI import warnings (optional) */
   aiImportWarnings?: string[];
+  /** The resume came from the step-by-step wizard, not an import or a job example */
+  fromQuestions?: boolean;
 }
 
 export interface UseResumeCreateReturn {
@@ -117,6 +121,7 @@ export function useResumeCreate(): UseResumeCreateReturn {
         response = await apiClient.post("/api/resumes/create", {
           template_id: options.templateId,
           load_example: options.loadExample ?? false,
+          ...(options.name && { name: options.name }),
         }, { session });
       }
 
@@ -128,7 +133,7 @@ export function useResumeCreate(): UseResumeCreateReturn {
 
       // Mirrors the create/import branch above so the method reflects the real path taken
       const method = options.contactInfo && options.sections
-        ? (options.aiImportConfidence != null ? 'ai_import' : 'job_example')
+        ? (options.fromQuestions ? 'questions' : options.aiImportConfidence != null ? 'ai_import' : 'job_example')
         : (options.loadExample ? 'example' : 'blank');
       trackResumeCreated({ template_id: options.templateId, method });
 

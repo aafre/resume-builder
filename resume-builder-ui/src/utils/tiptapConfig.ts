@@ -138,19 +138,27 @@ export const markdownToHtml = (markdown: string): string => {
     '<a href="$2">$1</a>'
   );
 
+  // Set addresses aside: the rules below would turn x.com/a_b_c into x.com/a<em>b</em>c
+  const hrefs: string[] = [];
+  html = html.replace(/href="[^"]*"/g, (href) => `\u0000${hrefs.push(href) - 1}\u0000`);
+
+  // "_" and "++" only open formatting at the start of a word, so snake_case and
+  // C++ stay as typed. Mirrors utils/markdown.py. No lookbehind: older Safari can't parse it.
   // Convert bold (** or __) - must come before italic
   html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-  html = html.replace(/__(.+?)__/g, '<strong>$1</strong>');
+  html = html.replace(/(^|[^\p{L}\p{N}_])__(?=\S)(.+?)__(?![\p{L}\p{N}_])/gu, '$1<strong>$2</strong>');
 
   // Convert italic (* or _) - after bold
   html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
-  html = html.replace(/_(.+?)_/g, '<em>$1</em>');
+  html = html.replace(/(^|[^\p{L}\p{N}_])_(?=\S)(.+?)_(?![\p{L}\p{N}_])/gu, '$1<em>$2</em>');
 
   // Convert strikethrough (~~)
   html = html.replace(/~~(.+?)~~/g, '<s>$1</s>');
 
   // Convert underline (++) - custom syntax
-  html = html.replace(/\+\+(.+?)\+\+/g, '<u>$1</u>');
+  html = html.replace(/(^|[^\p{L}\p{N}_+])\+\+(?=\S)(.+?)\+\+(?!\+)/gu, '$1<u>$2</u>');
+
+  html = html.replace(/\u0000(\d+)\u0000/g, (_, i) => hrefs[Number(i)]);
 
   // Convert line breaks to <br> for multi-line
   return html.replace(/\n/g, '<br>');
@@ -200,7 +208,7 @@ export const htmlToMarkdown = (html: string): string => {
     markdown = markdown.replace(/<del>([^<>]*)<\/del>/g, '~~$1~~');
 
     // Convert underline (<u>) - custom syntax
-    markdown = markdown.replace(/<u>([^<>]*)<\/u>/g, '++$1++');
+    markdown = markdown.replace(/<u>(\s*)([^<>]*)<\/u>/g, '$1++$2++');
   }
 
   // Clean up extra whitespace
