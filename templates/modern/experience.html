@@ -1,6 +1,8 @@
 <div class="section">
-    <h2 class="section-heading">{{ section.name }}</h2>
     {% for job in section.content %}
+        {% if loop.first %}<div class="keep">
+    <h2 class="section-heading">{{ section.name }}</h2>
+        {% endif %}
         <div class="experience-item">
             <div class="company-header">
                 <div class="company-details">
@@ -20,5 +22,6 @@
                 {% endfor %}
             </ul>
         </div>
+        {% if loop.first %}</div>{% endif %}
     {% endfor %}
 </div>

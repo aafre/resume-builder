@@ -262,3 +262,29 @@ h2, h3, p {
 .section:last-of-type {
     page-break-after: auto; /* Avoid blank pages at the end */
 }
+
+/* Page breaks: a heading stays with what follows it, and a line of a list is never cut */
+.keep, li {
+    page-break-inside: avoid;
+}
+
+/* A long list is two lists back to back, see bulleted-list.html */
+.lead > ul {
+    margin-bottom: 0;
+}
+
+.rest {
+    margin-top: 0;
+}
+
+/* Space after the last line can push out a blank page */
+body {
+    margin-bottom: 0;
+}
+
+.section:last-child,
+.section:last-child > :last-child,
+.section:last-child > :last-child > :last-child,
+.section:last-child > :last-child > :last-child > :last-child {
+    margin-bottom: 0;
+}

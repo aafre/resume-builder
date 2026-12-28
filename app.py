@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import tempfile
 import time
+import traceback
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -535,13 +536,13 @@ def normalize_sections(data):
     if "sections" not in data:
         return data
 
-    for section in data["sections"]:
+    for section in data["sections"] or []:
         # Skip if section already has a type attribute
         if "type" in section and section["type"]:
             continue
 
         # Check section name and add appropriate type
-        section_name_lower = section.get("name", "").lower()
+        section_name_lower = str(section.get("name") or "").lower()
 
         if section_name_lower == "experience":
             section["type"] = "experience"
@@ -758,6 +759,139 @@ def _process_social_links(contact_info):
         contact_info["linkedin_display"] = ""
 
     return contact_info
+
+
+# --- Typst engine for classic (LaTeX is the rollback and fallback) ---
+_MD_OPEN = {"b": "", "i": "", "s": "", "u": ""}
+_MD_CLOSE = {k: chr(ord(v) + 0x10) for k, v in _MD_OPEN.items()}
+_MD_LINK = ("", "", "")  # start, url|text sep, end
+_MD_RULE_STYLE = ["b", "b", "i", "i", "s", "u"]  # parallel to _MARKDOWN_FORMATTING_RULES
+# hide markdown chars inside URLs from the formatting regexes (a_b_c must not become italic)
+_MD_URL_HIDE = str.maketrans("*_~+", "")
+_MD_URL_SHOW = str.maketrans("", "*_~+")
+_TYPST_FONTS = None
+
+
+def _markdown_to_runs(text):
+    """Same regexes as the HTML/LaTeX paths, emitted as styled runs for Typst."""
+    text = re.sub("[-]", "", str(text))
+    text = re.sub(_MARKDOWN_LINK_PATTERN, lambda m: f"{_MD_LINK[0]}{m[2].translate(_MD_URL_HIDE)}{_MD_LINK[1]}{m[1]}{_MD_LINK[2]}", text)
+    for (pattern, *_), style in zip(_MARKDOWN_FORMATTING_RULES, _MD_RULE_STYLE):
+        text = re.sub(pattern, lambda m, s=style: _MD_OPEN[s] + m[1] + _MD_CLOSE[s], text)
+    runs, buf, state, href, in_url = [], "", dict.fromkeys("bisu", False), None, False
+
+    def flush():
+        nonlocal buf
+        if buf:
+            runs.append({"t": buf, **state, "l": href})
+        buf = ""
+
+    for ch in text:
+        style = next((k for k, v in _MD_OPEN.items() if v == ch), None) or next((k for k, v in _MD_CLOSE.items() if v == ch), None)
+        if in_url:
+            if ch == _MD_LINK[1]:
+                in_url = False
+            elif not style:
+                href += ch.translate(_MD_URL_SHOW)
+        elif style:
+            flush()
+            state[style] = ch == _MD_OPEN[style]
+        elif ch == _MD_LINK[0]:
+            flush()
+            href, in_url = "", True
+        elif ch == _MD_LINK[2]:
+            flush()
+            href = None
+        else:
+            buf += ch
+    flush()
+    return runs
+
+
+def _to_runs(item):
+    if isinstance(item, dict):
+        return {k: _to_runs(v) for k, v in item.items()}
+    if isinstance(item, list):
+        return [_to_runs(v) for v in item]
+    return item if item is None else _markdown_to_runs(item)
+
+
+def _undrawable_chars(text):
+    """Regex class of the characters in ``text`` no embedded font has a glyph for.
+
+    Typst prints those as empty boxes; the template blanks them. Found by drawing each one
+    on its own SVG page and comparing its glyph with that of an unassigned code point.
+    """
+    import typst
+
+    chars = sorted({c for c in text if ord(c) > 127})
+    if chars:
+        probe = '#set text(font: "New Computer Modern")\n' + "#pagebreak()\n".join(
+            f'#"\\u{{{ord(c):x}}}"' for c in ["\u0378", *chars]
+        )
+        pages = typst.compile(
+            {"main.typ": probe.encode()}, format="svg", font_paths=_TYPST_FONTS, ignore_system_fonts=True
+        )
+        glyphs = [re.search(rb'href="#(\w+)"', page) for page in pages]
+        missing = [c for c, g in zip(chars, glyphs[1:]) if g and g[1] == glyphs[0][1]]
+        if missing:
+            return "[" + "".join(rf"\x{{{ord(c):x}}}" for c in missing) + "]"
+    return r"[^\s\S]"  # matches nothing
+
+
+def generate_typst_pdf(yaml_data, output_path, template_name="classic"):
+    import typst
+
+    from resume_generator import decode_resume_text
+
+    global _TYPST_FONTS
+    if _TYPST_FONTS is None:
+        _TYPST_FONTS = typst.Fonts(include_system_fonts=False)
+    data = decode_resume_text(copy.deepcopy(normalize_sections(yaml_data)))
+    ci = _process_social_links(data.get("contact_info") or {})
+    for s in ci.get("social_links", []):
+        s["text"] = s.get("display_text") or s.get("handle") or s.get("platform")
+    data["contact_info"] = ci
+    data["sections"] = drop_empty_sections(data.get("sections"))
+    for sec in data["sections"]:
+        sec["name"] = str(sec.get("name") or "")
+        sec["type"] = _normalize_section_type(sec.get("type"))
+        content = sec["content"] if sec["type"] else []  # unknown type: heading only
+        if sec["type"] == "experience":
+            content = [
+                {**job, "description": [job["description"]]}
+                if isinstance(job.get("description"), str)
+                else job
+                for job in content
+            ]
+        sec["content"] = _to_runs(content)
+    data["undrawable"] = _undrawable_chars(json.dumps(data, ensure_ascii=False, default=str))
+    template_dir = PROJECT_ROOT / "templates" / template_name
+    files = {"main.typ": (template_dir / "resume.typ").read_bytes(), "data.json": json.dumps(data, default=str).encode()}
+    for icon in (template_dir / "icons").glob("*.svg"):
+        files[f"icons/{icon.name}"] = icon.read_bytes()
+    t = time.perf_counter()
+    pdf = typst.compile(files, format="pdf", font_paths=_TYPST_FONTS, ignore_system_fonts=True)
+    logging.info(f"typst compile {(time.perf_counter() - t) * 1000:.1f} ms")
+    Path(output_path).write_bytes(pdf)
+    return str(output_path)
+
+
+def generate_classic_pdf(yaml_data, icons_dir, output_path, template_name="classic"):
+    """Typst. CLASSIC_ENGINE=latex rolls back, and LaTeX also covers a Typst failure."""
+    if os.environ.get("CLASSIC_ENGINE") != "latex":
+        try:
+            return generate_typst_pdf(yaml_data, output_path, template_name)
+        except (KeyboardInterrupt, SystemExit):
+            raise
+        except BaseException as e:  # a Rust panic is not an Exception
+            # Type and code lines only: the message can quote resume text
+            logging.error(
+                "Typst failed, falling back to LaTeX: %s\n%s",
+                type(e).__name__,
+                "".join(traceback.format_tb(e.__traceback__)),
+            )
+    return generate_latex_pdf(yaml_data, icons_dir, output_path, template_name)
 
 
 def generate_latex_pdf(yaml_data, icons_dir, output_path, template_name="classic"):
@@ -2282,7 +2416,7 @@ def generate_resume():
             actual_template = TEMPLATE_DIR_MAP[template]
 
             if actual_template == "classic":
-                generate_latex_pdf(
+                generate_classic_pdf(
                     yaml_data, str(session_icons_dir), str(output_path), actual_template
                 )
             else:
@@ -3888,7 +4022,7 @@ def generate_pdf_for_saved_resume(resume_id):
 
             # Generate PDF using appropriate method
             if actual_template == "classic":
-                generate_latex_pdf(
+                generate_classic_pdf(
                     yaml_data, str(session_icons_dir), str(output_path), actual_template
                 )
             else:
@@ -4131,7 +4265,7 @@ def generate_thumbnail_for_resume(resume_id):
 
             # Generate PDF using appropriate method
             if actual_template == "classic":
-                generate_latex_pdf(
+                generate_classic_pdf(
                     yaml_data, str(session_icons_dir), str(output_path), actual_template
                 )
             else:
