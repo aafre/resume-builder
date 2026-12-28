@@ -217,7 +217,7 @@ const TemplateCarousel: React.FC<TemplateCarouselProps> = ({ showHeader = true }
     const created = await createResume({
       templateId: selectedTemplateForModal || 'modern',
       title,
-      contactInfo: { name: '', location: '', email: '', phone: '', social_links: [] },
+      contactInfo: { name: name ?? '', location: '', email: '', phone: '', social_links: [] },
       sections,
       fromQuestions: true,
     });
