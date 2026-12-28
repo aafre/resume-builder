@@ -132,7 +132,7 @@ export default function StartQuestions({ answers, onChange, onBack, onDone }: Pr
           {field('course', 'Course or subjects', 'e.g. A levels in Business and Art', 120)}
           <div className="grid gap-4 sm:grid-cols-2">
             {field('school', 'School or college', 'e.g. Riverside College', 120)}
-            {field('finish', 'When you finish', 'e.g. June 2027', 40)}
+            {field('finish', 'Finish date', 'e.g. June 2027', 40)}
           </div>
         </div>
       )}

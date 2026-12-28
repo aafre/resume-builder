@@ -187,8 +187,14 @@ export const TemplateStartModal: React.FC<TemplateStartModalProps> = ({
             {asking ? 'Your first resume' : 'How would you like to start?'}
           </h2>
           <p id={descId} className="text-base font-extralight text-ink/60">
-            Every path opens your{" "}
-            <span className="font-semibold text-ink">{templateName}</span> resume in the same editor.
+            {asking ? (
+              'AI turns your answers into a resume. You can edit all of it.'
+            ) : (
+              <>
+                Every path opens your{" "}
+                <span className="font-semibold text-ink">{templateName}</span> resume in the same editor.
+              </>
+            )}
           </p>
         </div>
       </div>
