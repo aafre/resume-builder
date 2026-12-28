@@ -122,7 +122,7 @@ const SECTIONS: LegalSection[] = [
           Adzuna&apos;s own privacy policy applies.
         </p>
         <p>
-          <strong>AI Features (OpenAI):</strong> Four features use OpenAI&apos;s gpt-6-luna model, called from
+          <strong>AI Features (OpenAI):</strong> Five features use OpenAI&apos;s gpt-6-luna model, called from
           our Supabase functions. We send OpenAI only what each feature needs, and use the result only to
           perform that feature:
         </p>
@@ -145,6 +145,11 @@ const SECTIONS: LegalSection[] = [
             you have worked. Your text is sent as you typed it, including any name, employer or school you wrote inside
             it. The contact, employer and school fields are not sent, and an entry with an email address, link
             or phone number is left out.
+          </li>
+          <li>
+            <strong>First resume</strong> (Answer 3 questions, when you start without a resume): the job you want, your
+            course, and the role and notes for each thing you have done, as you typed them. The school, place and date
+            boxes are not sent, and a note with an email address, link or phone number is left out.
           </li>
         </ul>
         <p>
