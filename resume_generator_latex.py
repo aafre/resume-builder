@@ -4,6 +4,7 @@ from jinja2 import Environment, FileSystemLoader
 from pathlib import Path
 
 from utils.entities import decode_entities
+from utils.latex import LATEX_SPECIAL_CHARS, latex_link_target
 import re
 import logging  # For clean, thoughtful logging
 
@@ -37,7 +38,9 @@ def convert_markdown_links_to_latex(text):
     pattern = r'\[([^\]]+)\]\(([^\)]+)\)'
 
     # Replace with LaTeX href command
-    latex_text = re.sub(pattern, r'\\href{\2}{\1}', text)
+    latex_text = re.sub(
+        pattern, lambda m: rf"\href{{{latex_link_target(m.group(2))}}}{{{m.group(1)}}}", text
+    )
 
     return latex_text
 
@@ -171,37 +174,10 @@ def _escape_latex(text):
     # Stored text may carry HTML entities (&amp;) from the editor; decode them first
     text = decode_entities(text)
 
-    # Define a mapping for LaTeX special characters
-    # Order matters for some replacements (e.g., '\' before '&')
-    # NOTE: We intentionally DO NOT escape certain characters used in markdown syntax:
-    # - ~ (tilde) is used for strikethrough: ~~text~~
-    # - * (asterisk) is used for bold/italic: **text** or *text*
-    # - _ (underscore) is used for bold/italic: __text__ or _text_
-    # - + (plus) is used for underline: ++text++
-    # These will be converted to LaTeX commands by the markdown filters.
-    # Users should avoid literal underscores/tildes in text, or use asterisks for bold/italic instead.
-    latex_special_chars = {
-        "\\": r"\textbackslash{}",  # Backslash must be escaped first
-        "&": r"\&",
-        "%": r"\%",
-        "$": r"\$",
-        "#": r"\#",
-        # "_": r"\_",  # NOT escaped - used for markdown bold/italic (__text__ and _text_)
-        "{": r"\{",
-        "}": r"\}",
-        # "~": r"\textasciitilde{}",  # NOT escaped - used for markdown strikethrough (~~text~~)
-        "^": r"\textasciicircum{}",
-        "<": r"\textless{}",
-        ">": r"\textgreater{}",
-        "|": r"\textbar{}",
-        # Hyphen/dash handling: default hyphen is good, but for en/em dashes use text-specific commands
-        "-": r"{-}",  # Protect hyphens that might be misinterpreted as math operators
-    }
-
     # Use a regular expression to find and replace all special characters
     # This approach ensures each character is handled once
-    pattern = re.compile("|".join(re.escape(key) for key in latex_special_chars.keys()))
-    escaped_text = pattern.sub(lambda match: latex_special_chars[match.group(0)], text)
+    pattern = re.compile("|".join(re.escape(key) for key in LATEX_SPECIAL_CHARS))
+    escaped_text = pattern.sub(lambda match: LATEX_SPECIAL_CHARS[match.group(0)], text)
 
     return escaped_text
 
@@ -388,6 +364,7 @@ def generate_latex_pdf(template_name: str, data: dict, output_file: Path):
     env.filters['markdown_formatting'] = convert_markdown_formatting_to_latex
     # Contact fields print as typed; a bare "_" would become a subscript
     env.filters["stray_markdown"] = _escape_remaining_latex_chars
+    env.filters["link_target"] = latex_link_target
 
     logger.debug("Jinja2 environment configured with LaTeX-compatible delimiters and custom filters.")
 

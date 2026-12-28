@@ -43,7 +43,7 @@ def render_classic_resume(section):
     env.filters["markdown_links"] = app.convert_markdown_links_to_latex
     env.filters["markdown_formatting"] = app.convert_markdown_formatting_to_latex
     env.filters["stray_markdown"] = app._escape_remaining_latex_chars
-    env.filters["link_target"] = app._latex_link_target
+    env.filters["link_target"] = app.latex_link_target
 
     template = env.get_template("resume.tex")
     return template.render(

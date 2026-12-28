@@ -41,6 +41,7 @@ from werkzeug.utils import secure_filename
 
 from supabase import Client, create_client
 from utils.entities import decode_entities
+from utils.latex import LATEX_SPECIAL_CHARS, latex_link_target
 from utils.markdown import (
     BOLD_UNDERSCORE,
     ITALIC_UNDERSCORE,
@@ -497,39 +498,6 @@ def generate_linkedin_display_text(linkedin_url, contact_name=None):
         return "LinkedIn Profile"
 
 
-_LATEX_SPECIAL_CHARS = {
-    "\\": r"\textbackslash{}",
-    "&": r"\&",
-    "%": r"\%",
-    "$": r"\$",
-    "#": r"\#",
-    # "_": r"\_",  # Don't escape: used for markdown italic/bold (_text_ and __text__)
-    "{": r"\{",
-    "}": r"\}",
-    # "~": r"\textasciitilde{}",  # Don't escape: used for markdown strikethrough (~~text~~)
-    "^": r"\textasciicircum{}",
-    "<": r"\textless{}",
-    ">": r"\textgreater{}",
-    "|": r"\textbar{}",
-    "-": r"{-}",
-}
-
-
-def _latex_link_target(url):
-    r"""\href argument for an already-escaped URL: the address itself, not its text escaping.
-
-    \& \% \# stay, hyperref reads them as the character. Characters a URL cannot carry
-    raw are percent-encoded.
-    """
-    if not isinstance(url, str):
-        return url
-    chars = {v: k for k, v in _LATEX_SPECIAL_CHARS.items() if k not in "&%#"}
-    url = re.sub("|".join(map(re.escape, chars)), lambda m: chars[m.group()], url)
-    url = re.sub(r"\\([&%#])|([\\{}^<>|$])",
-                 lambda m: m.group() if m.group(1) else rf"\%{ord(m.group(2)):02X}", url)
-    return url
-
-
 def _escape_latex(text):
     r"""Escapes special LaTeX characters in a string to prevent compilation errors.
 
@@ -548,8 +516,8 @@ def _escape_latex(text):
     # Stored text may carry HTML entities (&amp;) from the editor; decode them first
     text = decode_entities(text)
 
-    pattern = re.compile("|".join(map(re.escape, _LATEX_SPECIAL_CHARS)))
-    escaped_text = pattern.sub(lambda match: _LATEX_SPECIAL_CHARS[match.group(0)], text)
+    pattern = re.compile("|".join(map(re.escape, LATEX_SPECIAL_CHARS)))
+    escaped_text = pattern.sub(lambda match: LATEX_SPECIAL_CHARS[match.group(0)], text)
     return escaped_text
 
 
@@ -607,7 +575,7 @@ def convert_markdown_links_to_html(text):
 def convert_markdown_links_to_latex(text):
     r"""Convert Markdown-style links [text](url) to LaTeX \href{url}{text} commands."""
     return _convert_markdown_links(
-        text, lambda m: rf"\href{{{_latex_link_target(m.group(2))}}}{{{m.group(1)}}}"
+        text, lambda m: rf"\href{{{latex_link_target(m.group(2))}}}{{{m.group(1)}}}"
     )
 
 
@@ -832,7 +800,7 @@ def generate_latex_pdf(yaml_data, icons_dir, output_path, template_name="classic
         latex_env.filters["markdown_formatting"] = convert_markdown_formatting_to_latex
         # Contact fields print as typed; a bare "_" would become a subscript
         latex_env.filters["stray_markdown"] = _escape_remaining_latex_chars
-        latex_env.filters["link_target"] = _latex_link_target
+        latex_env.filters["link_target"] = latex_link_target
 
         # Render the LaTeX template
         template = latex_env.get_template("resume.tex")
