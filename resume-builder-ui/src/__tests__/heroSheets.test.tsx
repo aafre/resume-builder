@@ -28,6 +28,12 @@ describe("hero sheets", () => {
     for (const src of srcs) expect(statSync(join(publicDir, src)).size, src).toBeLessThan(60 * 1024);
   });
 
+  it("loads no fan sheet lazily, so none becomes a late LCP", () => {
+    const { container } = render(<MemoryRouter><HeroFan /></MemoryRouter>);
+    expect(container.querySelectorAll("img")).toHaveLength(7);
+    expect(container.querySelector('img[loading="lazy"]')).toBeNull();
+  });
+
   it("opens a real example page from every sheet, with no crawlable link", () => {
     const { container } = render(<MemoryRouter><HeroFan /><Path /></MemoryRouter>);
     expect(container.querySelector("a")).toBeNull();

@@ -200,13 +200,13 @@ export default function HeroFan() {
           }}
         >
           <img
-            // Must precede src: React sets attributes in order, and a src set
-            // first starts the download before the browser knows it is lazy.
-            // The outer pair is all but covered; any other sheet can be the LCP.
-            loading={Math.abs(i - MID) === MID ? "lazy" : "eager"}
+            // Never lazy: a sheet that arrives once the hand is turning paints
+            // larger than the rest and becomes a late LCP.
             src={`/hero/fan/${slug}-400.webp`}
             srcSet={`/hero/fan/${slug}-300.webp 300w, /hero/fan/${slug}-400.webp 400w, /hero/fan/${slug}-540.webp 540w`}
-            sizes="(min-width: 768px) 270px, 180px"
+            // Sheets are 180px wide on phones; 170px keeps a 1.75x screen on the
+            // 300w file, half the bytes of 400w.
+            sizes="(min-width: 768px) 270px, 170px"
             alt=""
             draggable={false}
             width={400}
