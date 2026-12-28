@@ -55,8 +55,8 @@
     \vspace{0.4em}\noindent\normalsize{\textbf{#1}}\par
 }
 
-\newcommand{\rcompanydate}[2]{%
-    \noindent\normalsize{#1} \enspace $\cdot$ \enspace #2\par
+\newcommand{\rcompanydate}[1]{%
+    \noindent\normalsize{#1}\par
     \vspace{0.2em}
 }
 
@@ -80,8 +80,8 @@
     \par}\vspace{0.5em}
 }
 
-\newcommand{\reducationentry}[3]{%
-    \vspace{0.4em}\noindent\normalsize{\textbf{#1}, \textit{#2} - #3}\par
+\newcommand{\reducationentry}[1]{%
+    \vspace{0.4em}\noindent\normalsize{#1}\par
 }
 
 \begin{document}
@@ -206,7 +206,9 @@
     \BLOCK{elif section_type == "experience"}
         \BLOCK{for job in section.content}
             \rjobtitle{\VAR{job.title | markdown_links | markdown_formatting}}
-            \rcompanydate{\textit{\VAR{job.company | markdown_links | markdown_formatting}}}{\VAR{job.dates | markdown_links | markdown_formatting}}
+            \BLOCK{if job.company or job.dates}
+                \rcompanydate{\BLOCK{if job.company}\textit{\VAR{job.company | markdown_links | markdown_formatting}}\BLOCK{endif}\BLOCK{if job.company and job.dates} \enspace $\cdot$ \enspace \BLOCK{endif}\VAR{job.dates or '' | markdown_links | markdown_formatting}}
+            \BLOCK{endif}
             \BLOCK{if job.description and job.description|length > 0}
                 \begin{itemize}[leftmargin=1.5em,label=\textbullet,itemsep=0.15em,parsep=0pt,topsep=0.1em]
                     \BLOCK{for bullet in job.description}
@@ -221,7 +223,7 @@
     \BLOCK{elif section_type == "education"}
         \BLOCK{for edu in section.content}
             \needspace{2\baselineskip}
-            \reducationentry{\VAR{edu.degree | markdown_links | markdown_formatting}}{\VAR{edu.school | markdown_links | markdown_formatting}}{\VAR{edu.year | markdown_links | markdown_formatting}}
+            \reducationentry{\BLOCK{if edu.degree}\textbf{\VAR{edu.degree | markdown_links | markdown_formatting}}\BLOCK{endif}\BLOCK{if edu.degree and edu.school}, \BLOCK{endif}\BLOCK{if edu.school}\textit{\VAR{edu.school | markdown_links | markdown_formatting}}\BLOCK{endif}\BLOCK{if edu.year and (edu.degree or edu.school)} - \BLOCK{endif}\VAR{edu.year or '' | markdown_links | markdown_formatting}}
             \BLOCK{if edu.field_of_study}
                 {\small \noindent\textit{\VAR{edu.field_of_study | markdown_links | markdown_formatting}}\par\vspace{0.1em}}
             \BLOCK{endif}
