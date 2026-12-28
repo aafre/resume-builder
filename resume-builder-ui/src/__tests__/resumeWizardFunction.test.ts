@@ -8,7 +8,7 @@ const parse = (over: Record<string, unknown> = {}) =>
 describe('wizard requests', () => {
   it('keeps the known fields and nothing else', () => {
     expect(parse({ places: [{ ...place, where: 'Corner Shop', dates: ' ' }], extra: 1 })).toEqual({
-      task: 'write', goal: 'Barista', education: { course: 'Art' }, spelling: 'UK', places: [place], skills: ['Card payments', 'Excel'], turnstile_token: null,
+      task: 'write', goal: 'Barista', education: { course: 'Art' }, spelling: 'UK', places: [place], skills: ['Card payments', 'Excel'], strengths: [], turnstile_token: null,
     });
   });
 
@@ -21,6 +21,7 @@ describe('wizard requests', () => {
     ['an unknown kind', { places: [{ ...place, kind: 'boss' }] }],
     ['a task that is not text', { places: [{ ...place, tasks: [5] }] }],
     ['a long answer', { places: [{ ...place, about: 'x'.repeat(301) }] }],
+    ['four strengths', { strengths: ['a', 'b', 'c', 'd'] }],
     ['years that are not a number', { years: '27' }],
     ['details for no place', { task: 'details', places: [] }],
     ['a past job with no title', { task: 'places', jobs: [{ dates: '2020' }] }],
@@ -66,6 +67,18 @@ describe('wizard replies', () => {
   it('lets the summary say how long they have worked, and no other count', async () => {
     const ask = vi.fn().mockResolvedValue([{ summary: 'Manager with 27 years of work. Over 30 years in retail.', places: [], skills: [] }]);
     expect(await runWizard(parse({ years: 27 })!, ask, '')).toMatchObject({ summary: ['Manager with 27 years of work.'] });
+  });
+
+  it('never says what was left blank', async () => {
+    const ask = vi.fn().mockResolvedValue([{ summary: 'Art graduate ready to start as a barista. No work history, tools, or additional skills were provided', places: [], skills: [] }]);
+    expect(await runWizard(parse()!, ask, '')).toMatchObject({ summary: ['Art graduate ready to start as a barista.'] });
+  });
+
+  it('offers strengths, and passes on the ones they picked', async () => {
+    const ask = vi.fn().mockResolvedValueOnce([{ skills: ['Latte art'], strengths: ['staying calm', 'staying calm', 5] }]).mockResolvedValueOnce([{ summary: 'Known for staying calm', places: [], skills: [] }]);
+    expect(await runWizard(parse({ task: 'talents' })!, ask, '')).toEqual({ skills: ['Latte art'], strengths: ['staying calm'] });
+    expect(await runWizard(parse({ strengths: ['staying calm'] })!, ask, '')).toMatchObject({ summary: ['Known for staying calm.'] });
+    expect(ask.mock.calls[1][1]).toMatchObject({ strengths: ['staying calm'] });
   });
 
   it('gives the places that worked when one fails, and fails when none did', async () => {

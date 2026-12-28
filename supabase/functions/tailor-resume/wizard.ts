@@ -34,7 +34,7 @@ export type WizardRequest = Base & { turnstile_token: string | null } & (
   | { task: 'details'; places: Done[] }
   | { task: 'talents'; places: Done[]; have: string[] }
   /** `years` is how long they have worked in all, when that is worth saying. */
-  | { task: 'write'; places: Done[]; skills: string[]; years?: number }
+  | { task: 'write'; places: Done[]; skills: string[]; strengths: string[]; years?: number }
 );
 
 export interface PlaceIdea {
@@ -121,8 +121,9 @@ export function parseWizard(body: string): WizardRequest | null {
   if (task === 'write') {
     const { years } = data;
     const skills = strings(data.skills, 80, 60);
-    if (!skills || (years !== undefined && !(Number.isInteger(years) && years > 0 && years < 70))) return null;
-    return { task, ...base, places, skills, ...(years && { years }) };
+    const strengths = strings(data.strengths, 3, 60);
+    if (!skills || !strengths || (years !== undefined && !(Number.isInteger(years) && years > 0 && years < 70))) return null;
+    return { task, ...base, places, skills, strengths, ...(years && { years }) };
   }
   return null;
 }
@@ -171,19 +172,23 @@ export function cleanDetails(id: string, raw: any): Details {
   };
 }
 
+// A resume never says what was left blank, which the model once did when it had little to go on
+const TELLS_GAPS = /\b(?:no|not|none|without)\b.*\b(?:provided|given|listed|supplied|mentioned|specified|stated)\b/i;
+
 /** The model's resume, keeping only what says no more than the person did. Skills it left out go back in. */
 export function cleanResume(raw: any, request: Extract<WizardRequest, { task: 'write' }>) {
-  const { goal, education, places, skills, years } = request;
+  const { goal, education, places, skills, strengths, years } = request;
   const own = (p: Done) => [p.title, p.dates, p.about, p.win, ...p.tasks, ...p.tools, ...p.facts].filter(Boolean).join('\n');
   // Text is empty so that what they said counts as an answer
   const says = (answer: string, line: string, context?: string) => usable(line, { id: '', text: '', answer, context });
 
-  const everything = [...Object.values(education), ...places.map(own), ...skills, years && `${years} years`].filter(Boolean).join('\n');
+  const everything = [...Object.values(education), ...places.map(own), ...skills, ...strengths, years && `${years} years`].filter(Boolean).join('\n');
   // One bad sentence must not cost the other two
   const summary = (trimmed(raw?.summary) ?? '')
     .split(/(?<=[.!?])\s+/)
-    .filter((sentence) => sentence && says(everything, sentence, goal))
-    .join(' ');
+    .filter((sentence) => sentence && !TELLS_GAPS.test(sentence) && says(everything, sentence, goal))
+    .join(' ')
+    .replace(/[\p{L}\p{N}]$/u, '$&.');
 
   const written = new Map<unknown, unknown>((Array.isArray(raw?.places) ? raw.places : []).map((p: any) => [p?.id, p?.lines]));
   const lines = places.map((p) => ({ id: p.id, lines: pick(written.get(p.id), 5, 400).filter((line) => says(own(p), line)) }));
@@ -228,11 +233,11 @@ export async function runWizard(request: WizardRequest, ask: Ask, today: string)
   if (request.task === 'talents') {
     const { places, have } = request;
     const reply = await send('talents', { places: places.map(({ title, tasks, tools }) => ({ title, tasks, tools })), have });
-    return { skills: pick(reply?.skills, 18, 40, have) };
+    return { skills: pick(reply?.skills, 18, 40, have), strengths: pick(reply?.strengths, 8, 60) };
   }
 
-  const { places, skills, years } = request;
-  const reply = await send('write', { places, skills, years });
+  const { places, skills, strengths, years } = request;
+  const reply = await send('write', { places, skills, ...(strengths.length && { strengths }), years });
   const { summary, ...rest } = cleanResume(reply, request);
   return { summary: summary ? [summary] : [], ...rest };
 }

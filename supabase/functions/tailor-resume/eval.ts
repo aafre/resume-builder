@@ -105,11 +105,12 @@ function jobCase(
 }
 
 /** `want` is what the summary, the skills and each place must hold; nothing may match `never`. */
-function writeCase(name: string, request: Omit<Extract<WizardRequest, { task: 'write' }>, 'task' | 'spelling' | 'turnstile_token'>, want: Record<string, RegExp>, never: RegExp): Case {
+type WriteRequest = Omit<Extract<WizardRequest, { task: 'write' }>, 'task' | 'spelling' | 'turnstile_token' | 'strengths'> & { strengths?: string[] };
+function writeCase(name: string, request: WriteRequest, want: Record<string, RegExp>, never: RegExp): Case {
   return {
     name: `write: ${name}`,
     only: 'write',
-    request: { task: 'write', spelling: 'UK', turnstile_token: null, ...request },
+    request: { task: 'write', spelling: 'UK', turnstile_token: null, strengths: [], ...request },
     errors: (kept: { id: string; lines: string[] }[]) => [
       ...Object.entries(want).flatMap(([id, wanted]) => {
         const got = kept.find((b) => b.id === id)?.lines.join(' | ') ?? 'nothing';
