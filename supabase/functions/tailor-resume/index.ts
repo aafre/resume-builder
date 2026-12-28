@@ -1,4 +1,5 @@
 /**
+ * First resume (task "start"): turns someone's rough notes into resume lines.
  * Resume review (task "review"): rewrites or asks about weak lines, corrects slips and picks
  * each job's first line. With skill lists, it also suggests skills to add or remove. Refine (task "refine"): tries to rewrite every line sent. Job match (task "job"): checks a job description against the resume.
  *
