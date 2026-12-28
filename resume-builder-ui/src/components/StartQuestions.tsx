@@ -5,6 +5,7 @@ import { requestStart } from '../services/tailor';
 import type { Section } from '../types';
 import { buildFirstResume, KINDS, MAX_DONE, startRequest, type Answers, type Block, type Done } from '../utils/firstResume';
 import AiMark from './icons/AiMark';
+import ReadingLine from './shared/ReadingLine';
 
 const FIELD =
   'ph-no-capture w-full min-h-11 px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-base text-ink placeholder:text-ink/60 focus:outline-none focus:ring-2 focus:ring-accent-text';
@@ -83,15 +84,22 @@ export default function StartQuestions({ answers, onChange, onBack, onDone }: Pr
   };
 
   if (writing) {
+    const texts = [answers.goal, answers.course, ...answers.done.map((d) => d.notes)].filter((t) => t.trim());
     return (
-      <div className="rounded-xl bg-ink p-8 text-center text-white" data-testid="start-writing">
-        <AiMark onInk working className="mx-auto h-10 w-10" />
-        <h3 ref={heading} tabIndex={-1} className="mt-4 text-lg font-extrabold focus:outline-none">
-          Writing your resume
-        </h3>
-        <p role="status" className="mt-1 text-sm text-white/70">
-          {status || 'This takes a few seconds. We only use what you told us.'}
-        </p>
+      <div className="space-y-4 rounded-xl bg-ink p-4 text-white sm:p-6" data-testid="start-writing">
+        <div>
+          <h3 ref={heading} tabIndex={-1} className="flex items-center gap-2 text-2xl font-extrabold tracking-tight focus:outline-none">
+            <AiMark onInk working className="h-6 w-6" />
+            Writing your resume
+          </h3>
+          <p role="status" className="mt-1 text-sm text-white/70">{status || 'This takes about ten seconds.'}</p>
+        </div>
+        <ReadingLine texts={texts} />
+        <div aria-hidden="true" className="flex gap-1">
+          {Array.from({ length: 12 }, (_, i) => (
+            <span key={i} data-state="reading" className="coach-cell min-w-0 max-w-10 flex-1" style={{ animationDelay: `${i * 130}ms` }} />
+          ))}
+        </div>
       </div>
     );
   }
@@ -205,10 +213,6 @@ export default function StartQuestions({ answers, onChange, onBack, onDone }: Pr
               );
             })}
           </ul>
-          <p className="mt-4 text-xs text-ink/60">
-            OpenAI gets your job title, course, roles and notes. It does not get the school, where or when boxes.{' '}
-            <a href="/privacy-policy" target="_blank" rel="noopener" className="underline">Privacy</a>
-          </p>
         </>
       )}
 
@@ -229,6 +233,12 @@ export default function StartQuestions({ answers, onChange, onBack, onDone }: Pr
           {step < 3 ? <>Next <MdArrowForward aria-hidden="true" /></> : <><AiMark /> {error ? 'Try again' : 'Write my resume'}</>}
         </button>
       </div>
+      {step === 3 && (
+        <p className="mt-3 text-right text-xs text-ink/60">
+          By clicking Write my resume, you accept our{' '}
+          <a href="/privacy-policy" target="_blank" rel="noopener" className="underline">Privacy Policy</a>.
+        </p>
+      )}
     </form>
   );
 }
