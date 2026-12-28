@@ -59,6 +59,7 @@ export default function HeroFan() {
         gsap.set(labels, { autoAlpha: 0 }); // they are only `invisible`, so opacity would start at 1 and flash
         const deal = { duration: still ? 0 : 1, ease: "back.out(1.35)", stagger: still ? 0 : { each: 0.035, from: "center" as const } };
         hovers.current = wide!;
+        dragged.current = false; // a drag before a rotation must not eat taps after it
 
         if (!wide) {
           const hand = { pos: active.current };
