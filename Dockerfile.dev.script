@@ -10,7 +10,6 @@ WORKDIR /app
 
 # Install system dependencies
 RUN apt-get update && apt-get install -y \
-    wkhtmltopdf \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
 

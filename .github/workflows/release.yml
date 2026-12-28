@@ -26,7 +26,7 @@ jobs:
             code:
               - 'resume-builder-ui/**'
               - 'app.py'
-              - 'resume_generator*.py'
+              - 'resume_generator_docx.py'
               - 'templates/**'
               - 'requirements.txt'
               - 'package*.json'
