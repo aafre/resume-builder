@@ -39,4 +39,10 @@ describe("hero sheets", () => {
       expect(getJobExampleBySlug(slug), slug).toBeDefined();
     }
   });
+
+  it("names the front sheet on the small-screen button and opens it", () => {
+    render(<MemoryRouter><HeroFan /><Path /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: "View Software Engineer resume" }));
+    expect(screen.getByRole("status").textContent).toBe("/examples/software-engineer");
+  });
 });
