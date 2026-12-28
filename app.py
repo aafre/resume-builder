@@ -191,10 +191,16 @@ def pdf_generation_worker(
         data = resume_generator.normalize_sections(
             resume_generator.load_resume_data(yaml_path)
         )
-        resume_generator.generate_pdf(
-            template_name, data, str(output_path), str(session_icons_dir), session_id=session_id
-        )
         pdf_path = Path(output_path)
+        try:
+            resume_generator.generate_pdf(
+                template_name, data, str(output_path), str(session_icons_dir), session_id=session_id
+            )
+        except OSError as e:
+            # wkhtmltopdf reports a missing icon as an error but still writes the PDF
+            if not pdf_path.exists() or pdf_path.stat().st_size == 0:
+                raise
+            logging.warning(f"PDF written with a problem. Session: {session_id}: {e}")
         if not pdf_path.exists() or pdf_path.stat().st_size == 0:
             raise RuntimeError("PDF file was not created")
         return {"success": True, "output": str(output_path)}
