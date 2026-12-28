@@ -256,13 +256,13 @@ export async function requestDetails(answers: Answers, places: Place[], session:
   return details;
 }
 
-export async function requestTalents(answers: Answers, session: Session): Promise<string[]> {
-  const { skills } = await post<{ skills: string[] }>(
+/** Skills to tap, and what people may count on them for. */
+export async function requestTalents(answers: Answers, session: Session): Promise<{ skills: string[]; strengths: string[] }> {
+  return post<{ skills: string[]; strengths: string[] }>(
     { task: 'talents', ...baseRequest(answers), places: answers.places.map(placeRequest), have: allSkills(answers).filter(sendable) },
-    { skills: filled },
+    { skills: filled, strengths: filled },
     session
   );
-  return skills;
 }
 
 export async function requestResume(answers: Answers, session: Session): Promise<Written> {
@@ -272,6 +272,7 @@ export async function requestResume(answers: Answers, session: Session): Promise
       ...baseRequest(answers),
       places: answers.places.filter(isFilled).map(placeRequest),
       skills: allSkills(answers).filter(sendable),
+      strengths: answers.strengths,
       years: yearsWorked(answers),
     },
     { summary: filled, places: (p) => filled(p?.id) && Array.isArray(p.lines) && p.lines.every(filled), skills: filled },

@@ -1,9 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { MdAdd, MdArrowBack, MdArrowForward, MdCheck, MdClose, MdRefresh } from 'react-icons/md';
 import type { Section } from '../../types';
-import {
-  allSkills, buildResume, includes, MAX_PLACES, newPlace, toggle, withoutCut, type Place,
-} from '../../utils/resumeWizard';
+import { allSkills, buildResume, includes, MAX_PLACES, newPlace, toggle, withoutCut, type Place, MAX_STRENGTHS, isFilled } from '../../utils/resumeWizard';
 import AiMark from '../icons/AiMark';
 import ModalShell from '../shared/ModalShell';
 import ReadingLine from '../shared/ReadingLine';
@@ -14,6 +12,7 @@ const FIELD =
   'w-full min-h-12 px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-base text-ink placeholder:text-ink/60 focus:outline-none focus:ring-2 focus:ring-accent-text';
 const LABEL = 'block text-sm font-medium text-ink mb-1.5';
 const STEPS = ['Job', 'Education', 'Experience', 'What you did', 'Skills'];
+const NUDGE = 'Add one thing you have done, even a class project. It makes a much stronger resume.';
 const JOBS = ['Retail assistant', 'Barista', 'Office administrator', 'Customer service', 'Warehouse worker', 'Care assistant', 'Teaching assistant', 'Software engineer', 'Electrician apprentice'];
 const LEVELS = ['High school', 'College or sixth form', 'Trade or apprenticeship', "Bachelor's degree", "Master's degree", 'PhD'];
 
@@ -93,7 +92,7 @@ interface Props {
 /** Five steps, mostly taps, for someone with nothing to import. The page fills in beside them. */
 export default function ResumeWizard({ name, onClose, onBack, onDone }: Props) {
   const wizard = useWizard();
-  const { step, at, answers, ideas, details, talents, written, cut, busy, errors, patch, setAnswers, setPlace } = wizard;
+  const { step, at, answers, ideas, details, talents, strengths, written, cut, busy, errors, patch, setAnswers, setPlace } = wizard;
   const id = useId();
   const [opening, setOpening] = useState(false);
   const [back, setBack] = useState(false);
@@ -257,6 +256,7 @@ export default function ResumeWizard({ name, onClose, onBack, onDone }: Props) {
                 onAdd={(title) => addPlace(title, 'job')}
               />
             )}
+            {!stuck && !answers.places.length && <p className="mt-4 text-sm text-ink/60">{NUDGE}</p>}
             {stuck && <p className="mt-4 text-sm text-ink/60">Pick at least one, or go back and add what you studied.</p>}
           </>
         );
@@ -332,6 +332,28 @@ export default function ResumeWizard({ name, onClose, onBack, onDone }: Props) {
             {busy.talents && <div className={mine.length ? 'mt-4' : ''}><Waiting label="Finding skills that match what you did" /></div>}
             {problem(errors.talents, wizard.loadTalents)}
             <AddOwn label="Languages, certificates or anything else" placeholder="e.g. Spanish, first aid certificate" max={60} onAdd={(skill) => !includes(mine, skill) && toggleSkill(skill)} />
+            {(strengths.length > 0 || answers.strengths.length > 0) && (
+              <div className="mt-8">
+                <p className={LABEL}>What do people count on you for?</p>
+                <p className="mb-3 text-sm text-ink/60">Pick up to {MAX_STRENGTHS}. They go into your summary.</p>
+                <Pills label="What people count on you for">
+                  {[...answers.strengths.filter((s) => !includes(strengths, s)), ...strengths].map((strength) => {
+                    const on = includes(answers.strengths, strength);
+                    return (
+                      <Pill key={strength} on={on} disabled={!on && answers.strengths.length >= MAX_STRENGTHS} onClick={() => setAnswers((old) => ({ strengths: toggle(old.strengths, strength) }))}>
+                        {strength[0].toUpperCase() + strength.slice(1)}
+                      </Pill>
+                    );
+                  })}
+                </Pills>
+              </div>
+            )}
+            {!answers.places.some(isFilled) && (
+              <div className="mt-8 rounded-lg border border-ink/10 bg-white px-4 py-3 text-sm text-ink/80">
+                <p>{NUDGE}</p>
+                <button type="button" onClick={() => go(answers.places.length ? 4 : 3)} className="min-h-11 font-semibold text-accent-text underline">Add something I did</button>
+              </div>
+            )}
             {errors.write && (
               <div role="alert" className="mt-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
                 <p>{errors.write}</p>

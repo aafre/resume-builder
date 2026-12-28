@@ -31,9 +31,13 @@ export interface Answers {
   /** Places ever added. Ids are never used twice, or a new place would get a removed one's ideas. */
   made: number;
   skills: string[];
+  /** What people count on them for. They go into the summary. */
+  strengths: string[];
 }
 
-export const NO_ANSWERS: Answers = { goal: '', level: '', course: '', school: '', finish: '', places: [], made: 0, skills: [] };
+export const MAX_STRENGTHS = 3;
+
+export const NO_ANSWERS: Answers = { goal: '', level: '', course: '', school: '', finish: '', places: [], made: 0, skills: [], strengths: [] };
 
 /** What the AI wrote. Anything it left out stays in the person's own words. */
 export interface Written {
@@ -94,7 +98,11 @@ const lastYear = ({ when }: Place) =>
 
 /** The resume so far. Also what they get if the AI cannot write it: tapped tasks already read as lines. */
 export function buildResume(answers: Answers, written?: Written): Section[] {
-  const { goal, level, course, school, finish, places } = answers;
+  const { goal, level, course, school, finish, places, strengths } = answers;
+  const summary = [
+    goal.trim() && `Looking for work as: ${goal.trim()}.`,
+    strengths.length && `Known for ${strengths.join(', ').replace(/, ([^,]*)$/, ' and $1')}.`,
+  ].filter(Boolean).join(' ');
   const entry = (p: Place) => {
     const own = [p.about, p.win, ...p.tasks].map((t) => t.trim()).filter(Boolean);
     const lines = written?.places.find((w) => w.id === p.id)?.lines;
@@ -120,7 +128,7 @@ export function buildResume(answers: Answers, written?: Written): Section[] {
   const workFirst = yearsWorked(answers) !== undefined;
 
   return [
-    { name: 'Professional Summary', type: 'text', content: written?.summary || (goal.trim() ? `Looking for work as: ${goal.trim()}` : '') },
+    { name: 'Professional Summary', type: 'text', content: written?.summary || summary },
     ...(workFirst ? [] : [education]),
     { name: 'Experience', type: 'experience', content: jobs },
     ...(others.length ? [{ name: 'Projects and Activities', type: 'experience', content: others }] : []),

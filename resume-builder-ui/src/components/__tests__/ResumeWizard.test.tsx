@@ -52,7 +52,7 @@ describe('the resume wizard', () => {
     onDone.mockResolvedValue(true);
     vi.mocked(requestPlaces).mockResolvedValue([{ label: 'Shop job', title: 'Shop Assistant', kind: 'job' }]);
     vi.mocked(requestDetails).mockResolvedValue([{ id: 'p1', prompt: 'What sort of shop?', tasks: ['Ran the till', 'Served customers'], tools: ['Till'], asks: [{ question: 'How often?', options: ['every week', 'every day'] }], win: null }]);
-    vi.mocked(requestTalents).mockResolvedValue(['Card payments', 'Stock control']);
+    vi.mocked(requestTalents).mockResolvedValue({ skills: ['Card payments', 'Stock control'], strengths: ['staying calm', 'spotting mistakes', 'explaining things simply', 'turning up early'] });
     vi.mocked(requestResume).mockResolvedValue({ summary: 'Shop worker.', places: [{ id: 'p1', lines: ['Ran the till every week', 'Second line'] }], skills: ['Card payments'] });
   });
   afterEach(cleanup);
@@ -172,6 +172,35 @@ describe('the resume wizard', () => {
     expect(screen.queryByRole('heading', { name: 'Experience' })).toBeNull();
     await click('Open in the editor');
     expect(onDone.mock.calls[0][1].map((s: { name: string }) => s.name)).toEqual(['Professional Summary', 'Education', 'Projects and Activities', 'Skills']);
+  });
+
+  it('takes up to three strengths, and shows them on the page', async () => {
+    await toSkills();
+    for (const name of ['Staying calm', 'Spotting mistakes', 'Explaining things simply']) await click(name);
+    expect(screen.getByRole('button', { name: 'Turning up early' })).toBeDisabled();
+    expect(within(screen.getByTestId('wizard-page')).getByText(/Known for staying calm, spotting mistakes and explaining things simply\./)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add something I did' })).toBeNull();
+    await click('Write my resume');
+    expect(vi.mocked(requestResume).mock.calls[0][0].strengths).toHaveLength(3);
+  });
+
+  it('asks for one thing they did when there is none, without blocking them', async () => {
+    await start();
+    await click('Barista');
+    await click('Next');
+    await click('High school');
+    await click('Next');
+    await click('Next');
+    expect(screen.getByRole('button', { name: 'Write my resume' })).toBeEnabled();
+    await click('Add something I did');
+    await screen.findByRole('heading', { name: 'Where have you picked up experience?' });
+  });
+
+  it('opens a draft saved before strengths existed', async () => {
+    sessionStorage.setItem('resume-steps', JSON.stringify({ step: 5, answers: { goal: 'Chef', level: '', course: '', school: '', finish: '', places: [], made: 0, skills: [] } }));
+    render(modal());
+    await click(/Build my resume step by step/);
+    await screen.findByRole('heading', { name: 'What are you good at?' });
   });
 
   it('stays on the page when the resume cannot be created', async () => {

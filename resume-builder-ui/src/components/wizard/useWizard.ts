@@ -14,6 +14,8 @@ interface Draft {
   ideas: PlaceIdea[];
   details: Record<string, Details>;
   talents: string[];
+  /** Strengths to tap. */
+  strengths: string[];
   /** What the ideas and skills were asked for, so that going back asks again only after a change. */
   ideasFor: string;
   talentsFor: string;
@@ -21,13 +23,14 @@ interface Draft {
   cut: string[];
 }
 
-const EMPTY: Draft = { step: 1, at: 0, answers: NO_ANSWERS, ideas: [], details: {}, talents: [], ideasFor: '', talentsFor: '', cut: [] };
+const EMPTY: Draft = { step: 1, at: 0, answers: NO_ANSWERS, ideas: [], details: {}, talents: [], strengths: [], ideasFor: '', talentsFor: '', cut: [] };
 const KEY = 'resume-steps';
 
 // Private windows can refuse storage: the wizard then only forgets on a reload
 function load(): Draft {
   try {
-    return { ...EMPTY, ...JSON.parse(sessionStorage.getItem(KEY) ?? '{}') };
+    const saved = JSON.parse(sessionStorage.getItem(KEY) ?? '{}');
+    return { ...EMPTY, ...saved, answers: { ...NO_ANSWERS, ...saved.answers } };
   } catch {
     return EMPTY;
   }
@@ -105,7 +108,7 @@ export function useWizard() {
   const loadTalents = () => {
     const talentsFor = [answers.goal, ...answers.places.flatMap((p) => [p.title, ...p.tasks, ...p.tools])].join('|');
     if (talentsFor === draft.talentsFor && draft.talents.length) return;
-    run('talents', (s) => requestTalents(answers, s), (talents) => patch({ talents, talentsFor }));
+    run('talents', (s) => requestTalents(answers, s), ({ skills, strengths }) => patch({ talents: skills, strengths, talentsFor }));
   };
   const write = () => {
     patch({ written: undefined, cut: [] });
