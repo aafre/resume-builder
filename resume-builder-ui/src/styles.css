@@ -866,6 +866,8 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  /* body is one screen tall. Shrunk to fit it, #root let the sticky header go after one screen. */
+  flex-shrink: 0;
 }
 
 main {
