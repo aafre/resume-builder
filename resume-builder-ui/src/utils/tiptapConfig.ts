@@ -15,7 +15,7 @@ import { Underline } from '@tiptap/extension-underline';
 import { Strike } from '@tiptap/extension-strike';
 
 /**
- * Same rule as the backend's markdown_links (resume_generator.py): http(s)/mailto pass,
+ * Same rule as the backend's link_target (utils/markdown.py): http(s)/mailto pass,
  * scheme-less gets https://, any other scheme (javascript:, data:, file:) is refused.
  */
 export const safeLinkHref = (url: string): string | null => {

@@ -7,8 +7,7 @@ from docx import Document
 from docx.oxml.ns import qn
 
 import app as app_module
-import resume_generator as rg
-import resume_generator_latex
+from utils import markdown as rg
 
 RESUME = {
     "contact_info": {
@@ -86,15 +85,15 @@ def test_link_address_is_not_formatted():
     text = "**[a](https://x.com/a_b_c)** and _it_"
     assert str(rg.convert_markdown_formatting_to_html(rg.convert_markdown_links_to_html(text))) == (
         '<strong><a href="https://x.com/a_b_c">a</a></strong> and <em>it</em>')
-    latex = app_module.convert_markdown_formatting_to_latex(app_module.convert_markdown_links_to_latex(text))
-    assert latex == r"\textbf{\href{https://x.com/a\_b\_c}{a}} and \textit{it}"
+    runs = app_module._markdown_to_runs(text)
+    assert [(r["t"], r["b"], r["i"], r["l"]) for r in runs] == [
+        ("a", True, False, "https://x.com/a_b_c"), (" and ", False, False, None), ("it", False, True, None)]
 
 
 @pytest.mark.parametrize("text", ["Modern C++ (C++17)", "C++/C++11", "Notepad++, g++", "snake_case_name", "file_name and other_name"])
 def test_plus_and_underscore_inside_words_are_text(text):
     assert str(rg.convert_markdown_formatting_to_html(text)) == text
-    for module in (app_module, resume_generator_latex):
-        assert module.convert_markdown_formatting_to_latex(text) == text.replace("_", r"\_")
+    assert [r["t"] for r in app_module._markdown_to_runs(text)] == [text]
 
 
 def test_plus_and_underscore_still_format_whole_words():

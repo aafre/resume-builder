@@ -1,4 +1,4 @@
-// Typst version of resume.tex.
+// The classic design, first made in LaTeX.
 // Data arrives as values via data.json (never parsed as markup), so no escaping.
 // Markdown fields arrive pre-split into runs: [{t, b, i, s, u, l}, ...].
 
