@@ -2,6 +2,159 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.39.0] - 2026-12-28
+
+### 🚀 Features
+
+- **export:** Build an editable Word file from the resume
+- **editor:** Download the resume as Word
+- **editor:** Match the open resume to a job description
+- **pdf:** Choose A4 or US Letter for any design
+- **ai:** Move from gpt-4o-mini to gpt-6-luna
+- **db:** Add atomic daily limit reservation for AI calls
+- **tailor-resume:** Add request limits and honest-edit checks
+- **tailor-resume:** Add fail-closed edge function
+- **tailor:** Collect rewordable resume text and apply edits
+- **tailor:** Flag job keywords an edit would add
+- **tailor:** Add tailor-resume client and analytics
+- **tailor-resume:** Add review and job-match prompts
+- **tailor-resume:** Review lines and match a job by meaning
+- **tailor:** Move the client to review and job-match requests
+- **tailor-resume:** Add proofread and first-line prompts
+- **tailor-resume:** Add small fixes and first-line picks to review
+- **tailor:** Return fixes and first-line picks from a review
+- **review:** Add line helpers and the word animation
+- **editor:** Review the resume in place, not in a modal
+- **editor:** Add the AI mark, tooltip and on-ink button
+- **review:** Explain each fix and take them one at a time
+- **review:** Undo and redo every AI change, also after a refresh
+- **tailor:** Refine lines on request, ask less, let people choose UK or US
+- **review:** Rewrite any line, improve all, choose spelling, offer a job post
+- **review:** Show their own lines while AI reads, then a map of the resume
+- **review:** Dock undo and next line in thumb reach on phones
+- **review:** Suggest skills to add or remove
+- **review:** Show skill changes with their reason and undo
+- **review:** Drop rewrites that do not beat the original line
+- **review:** Match the whole resume and suggest where answers go
+- **review:** Label the job button by what it does
+- **landing:** Spread example resumes as a fan in the hero
+- **tailor:** Write a first resume from rough notes
+- **start:** Answer 3 questions when you have no resume
+- **start:** Show their notes being read, and shorten the privacy line
+- **resumes:** Put a given name on a new resume
+- **resumes:** Keep the given name in the 3-question start
+- **landing:** Tell one resume's story below the logos
+- **db:** Count each AI function's site limit on its own
+- **tailor-resume:** Suggest what to tap and write the resume from it
+- **landing:** Name the step-by-step start
+- **start:** Build a resume step by step, mostly by tapping
+- **ai:** Write a punchier summary and offer strengths to tap
+- **start:** Ask what people count on them for, and nudge for experience
+
+### 🐛 Bug Fixes
+
+- **import:** Keep slash dates, accept any language, explain scans
+- **import:** Stop cutting off long resumes and rejecting unscored ones
+- **import:** Accept files with no MIME type, track failure causes
+- **import:** Use the current session for dropped files
+- **pdf:** Keep underscores in link addresses
+- **pdf:** Print underscores in Classic contact details and headings
+- **modal:** Open dialogs at the top on small screens
+- **format:** Keep C++ and snake_case as typed
+- **keywords:** Count listed two-word skills mentioned once
+- **import:** Read link URLs behind clickable text in PDFs
+- **import:** Keep inline skill lists inline
+- **import:** Stop silent content loss and flag missing lines
+- **editor:** Show AI import warnings in the review banner
+- **import:** Say when Cloudflare needs a click
+- **import:** Make the import status message easier to read
+- **export:** Let Word break pages between short entries
+- **import:** Count every AI import towards the daily limit
+- **analytics:** Label scanned files as no_text
+- **tailor-resume:** Fit full-size requests in 3-byte scripts
+- **tailor:** Pass over experience bullets that are not text
+- **tailor-resume:** Check CJK text and other-script digits
+- **tailor:** Hold back lines naming a bare domain
+- **tailor-resume:** Word the voice rule for the model
+- **tailor-resume:** Keep a fix from changing what a line says
+- **tailor-resume:** Lower the site-wide cap to 500 a day
+- **review:** Undo a fix with the original line breaks
+- **review:** Add a gap line to a job created after the review
+- **editor:** Stop text fields echoing changes from outside
+- **review:** Show each slip and match full stops in rewrites
+- **editor:** Stop action tooltips opening on tap
+- **tailor:** Think longer on refine and slips, tighten spelling rules
+- **review:** Keep undo off a matching line the person wrote
+- **review:** Keep the improve-all undo working after one line is undone
+- **review:** Keep the spelling menu readable in Safari
+- **editor:** Stop iPhones zooming in on list fields
+- **review:** Accept skill lists without a name
+- **review:** Keep same-named skill lists apart and fill empty ones
+- **review:** Count years worked without gaps, and name the field
+- **prerender:** Keep ad markup out of saved HTML
+- **hydration:** Adopt prerendered HTML instead of rebuilding it
+- **html:** Preconnect to the configured Supabase host
+- **hydration:** Keep the year and jobs cache out of first render
+- **hydration:** Keep the page when its chunk fails to load
+- **landing:** Stop hero role labels flashing on load
+- **landing:** Make the hero fan swipeable on small screens
+- **landing:** Keep hero taps working after a tablet rotates
+- **start:** Say what the questions window is for
+- **pdf:** Drop the separator beside a blank company, school or date
+- **layout:** Keep the sticky header past the first screen
+- **start:** Keep each place's ideas its own and drop empty sections
+- **pdf:** Format dates and years on classic resumes
+- **auth:** Clear wizard answers on sign-out
+
+### 🚜 Refactor
+
+- **turnstile:** Report unreachable apart from rejected
+
+### 📚 Documentation
+
+- **privacy:** Name the current OpenAI model
+- **deploy:** Add tailor-resume deploy step
+- **privacy:** Disclose resume review
+- **privacy:** Say what the 3 questions send to OpenAI
+- **privacy:** Say what the resume wizard sends
+- **privacy:** Say that picked strengths go to the AI
+
+### ⚡ Performance
+
+- **templates:** Serve prerendered /templates to every visitor
+- **static:** Cache hashed /assets for a year
+- **landing:** Load the visible fan sheets eagerly
+- **auth:** Keep the Supabase SDK out of the first load
+- **landing:** Add 300px fan images for phones
+- **templates:** Move the mobile ad below the hero
+- **landing:** Load every hero sheet early, smaller on phones
+- **prerender:** Drop the saved Supabase preload
+- **landing:** Fetch the LCP hero sheet first
+- **landing:** Load company logos after the hero
+
+### 🎨 Styling
+
+- **review:** Keep the bars small on a short resume
+
+### 🧪 Testing
+
+- **pdf:** Register the contact text filter in older tests
+- **import:** Add repeat-run regression set for the AI step
+- **import:** Report model, speed and tokens in the regression set
+- **db:** Cover reserve_ai_call limits and permissions
+- **parse-resume:** Pin Turnstile verify behaviour
+- **tailor-resume:** Add prompt regression set
+- **tailor:** Drop any cast and unused binding in edit tests
+- **tailor-resume:** Drop an unknown verdict that has a question
+- **tailor-resume:** Expect the job post in a review
+- **editor:** Cover the in-place resume review
+- **prerender:** Check hydration on every route users get
+
+### ⚙️ Miscellaneous Tasks
+
+- **docker:** Skip nested node_modules, pass Turnstile key to DEV builds
+- **landing:** Fix hero button indentation
+
 ## [3.38.0] - 2026-12-26
 
 ### 🚀 Features
