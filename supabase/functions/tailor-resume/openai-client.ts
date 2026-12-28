@@ -10,11 +10,11 @@ export const MODEL = 'gpt-6-luna';
 // Per call. Hidden reasoning counts too. 80 weak lines come to about 10,000 reply tokens at most.
 const MAX_OUTPUT_TOKENS = 16000;
 
-/** The field of each prompt's reply that holds its list. */
-const LIST = { start: 'blocks', review: 'items', refine: 'items', fix: 'items', lead: 'leads', job: 'requirements', skills: 'skills', compare: 'pairs' } as const;
+/** The field of each prompt's reply that holds its list. The wizard's replies are kept whole. */
+const LIST: Partial<Record<PromptName, string>> = { review: 'items', refine: 'items', fix: 'items', lead: 'leads', job: 'requirements', skills: 'skills', compare: 'pairs' };
 
 // Low effort missed the second slip in a line and gave up on lines it could improve.
-const EFFORT = { start: 'low', review: 'low', refine: 'medium', fix: 'medium', lead: 'low', job: 'low', skills: 'low', compare: 'low' } as const;
+const EFFORT = { places: 'low', place: 'low', talents: 'low', write: 'low', review: 'low', refine: 'medium', fix: 'medium', lead: 'low', job: 'low', skills: 'low', compare: 'low' } as const;
 
 export async function askAI(prompt: PromptName, data: object, model = MODEL): Promise<{ list: unknown[]; usage?: any }> {
   const completion = await openai.chat.completions.create({
@@ -37,7 +37,9 @@ export async function askAI(prompt: PromptName, data: object, model = MODEL): Pr
   // A JSON.parse error quotes its input, which is resume text, so it must not reach the logs.
   let list: unknown;
   try {
-    list = JSON.parse(completion.choices[0]?.message?.content ?? '')[LIST[prompt]];
+    const reply = JSON.parse(completion.choices[0]?.message?.content ?? '');
+    const field = LIST[prompt];
+    list = field ? reply[field] : [reply];
   } catch {
     throw new Error('Unreadable reply');
   }

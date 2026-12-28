@@ -1,5 +1,5 @@
 /**
- * First resume (task "start"): turns someone's rough notes into resume lines.
+ * Resume wizard (wizard.ts): ideas to tap, then a resume from what was tapped.
  * Resume review (task "review"): rewrites or asks about weak lines, corrects slips and picks
  * each job's first line. With skill lists, it also suggests skills to add or remove. Refine (task "refine"): tries to rewrite every line sent. Job match (task "job"): checks a job description against the resume.
  *
@@ -11,7 +11,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.38.0';
 import { checkTurnstileToken } from '../parse-resume/utils/turnstile.ts';
 import { askAI } from './openai-client.ts';
-import { ERRORS, parseRequest, runTask, type TailorErrorCode } from './tailor.ts';
+import { ERRORS, parseRequest, runTask, type Ask, type TailorErrorCode } from './tailor.ts';
+import { parseWizard, runWizard } from './wizard.ts';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -22,9 +23,9 @@ const CORS_HEADERS = {
 // Real requests are far under. Every field at its cap in a 3-byte script would be over,
 // and is refused.
 const MAX_BODY_BYTES = 128 * 1024;
-const MAX_PER_USER_PER_DAY = 40;
-const MAX_PER_IP_PER_DAY = 60;
-const MAX_SITE_PER_DAY = 500;
+// Requests in 24 hours, counted apart. A wizard resume takes about 4 requests and up to 9 AI calls.
+const REVIEW_CAPS = { p_fn: 'tailor-resume', p_user_cap: 40, p_ip_cap: 60, p_site_cap: 500 };
+const WIZARD_CAPS = { p_fn: 'resume-wizard', p_user_cap: 40, p_ip_cap: 100, p_site_cap: 2000 };
 
 const respond = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -68,8 +69,10 @@ Deno.serve(async (req: Request) => {
     } = await supabaseAdmin.auth.getUser(token);
     if (authError || !user) return fail('auth');
 
-    const request = body === null ? null : parseRequest(body);
-    if (!request) return fail('invalid');
+    const wizard = body === null ? null : parseWizard(body);
+    const request = body === null || wizard ? null : parseRequest(body);
+    const botToken = (wizard ?? request)?.turnstile_token;
+    if (botToken === undefined) return fail('invalid');
 
     const ip =
       req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for')?.split(',')[0].trim() || null;
@@ -79,17 +82,14 @@ Deno.serve(async (req: Request) => {
       console.error('TURNSTILE_SECRET not set');
       return fail('busy');
     }
-    const human = await checkTurnstileToken(request.turnstile_token, secret, ip);
+    const human = await checkTurnstileToken(botToken, secret, ip);
     if (human !== 'ok') return fail(human === 'rejected' ? 'bot_check' : 'busy');
 
     // A reservation is spent even if OpenAI then fails. A NULL cap would switch it off.
     const { data: slot, error: reserveError } = await supabaseAdmin.rpc('reserve_ai_call', {
-      p_fn: 'tailor-resume',
       p_user_id: user.id,
       p_ip: ip,
-      p_user_cap: MAX_PER_USER_PER_DAY,
-      p_ip_cap: MAX_PER_IP_PER_DAY,
-      p_site_cap: MAX_SITE_PER_DAY,
+      ...(wizard ? WIZARD_CAPS : REVIEW_CAPS),
     });
     if (reserveError || slot !== 'ok') {
       console.warn('reserve_ai_call refused:', reserveError?.message ?? slot);
@@ -98,7 +98,9 @@ Deno.serve(async (req: Request) => {
     }
 
     try {
-      const result = await runTask(request, async (prompt, data) => (await askAI(prompt, data)).list);
+      const ask: Ask = async (prompt, data) => (await askAI(prompt, data)).list;
+      const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+      const result = wizard ? await runWizard(wizard, ask, today) : await runTask(request!, ask);
       const counts = Object.entries(result).map(([name, list]) => `${name}=${list.length}`);
       console.log(`tailor-resume kept: ${counts.join(' ')}`);
       return respond(200, { success: true, ...result });

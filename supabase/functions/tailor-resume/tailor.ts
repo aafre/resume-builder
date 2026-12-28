@@ -36,8 +36,6 @@ export type TailorRequest = { items: TailorItem[]; turnstile_token: string | nul
   /** Always tries each line, where a review may call it strong. */
   | { task: 'refine'; samples?: string[]; spelling?: Spelling }
   | { task: 'job'; job: string }
-  /** A first resume. Each item's text is their rough note about one thing they have done. */
-  | { task: 'start'; goal: string; study?: string }
 );
 
 export interface Suggestion {
@@ -84,12 +82,6 @@ export interface Requirement {
   place: 'skills' | 'summary' | 'job';
 }
 
-/** What was written for one item, or for "summary" or "skills". */
-export interface Block {
-  id: string;
-  lines: string[];
-}
-
 export const ERRORS = {
   invalid: [400, "That request couldn't be read. A job description needs at least 50 characters."],
   auth: [401, 'Your session has ended. Refresh the page and try again.'],
@@ -102,7 +94,7 @@ export const ERRORS = {
 
 export type TailorErrorCode = keyof typeof ERRORS;
 
-const isText = (value: unknown, max: number): value is string =>
+export const isText = (value: unknown, max: number): value is string =>
   typeof value === 'string' && value.length <= max;
 const isOptional = (value: unknown, max: number): value is string | undefined =>
   value === undefined || isText(value, max);
@@ -128,8 +120,8 @@ export function parseRequest(body: string): TailorRequest | null {
     return null;
   }
 
-  const { task, job, goal, study, items, samples, spelling, skills, turnstile_token = null } = data ?? {};
-  if (task !== 'review' && task !== 'refine' && task !== 'job' && task !== 'start') return null;
+  const { task, job, items, samples, spelling, skills, turnstile_token = null } = data ?? {};
+  if (task !== 'review' && task !== 'refine' && task !== 'job') return null;
   if (turnstile_token !== null && typeof turnstile_token !== 'string') return null;
   if (!Array.isArray(items) || items.length < 1 || items.length > 80) return null;
 
@@ -151,13 +143,6 @@ export function parseRequest(body: string): TailorRequest | null {
   }
   if (new Set(clean.map((i) => i.id)).size !== clean.length) return null;
   if (clean.reduce((total, i) => total + i.text.length, 0) > 15000) return null;
-
-  if (task === 'start') {
-    if (!isText(goal, 120) || !goal.trim() || !isOptional(study, 200) || clean.length > 8) return null;
-    // These would be taken for the blocks that belong to the whole resume
-    if (clean.some((i) => i.id === 'summary' || i.id === 'skills')) return null;
-    return { task, goal: goal.trim(), ...(study?.trim() && { study: study.trim() }), items: clean, turnstile_token };
-  }
 
   const posting = typeof job === 'string' ? job.trim() : '';
   const readable = posting.length >= 50 && posting.length <= 8000;
@@ -191,7 +176,7 @@ interface Word {
   opens: boolean;
 }
 
-function words(text: string): Word[] {
+export function words(text: string): Word[] {
   return text
     .normalize('NFKC')
     .replace(CJK, ' $& ')
@@ -243,7 +228,7 @@ function barelyChanges(before: string, after: string): boolean {
  * opens a sentence, a number written as a word, and a number reused for something else. It
  * over-drops German, which capitalises every noun. The person still accepts each one by hand.
  */
-function usable(next: string, item: TailorItem): boolean {
+export function usable(next: string, item: TailorItem): boolean {
   const squash = (text: string) => text.replace(/\s+/g, ' ').trim();
   // A longer line could not be sent back.
   if (next.length > MAX_LINE || squash(next) === squash(item.text)) return false;
@@ -262,7 +247,7 @@ function usable(next: string, item: TailorItem): boolean {
   return !invented && (!!item.answer || !barelyChanges(item.text, next));
 }
 
-const trimmed = (value: unknown): string | null =>
+export const trimmed = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() ? value.trim() : null;
 
 /** The model's review, keeping only what can be shown, with at most `maxAsks` questions. */
@@ -473,28 +458,6 @@ export function cleanSkills(raw: unknown[], lists: SkillList[], items: TailorIte
   return [...most('add'), ...most('remove')];
 }
 
-/** The model's first resume, keeping only lines that say no more than the person did. */
-export function cleanBlocks(raw: unknown[], { goal, study, items }: { goal: string; study?: string; items: TailorItem[] }): Block[] {
-  const all = [study, ...items.flatMap((i) => [i.context, i.text])].join('\n');
-  // Text is empty so that the note counts as what they answered
-  const sources = new Map<string, { item: TailorItem; most: number }>([
-    ['summary', { item: { id: 'summary', text: '', answer: all, context: goal }, most: 1 }],
-    ['skills', { item: { id: 'skills', text: '', answer: all }, most: 8 }],
-    ...items.map((i) => [i.id, { item: { id: i.id, text: '', answer: i.text, context: i.context }, most: 4 }] as const),
-  ]);
-  const kept: Block[] = [];
-  for (const entry of raw) {
-    const { id, lines } = (entry ?? {}) as Record<string, unknown>;
-    const source = sources.get(id as string);
-    if (!source || !Array.isArray(lines)) continue;
-    sources.delete(id as string);
-    const good = lines.map(trimmed).filter((l): l is string => !!l && usable(l, source.item));
-    const unique = good.filter((l, i) => good.findIndex((g) => g.toLowerCase() === l.toLowerCase()) === i);
-    if (unique.length) kept.push({ id: id as string, lines: unique.slice(0, source.most) });
-  }
-  return kept;
-}
-
 /** Each job's lines, for the jobs with more than one. */
 function leadRoles(items: TailorItem[]) {
   const roles = new Map<string, { id: string; title: string; lines: { id: string; text: string }[] }>();
@@ -513,9 +476,9 @@ const MAX_ASKS = 5;
 // ponytail: English headings only. In another language the prompt has to notice.
 const isHobby = ({ role, context }: TailorItem) => !role && /\b(?:hobb(?:y|ies)|interests|pastimes?)\b/i.test(context ?? '');
 
-export type PromptName = 'start' | 'review' | 'refine' | 'fix' | 'lead' | 'job' | 'skills' | 'compare';
+export type PromptName = 'places' | 'place' | 'talents' | 'write' | 'review' | 'refine' | 'fix' | 'lead' | 'job' | 'skills' | 'compare';
 
-/** Sends one prompt and resolves with the list in the reply. */
+/** Sends one prompt and resolves with the list in the reply, or with the whole reply as its only entry. */
 export type Ask = (prompt: PromptName, data: object) => Promise<unknown[]>;
 
 /** Extras: losing one must not lose the reply. */
@@ -554,12 +517,6 @@ export async function runTask(request: TailorRequest, ask: Ask) {
   if (request.task === 'job') {
     const list = await ask('job', { job: request.job, items });
     return { requirements: cleanRequirements(list, request) };
-  }
-
-  if (request.task === 'start') {
-    const { goal, study } = request;
-    const list = await ask('start', { goal, study, items });
-    return { blocks: cleanBlocks(list, request) };
   }
 
   const { samples, spelling } = request;
