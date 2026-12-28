@@ -31,11 +31,11 @@ const LAYERS: [string, number, number, number, number][] = [
 type Way = 'upload' | 'questions' | 'example';
 const WAYS: [Way, string, string, string][] = [
   ['upload', 'Upload your resume', 'PDF or Word', 'old-resume.docx'],
-  ['questions', 'Answer 3 questions', 'No resume yet? Start here', '3 short questions'],
+  ['questions', 'Build it step by step', 'No resume yet? Start here', '5 quick steps'],
   ['example', 'Use example content', 'Swap in your own words', 'Example content'],
 ];
-// The three questions StartQuestions asks
-const ASKS = [['What job do you want?', 'Data analyst'], ['What do you study?', 'Data science, University of Texas'], ['What have you done?', 'Built dashboards in Tableau, ran A/B tests']];
+// Three of the steps in ResumeWizard
+const ASKS = [['What job do you want?', 'Data analyst'], ['What did you study?', 'Data science, University of Texas'], ['Tap what you did', 'Built dashboards in Tableau, ran A/B tests']];
 
 // Words on the sample resume that the job ad asks for: left, top, width, height in px of the 640 x 828 image
 const HITS = [[55, 213, 36, 14], [118, 213, 22, 14], [70, 320, 457, 14], [70, 408, 381, 14]];

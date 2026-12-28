@@ -35,8 +35,8 @@ describe('landing page sections', () => {
     const { container } = show(<HowItWorks />);
     const ways = within(screen.getByRole('group', { name: 'Ways to start' }));
     expect(ways.getAllByRole('button')).toHaveLength(3);
-    fireEvent.click(ways.getByRole('button', { name: /Answer 3 questions/ }));
-    expect(ways.getByRole('button', { pressed: true }).textContent).toContain('Answer 3 questions');
+    fireEvent.click(ways.getByRole('button', { name: /Build it step by step/ }));
+    expect(ways.getByRole('button', { pressed: true }).textContent).toContain('Build it step by step');
     expect(container.querySelector('.lp-big [data-way="questions"]')).not.toBeNull();
   });
 
