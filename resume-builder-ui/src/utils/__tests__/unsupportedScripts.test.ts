@@ -19,9 +19,19 @@ describe('findUnsupportedChar', () => {
     expect(findUnsupportedChar(text, 'classic-alex-rivera')).toBeNull();
   });
 
-  it('flags Cyrillic only on classic, whose font is Latin-only', () => {
-    expect(findUnsupportedChar('Привет', 'modern-with-icons')).toBeNull();
-    expect(findUnsupportedChar('Привет', 'classic-jane-doe')).toBe('П');
+  it('does not flag scripts both templates draw', () => {
+    const text = 'Αθήνα Привет עברית العربية گچپژ';
+    expect(findUnsupportedChar(text, 'modern-with-icons')).toBeNull();
+    expect(findUnsupportedChar(text, 'classic-jane-doe')).toBeNull();
+  });
+
+  it('flags Thai everywhere, Devanagari only on modern, Tamil and Urdu on classic', () => {
+    expect(findUnsupportedChar('ไทย', 'classic-jane-doe')).toBe('ไ');
+    expect(findUnsupportedChar('ไทย', 'modern-no-icons')).toBe('ไ');
+    expect(findUnsupportedChar('हिन्दी', 'classic-jane-doe')).toBeNull();
+    expect(findUnsupportedChar('हिन्दी', 'modern-no-icons')).toBe('ह');
+    expect(findUnsupportedChar('தமிழ்', 'classic-jane-doe')).toBe('த');
+    expect(findUnsupportedChar('ہیں', 'classic-jane-doe')).toBe('ہ');
   });
 });
 
