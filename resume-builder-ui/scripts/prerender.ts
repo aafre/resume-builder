@@ -297,10 +297,11 @@ async function prerender() {
 
       // The inline loader still adds its (blocked) script tag, and AdContainer
       // renders an <ins> only after mount, so neither belongs in the snapshot.
-      // Nor does a toast that happened to be open.
+      // Nor does a toast that happened to be open, or the preload Vite adds when
+      // the app imports the Supabase SDK on demand: saved, it competes with the LCP.
       await page.evaluate(() => {
         document
-          .querySelectorAll('script[src*="googlesyndication"], ins.adsbygoogle, .app-toaster > *')
+          .querySelectorAll('script[src*="googlesyndication"], ins.adsbygoogle, .app-toaster > *, link[rel="modulepreload"][href*="/assets/supabase-"]')
           .forEach((el) => el.remove());
       });
 
