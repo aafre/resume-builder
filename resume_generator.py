@@ -13,7 +13,7 @@ from jinja2 import Environment, FileSystemLoader
 from markupsafe import Markup, escape
 
 from utils.entities import decode_entities
-from utils.markdown import BOLD_UNDERSCORE, ITALIC_UNDERSCORE, UNDERLINE, outside_link_targets
+from utils.markdown import BOLD_UNDERSCORE, ITALIC_UNDERSCORE, UNDERLINE, link_target, outside_link_targets
 from utils.yaml_converter import drop_empty_sections, fast_yaml_load
 
 # Configure logging for the subprocess
@@ -81,9 +81,6 @@ def normalize_sections(data):
     return data
 
 
-_LINK_SCHEMES = ("http://", "https://", "mailto:")
-
-
 def convert_markdown_links_to_html(text):
     """
     Convert Markdown-style links [text](url) to HTML <a> tags.
@@ -104,13 +101,8 @@ def convert_markdown_links_to_html(text):
     text = escape(text)
 
     def _anchor(m):
-        label, url = m.group(1), m.group(2).strip()
-        if not url.lower().startswith(_LINK_SCHEMES):
-            # Any other scheme (javascript:, file:, data:) renders as plain text
-            if re.match(r"[a-z][a-z0-9+.-]*:", url, re.I):
-                return label
-            url = "https://" + url
-        return f'<a href="{url}">{label}</a>'
+        label, url = m.group(1), link_target(m.group(2))
+        return f'<a href="{url}">{label}</a>' if url else label
 
     return Markup(re.sub(r"\[([^\]]+)\]\(([^\)]+)\)", _anchor, text))
 

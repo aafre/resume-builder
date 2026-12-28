@@ -119,6 +119,13 @@ def test_long_words_and_contact_rows_stay_on_the_page(tmp_path):
     assert "\u200b" not in page.get_text()  # copied text must hold only what was typed
 
 
+def test_links_open_only_web_and_mail_addresses(tmp_path):
+    text = "[a](https://a.com/x_y_z) [b](b.com) [c](mailto:c@c.com) [d](javascript:alert) [e](file:///etc/passwd)"
+    page = _pdf(tmp_path, _resume(_section("text", text), email=""))[0]
+    assert {link["uri"].rstrip("/") for link in page.get_links()} == {"https://a.com/x_y_z", "https://b.com", "mailto:c@c.com"}
+    assert "a b c d e" in page.get_text()
+
+
 @pytest.mark.parametrize("size, width", [(None, 595), ("a4", 595), ("letter", 612)])
 def test_paper_size(tmp_path, size, width):
     assert _pdf(tmp_path, _resume(_section("text", "x"), paper_size=size))[0].rect.width == width
