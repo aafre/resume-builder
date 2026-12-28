@@ -1,13 +1,13 @@
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext';
-import { REVIEW_KEY } from '../utils/resumeReview';
+import { REVIEW_KEY, WIZARD_KEY } from '../utils/resumeReview';
 
-/** Stored reviews hold resume text, which must not stay behind for the next person. */
-function forgetReviews() {
+/** Stored reviews and wizard answers hold personal details, which must not stay behind for the next person. */
+function forgetStoredWork() {
   try {
     for (const key of Object.keys(sessionStorage)) {
-      if (key.startsWith(REVIEW_KEY)) sessionStorage.removeItem(key);
+      if (key.startsWith(REVIEW_KEY) || key === WIZARD_KEY) sessionStorage.removeItem(key);
     }
   } catch {
     // storage blocked, so nothing was stored
@@ -24,7 +24,7 @@ export function useSignOut() {
     try {
       await signOut();
       queryClient.clear();
-      forgetReviews();
+      forgetStoredWork();
       navigate('/', { replace: true });
     } catch (error) {
       console.error('Sign out error:', error);

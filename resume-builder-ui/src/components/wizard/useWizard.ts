@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { requestDetails, requestPlaces, requestResume, requestTalents, type Details, type PlaceIdea } from '../../services/tailor';
+import { WIZARD_KEY } from '../../utils/resumeReview';
 import { NO_ANSWERS, type Answers, type Place, type Written } from '../../utils/resumeWizard';
 
 /** 1 job, 2 education, 3 places, 4 what they did there, 5 skills, 6 the finished page. */
@@ -24,12 +25,11 @@ interface Draft {
 }
 
 const EMPTY: Draft = { step: 1, at: 0, answers: NO_ANSWERS, ideas: [], details: {}, talents: [], strengths: [], ideasFor: '', talentsFor: '', cut: [] };
-const KEY = 'resume-steps';
 
 // Private windows can refuse storage: the wizard then only forgets on a reload
 function load(): Draft {
   try {
-    const saved = JSON.parse(sessionStorage.getItem(KEY) ?? '{}');
+    const saved = JSON.parse(sessionStorage.getItem(WIZARD_KEY) ?? '{}');
     return { ...EMPTY, ...saved, answers: { ...NO_ANSWERS, ...saved.answers } };
   } catch {
     return EMPTY;
@@ -37,7 +37,7 @@ function load(): Draft {
 }
 export function forgetDraft() {
   try {
-    sessionStorage.removeItem(KEY);
+    sessionStorage.removeItem(WIZARD_KEY);
   } catch {
     // Nothing was stored
   }
@@ -58,7 +58,7 @@ export function useWizard() {
   useEffect(() => {
     if (finished.current) return;
     try {
-      sessionStorage.setItem(KEY, JSON.stringify(draft));
+      sessionStorage.setItem(WIZARD_KEY, JSON.stringify(draft));
     } catch {
       // Full or blocked: see load
     }

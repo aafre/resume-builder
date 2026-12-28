@@ -133,6 +133,9 @@ function applySentence(sections: Section[], change: Extract<Change, { kind: 'add
 /** Session storage prefix for one resume's review; sign-out clears every key under it. */
 export const REVIEW_KEY = 'efr-review-';
 
+/** Session storage key of the unfinished wizard. Here so that signing out does not load the wizard. */
+export const WIZARD_KEY = 'resume-steps';
+
 /** One rewritten line, as typed on both sides. `id` is where it stood when it changed. */
 export interface LineSwap {
   id: string;
