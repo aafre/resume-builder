@@ -202,18 +202,12 @@ export default function ZetyVsEasyFreeResume() {
                   </span>
                 </td>
               </tr>
-              <tr className="callout callout-do">
-                <td className="px-6 py-4 font-medium text-ink">Privacy</td>
-                <td className="px-6 py-4 text-center text-accent-text">
-                  ✅ Local storage only
-                </td>
-                <td className="px-6 py-4 text-center tone-dont">
-                  ❌ Data stored on servers
-                </td>
+              <tr>
+                <td className="px-6 py-4 font-medium text-ink">Resume storage</td>
+                <td className="px-6 py-4 text-center text-ink/60">Saved on our servers</td>
+                <td className="px-6 py-4 text-center text-ink/60">Saved on their servers</td>
                 <td className="px-6 py-4 text-center">
-                  <span className="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-accent text-white">
-                    EasyFreeResume
-                  </span>
+                  <span className="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-ink/60 text-white">Tie</span>
                 </td>
               </tr>
               <tr>
@@ -237,7 +231,7 @@ export default function ZetyVsEasyFreeResume() {
                   Multiple Resume Versions
                 </td>
                 <td className="px-6 py-4 text-center text-accent-text">
-                  ✅ Unlimited
+                  ✅ Up to 5 saved
                 </td>
                 <td className="px-6 py-4 text-center tone-note">
                   ⚠️ Limited on free plan
@@ -254,7 +248,7 @@ export default function ZetyVsEasyFreeResume() {
 
         <div className="callout callout-do rounded-xl p-4 text-center">
           <p className="font-bold tone-do">
-            Score: EasyFreeResume 5 — Zety 0 — Ties 2
+            Score: EasyFreeResume 4 — Zety 0 — Ties 3
             <WinnerBadge />
           </p>
         </div>
@@ -408,7 +402,7 @@ export default function ZetyVsEasyFreeResume() {
               </li>
               <li className="flex items-start space-x-2">
                 <span className="tone-do font-bold">✓</span>
-                <span>We have no access to your personal information</span>
+                <span>No marketing emails to guests</span>
               </li>
               <li className="flex items-start space-x-2">
                 <span className="tone-do font-bold">✓</span>
@@ -416,7 +410,7 @@ export default function ZetyVsEasyFreeResume() {
               </li>
               <li className="flex items-start space-x-2">
                 <span className="tone-do font-bold">✓</span>
-                <span>Complete control over your data</span>
+                <span>Email us to have your data deleted</span>
               </li>
             </ul>
           </div>
@@ -432,15 +426,7 @@ export default function ZetyVsEasyFreeResume() {
               </li>
               <li className="flex items-start space-x-2">
                 <span className="tone-dont font-bold">×</span>
-                <span>All data stored on their servers</span>
-              </li>
-              <li className="flex items-start space-x-2">
-                <span className="tone-dont font-bold">×</span>
                 <span>Personal information collected and stored</span>
-              </li>
-              <li className="flex items-start space-x-2">
-                <span className="tone-dont font-bold">×</span>
-                <span>Subject to data breaches and privacy policies</span>
               </li>
               <li className="flex items-start space-x-2">
                 <span className="tone-dont font-bold">×</span>
@@ -455,10 +441,8 @@ export default function ZetyVsEasyFreeResume() {
             🔍 Privacy Reality Check
           </h3>
           <p className="text-ink/60">
-            For users who value privacy, EasyFreeResume's approach is a clear
-            winner. In an age of data breaches and privacy concerns, keeping
-            your sensitive career information on your own device is a
-            significant advantage.
+            Both sites save your resume on their servers. EasyFreeResume does not
+            ask for an account, a name or an email address before you start.
           </p>
         </div>
 
@@ -605,8 +589,7 @@ export default function ZetyVsEasyFreeResume() {
                 <p className="font-medium">⚠️ Considerations:</p>
                 <ul className="text-sm list-disc pl-5 space-y-1">
                   <li>Fewer bells and whistles</li>
-                  <li>No built-in AI content suggestions</li>
-                  <li>Relies on your own writing skills</li>
+                  <li>No cover letter builder</li>
                 </ul>
               </div>
             </div>

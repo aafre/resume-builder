@@ -186,12 +186,12 @@ export default function CanvaVsEasyFreeResume() {
                   <span className="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-accent text-white">EasyFreeResume</span>
                 </td>
               </tr>
-              <tr className="callout callout-do">
-                <td className="px-6 py-4 font-medium text-ink">Privacy</td>
-                <td className="px-6 py-4 text-center text-accent-text">✅ Local storage</td>
-                <td className="px-6 py-4 text-center tone-dont">❌ Cloud storage</td>
+              <tr>
+                <td className="px-6 py-4 font-medium text-ink">Resume storage</td>
+                <td className="px-6 py-4 text-center text-ink/60">Saved on our servers</td>
+                <td className="px-6 py-4 text-center text-ink/60">Saved on their servers</td>
                 <td className="px-6 py-4 text-center">
-                  <span className="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-accent text-white">EasyFreeResume</span>
+                  <span className="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-ink/60 text-white">Tie</span>
                 </td>
               </tr>
               <tr>
@@ -216,7 +216,7 @@ export default function CanvaVsEasyFreeResume() {
 
         <div className="callout callout-do rounded-xl p-4 text-center">
           <p className="font-bold tone-do">
-            Score: EasyFreeResume 5 — Canva 1 — Ties 1
+            Score: EasyFreeResume 4 — Canva 1 — Ties 2
             <WinnerBadge />
           </p>
         </div>
