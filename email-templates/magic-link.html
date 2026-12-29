@@ -3,101 +3,45 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light only">
+  <meta name="supported-color-schemes" content="light only">
   <title>Sign in to EasyFreeResume</title>
   <style>
-    body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
-    table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
-    img { -ms-interpolation-mode: bicubic; border: 0; height: auto; line-height: 100%; outline: none; text-decoration: none; }
-    body { margin: 0; padding: 0; width: 100% !important; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f8f9fa; }
-    .email-container { max-width: 600px; margin: 0 auto; background-color: #ffffff; }
-    .header-gradient { background: linear-gradient(135deg, #2563eb 0%, #9333ea 50%, #4f46e5 100%); padding: 40px 30px; text-align: center; }
-    .logo-text { color: #ffffff; font-size: 28px; font-weight: 700; margin: 0; letter-spacing: -0.5px; }
-    .content { padding: 40px 30px; color: #1f2937; line-height: 1.6; }
-    .greeting { font-size: 24px; font-weight: 600; margin: 0 0 20px 0; color: #111827; }
-    .message { font-size: 16px; color: #4b5563; margin: 0 0 30px 0; }
-    .button-container { text-align: center; margin: 30px 0; }
-    .button-table { margin: 0 auto; }
-    .button-td { background-color: #2563eb; background: linear-gradient(135deg, #2563eb 0%, #9333ea 50%, #4f46e5 100%); border-radius: 12px; text-align: center; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); }
-    .button-link { display: block; padding: 16px 32px; color: #ffffff !important; text-decoration: none; font-weight: 600; font-size: 16px; mso-line-height-rule: exactly; }
-    .alt-link { margin-top: 20px; padding: 15px; background-color: #f3f4f6; border-radius: 8px; font-size: 13px; color: #6b7280; word-break: break-all; }
-    .alt-link a { color: #2563eb; text-decoration: none; }
-    .footer { padding: 30px; text-align: center; color: #9ca3af; font-size: 14px; border-top: 1px solid #e5e7eb; }
-    .footer-links { margin: 15px 0; }
-    .footer-links a { color: #6b7280; text-decoration: none; margin: 0 10px; font-size: 13px; }
-    .security-notice { margin-top: 30px; padding: 15px; background-color: #fef3c7; border-left: 4px solid #f59e0b; border-radius: 8px; font-size: 14px; color: #92400e; }
-    @media only screen and (max-width: 600px) {
-      .email-container { width: 100% !important; }
-      .content { padding: 30px 20px !important; }
-      .header-gradient { padding: 30px 20px !important; }
-      .greeting { font-size: 20px !important; }
-      .button-table { width: 100% !important; max-width: 100% !important; }
-      .button-td { width: 100% !important; }
-      .button-link { padding: 14px 20px !important; font-size: 15px !important; }
+    @media (max-width: 480px) {
+      .card { padding: 32px 24px !important; }
     }
   </style>
 </head>
-<body style="-webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f8f9fa; width: 100% !important;">
-  <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="-webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; mso-table-lspace: 0pt; mso-table-rspace: 0pt;">
+<body style="margin:0;padding:0;background-color:#fafaf8;-webkit-text-size-adjust:100%;">
+  <div style="display:none;max-height:0;overflow:hidden;">Your sign-in link. It works once and expires in 1 hour.</div>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#fafaf8" style="background-color:#fafaf8;font-family:'Bricolage Grotesque',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
     <tr>
-      <td align="center" style="-webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; mso-table-lspace: 0pt; mso-table-rspace: 0pt;">
-        <table role="presentation" cellspacing="0" cellpadding="0" border="0" class="email-container" style="-webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; mso-table-lspace: 0pt; mso-table-rspace: 0pt; max-width: 600px; margin: 0 auto; background-color: #ffffff;" bgcolor="#ffffff">
+      <td align="center" style="padding:32px 16px;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;">
           <tr>
-            <td class="header-gradient" style="-webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; mso-table-lspace: 0pt; mso-table-rspace: 0pt; background: linear-gradient(135deg, #2563eb 0%, #9333ea 50%, #4f46e5 100%); padding: 40px 30px; text-align: center;" align="center">
-              <h1 class="logo-text" style="color: #ffffff; font-size: 28px; font-weight: 700; margin: 0; letter-spacing: -0.5px;">EasyFreeResume</h1>
+            <td style="padding:0 0 24px;">
+              <a href="{{ .SiteURL }}" style="color:#0c0c0c;text-decoration:none;font-size:20px;line-height:32px;font-weight:800;letter-spacing:-0.025em;"><img src="https://easyfreeresume.com/apple-touch-icon.png" width="32" height="32" alt="" style="border:0;vertical-align:middle;margin-right:8px;">EasyFreeResume</a>
             </td>
           </tr>
           <tr>
-            <td class="content" style="-webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; mso-table-lspace: 0pt; mso-table-rspace: 0pt; padding: 40px 30px; color: #1f2937; line-height: 1.6;">
-              <h2 class="greeting" style="font-size: 24px; font-weight: 600; margin: 0 0 20px 0; color: #111827;">Sign in to your account</h2>
-              <p class="message" style="font-size: 16px; color: #4b5563; margin: 0 0 30px 0;">
-                We received a request to sign in to your EasyFreeResume account using <strong>{{ .Email }}</strong>. Click the button below to continue.
-              </p>
-              <p class="message" style="font-size: 16px; color: #4b5563; margin: 0 0 30px 0;">
-                This link will expire in 1 hour for security purposes.
-              </p>
-
-              <div class="button-container" style="text-align: center; margin: 30px 0;">
-                <!--[if mso]>
-                <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="{{ .ConfirmationURL }}" style="height:52px;v-text-anchor:middle;width:280px;" arcsize="23%" strokecolor="#2563eb" fillcolor="#2563eb">
-                  <w:anchorlock/>
-                  <center style="color:#ffffff;font-family:sans-serif;font-size:16px;font-weight:600;">Sign In to EasyFreeResume</center>
-                </v:roundrect>
-                <![endif]-->
-                <!--[if !mso]><!-->
-                <table role="presentation" cellspacing="0" cellpadding="0" border="0" class="button-table" style="-webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; mso-table-lspace: 0pt; mso-table-rspace: 0pt; margin: 0 auto;">
-                  <tr>
-                    <td class="button-td" style="-webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; mso-table-lspace: 0pt; mso-table-rspace: 0pt; background-color: #2563eb; background: linear-gradient(135deg, #2563eb 0%, #9333ea 50%, #4f46e5 100%); border-radius: 12px; text-align: center; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);" bgcolor="#2563eb" align="center">
-                      <a href="{{ .ConfirmationURL }}" class="button-link" style="-webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; display: block; padding: 16px 32px; text-decoration: none; font-weight: 600; font-size: 16px; mso-line-height-rule: exactly; color: #ffffff !important;">Sign In to EasyFreeResume</a>
-                    </td>
-                  </tr>
-                </table>
-                <!--<![endif]-->
-              </div>
-
-              <div class="alt-link" style="margin-top: 20px; padding: 15px; background-color: #f3f4f6; border-radius: 8px; font-size: 13px; color: #6b7280; word-break: break-all;">
-                <p>Button not working?</p>
-                <p>Copy and paste this link into your browser:</p>
-                <a href="{{ .ConfirmationURL }}" style="-webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; color: #2563eb; text-decoration: none;">{{ .ConfirmationURL }}</a>
-              </div>
-
-              <div class="security-notice" style="margin-top: 30px; padding: 15px; background-color: #fef3c7; border-left: 4px solid #f59e0b; border-radius: 8px; font-size: 14px; color: #92400e;">
-                <p>🔒 Security Notice</p>
-                <p>If you didn't request this email, you can safely ignore it. This link will expire in 1 hour.</p>
-              </div>
+            <td class="card" bgcolor="#ffffff" style="padding:40px;background-color:#ffffff;border:1px solid #efefef;border-radius:16px;">
+              <p style="margin:0 0 16px;color:#007a48;font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:16px;letter-spacing:0.15em;text-transform:uppercase;">Sign in</p>
+              <h1 style="margin:0 0 16px;color:#0c0c0c;font-size:30px;line-height:1.15;font-weight:800;letter-spacing:-0.025em;">Sign in to EasyFreeResume</h1>
+              <p style="margin:0 0 32px;color:#6d6d6d;font-size:16px;line-height:1.625;word-break:break-word;">Use the button below to sign in as <strong style="color:#0c0c0c;font-weight:700;">{{ .Email }}</strong>. The link works once and expires in 1 hour.</p>
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td align="center" bgcolor="#00d47e" style="background-color:#00d47e;border-radius:8px;mso-padding-alt:14px 32px;">
+                    <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 32px;color:#0c0c0c;font-size:16px;line-height:20px;font-weight:700;text-decoration:none;border-radius:8px;">Sign in</a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:24px 0 0;color:#6d6d6d;font-size:14px;line-height:1.6;">Button not working? Paste this link into your browser:<br><a href="{{ .ConfirmationURL }}" style="color:#007a48;word-break:break-all;">{{ .ConfirmationURL }}</a></p>
+              <p style="margin:32px 0 0;padding:24px 0 0;border-top:1px solid #efefef;color:#6d6d6d;font-size:14px;line-height:1.6;">If you didn't ask to sign in, you can ignore this email.</p>
             </td>
           </tr>
           <tr>
-            <td class="footer" style="-webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; mso-table-lspace: 0pt; mso-table-rspace: 0pt; padding: 30px; text-align: center; color: #9ca3af; font-size: 14px; border-top: 1px solid #e5e7eb;" align="center">
-              <p>© 2026 EasyFreeResume. All rights reserved.</p>
-              <div class="footer-links" style="margin: 15px 0;">
-                <a href="{{ .SiteURL }}" style="-webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; color: #6b7280; text-decoration: none; margin: 0 10px; font-size: 13px;">Home</a>
-                <a href="{{ .SiteURL }}/about" style="-webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; color: #6b7280; text-decoration: none; margin: 0 10px; font-size: 13px;">About</a>
-                <a href="{{ .SiteURL }}/contact" style="-webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; color: #6b7280; text-decoration: none; margin: 0 10px; font-size: 13px;">Contact</a>
-                <a href="{{ .SiteURL }}/privacy" style="-webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; color: #6b7280; text-decoration: none; margin: 0 10px; font-size: 13px;">Privacy</a>
-              </div>
-              <p>
-                Build professional resumes for free, no sign-up required.
-              </p>
+            <td style="padding:24px 0 0;color:#6d6d6d;font-size:13px;line-height:1.6;">
+              <a href="{{ .SiteURL }}/about" style="color:#6d6d6d;">About</a> &nbsp; <a href="{{ .SiteURL }}/contact" style="color:#6d6d6d;">Contact</a> &nbsp; <a href="{{ .SiteURL }}/privacy-policy" style="color:#6d6d6d;">Privacy</a>
             </td>
           </tr>
         </table>

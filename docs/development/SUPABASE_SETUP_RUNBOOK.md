@@ -266,104 +266,14 @@ Email templates are how your users will first interact with your brand via email
 
 **Templates Location in Repository**: `email-templates/`
 
-#### Step 1: Access Email Templates in Supabase
+Publish all templates from the repo, DEV first:
 
-1. Go to **Authentication → Email Templates** in Supabase Dashboard
-2. You'll see 4 default templates:
-   - **Confirm signup** - Sent when user creates an account
-   - **Magic Link** - Sent for passwordless login
-   - **Change Email Address** - Sent when user changes email
-   - **Reset Password** - Sent when user requests password reset
+```bash
+cd email-templates
+SUPABASE_ACCESS_TOKEN=... node build.js --push <project-ref>
+```
 
-#### Step 2: Customize Magic Link Template
-
-This is the most important template as it's used for passwordless authentication.
-
-1. Click on **"Magic Link"** template
-2. **Subject line**: Change to:
-   ```
-   Sign in to EasyFreeResume
-   ```
-
-3. **Message Body (HTML)**:
-   - Open `email-templates/magic-link.html` in your code editor
-   - Copy the entire HTML content
-   - Paste into the "Message Body" field in Supabase
-   - Click **"Save"**
-
-4. **Test the email**:
-   - Click **"Send test email"** button
-   - Enter your email address
-   - Check your inbox to verify branding looks correct
-
-#### Step 3: Customize Confirm Signup Template
-
-1. Click on **"Confirm signup"** template
-2. **Subject line**: Change to:
-   ```
-   Welcome to EasyFreeResume - Confirm your email
-   ```
-
-3. **Message Body (HTML)**:
-   - Open `email-templates/confirm-signup.html`
-   - Copy entire content
-   - Paste into Supabase
-   - Click **"Save"**
-
-4. **Test the email** (same process as above)
-
-#### Step 4: Customize Reset Password Template
-
-1. Click on **"Reset Password"** template
-2. **Subject line**: Change to:
-   ```
-   Reset your EasyFreeResume password
-   ```
-
-3. **Message Body (HTML)**:
-   - Open `email-templates/reset-password.html`
-   - Copy entire content
-   - Paste into Supabase
-   - Click **"Save"**
-
-4. **Test the email**
-
-#### Step 5: Customize Change Email Template
-
-1. Click on **"Change Email Address"** template
-2. **Subject line**: Change to:
-   ```
-   Confirm your new email - EasyFreeResume
-   ```
-
-3. **Message Body (HTML)**:
-   - Open `email-templates/change-email.html`
-   - Copy entire content
-   - Paste into Supabase
-   - Click **"Save"**
-
-4. **Test the email**
-
-#### Email Template Variables
-
-Supabase automatically replaces these variables in your templates:
-
-- `{{ .ConfirmationURL }}` - The unique action link (magic link, confirmation, reset, etc.)
-- `{{ .Email }}` - User's email address
-- `{{ .Token }}` - Raw token (rarely used)
-- `{{ .SiteURL }}` - Your application's site URL
-
-**Always use** `{{ .ConfirmationURL }}` for action buttons in your templates.
-
-#### Design Specifications
-
-All email templates follow the EasyFreeResume brand guidelines:
-
-- **Color Scheme**: Blue (#2563eb) → Purple (#9333ea) → Indigo (#4f46e5) gradient
-- **Responsive**: Works on mobile and desktop email clients
-- **Tested on**: Gmail, Outlook, Apple Mail, Yahoo Mail
-- **Max width**: 600px (standard for email compatibility)
-- **Accessibility**: High contrast, semantic HTML, screen reader friendly
+See `email-templates/README.md` for the list of templates, how to edit them, and the dashboard alternative.
 
 #### Troubleshooting Email Issues
 
