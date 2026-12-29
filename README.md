@@ -7,7 +7,7 @@
 # EasyFreeResume
 
 **Create professional, ATS-friendly resumes in minutes.**
-No sign-up. No tracking. 100% free.
+No sign-up. No watermark. 100% free.
 
 [Live Demo](https://easyfreeresume.com) | [Quick Start](#-60-second-local-run) | [Templates](#templates)
 
@@ -72,8 +72,9 @@ Open **http://localhost:5173** and start building!
 
 ### 🔒 **Privacy Focused**
 - **No Sign-Up**: Start building immediately
-- **Local Storage**: Your data saved on your device
-- **No Tracking**: No personal information saved, ever.
+- **Guest Mode**: Guest resumes are saved on the server under an anonymous ID, with no name or email needed
+- **Analytics and Ads**: The hosted site uses PostHog for analytics and Google AdSense for ads. Resume content is not sent to either
+- **AI Features**: Importing a resume and the AI tools send resume text to OpenAI
 - **Export Control**: Download and keep your resume as YAML file.
 
 ### 📝 **Professional Output**
