@@ -9,7 +9,7 @@
 **Create professional, ATS-friendly resumes in minutes.**
 No sign-up. No watermark. 100% free.
 
-[Live Demo](https://easyfreeresume.com) | [Quick Start](#-60-second-local-run) | [Templates](#templates)
+[Live Demo](https://easyfreeresume.com) | [Run it locally](#run-it-locally) | [Templates](#templates)
 
 <table>
 <tr>
@@ -26,125 +26,112 @@ No sign-up. No watermark. 100% free.
 
 ---
 
-## ⚡ 60-Second Local Run
+## What it does
 
-### Prerequisites
-- **Node.js** 18+ and npm
-- **Python** 3.11+
-- **Docker** (recommended)
-- **Supabase CLI** ([install guide](https://supabase.com/docs/guides/cli))
+- **Visual editor**: Fill in a form instead of editing code. Your resume saves as you type.
+- **Four templates**: Each uses one column, standard headings, and text that Applicant Tracking Systems can read.
+- **PDF and Word export**: Downloads have no watermark and need no account.
+- **Your own backup**: Save your resume as a YAML file, and load it again later.
+- **AI tools**: Import a PDF or Word resume, review it, or tailor it to a job.
 
-### Quick Start
+### Privacy
+
+- **Guest resumes**: The server saves them under an anonymous ID. You don't give a name or email address to start.
+- **AI tools**: Importing a resume and using the AI tools send resume text to OpenAI.
+- **Analytics and ads**: The hosted site uses PostHog for analytics and Google AdSense for ads. Neither receives your resume content.
+
+The [Privacy Policy](https://easyfreeresume.com/privacy-policy) lists everything that the hosted site collects.
+
+## Run it locally
+
+You need:
+
+- [Node.js](https://nodejs.org) 20 or later
+- [Docker](https://docs.docker.com/get-docker/), which runs both the backend and Supabase
+- The [Supabase CLI](https://supabase.com/docs/guides/cli)
+
+1. Clone the repo.
+
+	```bash
+	git clone https://github.com/aafre/resume-builder.git
+	cd resume-builder
+	```
+
+2. Start Supabase. This command also creates the database tables. The first run downloads the Docker images.
+
+	```bash
+	supabase start
+	```
+
+3. Print your local keys. You need the publishable key and the secret key.
+
+	```bash
+	supabase status
+	```
+
+4. Create `.env` in the repo root for the backend.
+
+	```bash
+	SUPABASE_URL=http://host.docker.internal:54321
+	SUPABASE_SECRET_KEY=<your secret key>
+	```
+
+5. Create `resume-builder-ui/.env.local` for the frontend.
+
+	```bash
+	VITE_SUPABASE_URL=http://localhost:54321
+	VITE_SUPABASE_PUBLISHABLE_KEY=<your publishable key>
+	```
+
+6. Build and start the backend.
+
+	```bash
+	docker build -t resume-api -f Dockerfile.dev.api .
+	docker run --rm -p 5000:5000 --env-file .env --add-host=host.docker.internal:host-gateway resume-api
+	```
+
+7. In a second terminal, start the frontend.
+
+	```bash
+	cd resume-builder-ui
+	npm install
+	npm run dev
+	```
+
+8. Open <http://localhost:5173/templates> and pick a template. The editor opens with your new resume.
+
+The AI tools don't work in this setup. They run as Supabase edge functions and need an OpenAI API key.
+
+## Run the tests
+
+Run the frontend tests from `resume-builder-ui/`:
 
 ```bash
-# Clone the repo
-git clone https://github.com/aafre/resume-builder.git && cd resume-builder
-
-# Start local Supabase (runs Postgres, Auth, Storage)
-supabase start
-
-# Copy environment files and update with keys from `supabase status`
-cp .env.example .env
-cp .env.local.example .env.local
-# Edit .env.local with your local Supabase keys from `supabase status`
-
-# Apply database migrations
-supabase db push
-
-# Terminal 1: Frontend
-cd resume-builder-ui && npm install && npm run dev
-
-# Terminal 2: Backend
-pip install -r requirements.txt && python app.py
+npx vitest run
 ```
 
-Open **http://localhost:5173** and start building!
+Run the backend tests from the repo root. CI uses Python 3.13 and installs `wkhtmltopdf` first.
 
-> **Tip:** Run `supabase status` to get your local API keys for `.env.local`
-
----
-
-## Key Features
-
-### 🎯 **Smart Resume Builder**
-- **Visual Editor**: No coding or YAML editing required
-- **Auto-Save**: Your work is automatically saved as you type
-
-### 🔒 **Privacy Focused**
-- **No Sign-Up**: Start building immediately
-- **Guest Mode**: Guest resumes are saved on the server under an anonymous ID, with no name or email needed
-- **Analytics and Ads**: The hosted site uses PostHog for analytics and Google AdSense for ads. Resume content is not sent to either
-- **AI Features**: Importing a resume and the AI tools send resume text to OpenAI
-- **Export Control**: Download and keep your resume as YAML file.
-
-### 📝 **Professional Output**
-- **ATS-Friendly**: Templates use one column, standard headings, and text that Applicant Tracking Systems can read
-- **Multiple Templates**: Clean, modern designs that stand out to hiring managers
-- **Customizable Sections**: Rearrange, add, or remove resume sections to perfectly tailor your resume for any job
-- **Icon Support**: Upload custom icons to personalize your resume and highlight key information
-
----
+```bash
+pip install -r requirements.txt
+python -m pytest tests/
+```
 
 ## Templates
 
-Choose from professionally designed templates that showcase your experience effectively. You can customize the content and section order in all of them.
+| Template | ID | Sample data |
+|---|---|---|
+| Professional | `classic-alex-rivera` | `samples/classic/alex_rivera_data.yml` |
+| Elegant | `classic-jane-doe` | `samples/classic/jane_doe.yml` |
+| Minimalist | `modern-no-icons` | `samples/modern/john_doe_no_icon.yml` |
+| Modern | `modern-with-icons` | `samples/modern/john_doe.yml` |
 
-<details>
-  <summary><strong>Available Templates (4)</strong></summary>
+To suggest a design, [open an issue](https://github.com/aafre/resume-builder/issues).
 
-### Professional
-Clean, structured layout with traditional formatting and excellent space utilization
-- **Sample YAML:** `samples/classic/alex_rivera_data.yml`
-- **Template ID:** `classic-alex-rivera`
-- **Best for:** Data professionals, traditional industries, structured presentations
+## Generate a PDF from YAML
 
-![Professional Template](docs/templates/alex_rivera.png)
+You can skip the editor and write your resume as YAML. Each section has a name, a type, and content:
 
-### Elegant
-Refined design with sophisticated typography and organized section layout
-- **Sample YAML:** `samples/classic/jane_doe.yml`
-- **Template ID:** `classic-jane-doe`
-- **Best for:** Marketing, consulting, professional services
-
-![Elegant Template](docs/templates/jane_doe.png)
-
-### Minimalist
-Clean, professional design focusing on content clarity
-- **Sample YAML:** `samples/modern/john_doe_no_icon.yml`
-- **Template ID:** `modern-no-icons`
-- **Best for:** Traditional industries, conservative companies
-
-![Minimalist Template](docs/templates/modern-no-icons.png)
-
-### Modern
-Contemporary design enhanced with visual icons and dynamic styling elements
-- **Sample YAML:** `samples/modern/john_doe.yml`
-- **Template ID:** `modern-with-icons`
-- **Best for:** Tech, creative, and modern industries
-
-![Modern Template](docs/templates/modern-with-icons.png)
-</details>
-
-<details>
-  <summary><strong>Future Templates</strong></summary>
-
-### Creative (Planned)
-Bold, visual-first design for creative professionals
-- **Status:** Design phase - accepting feedback and suggestions
-- **Expected:** Future release
-
-*Have a template idea? [Open an issue](https://github.com/aafre/resume-builder/issues) to suggest new designs!*
-</details>
-
----
-
-## Advanced Usage
-
-### For Developers: YAML Templates
-
-If you prefer working with code, you can create resumes using YAML files:
-
-**Example YAML Structure:**
 ```yaml
 - name: Skills
   type: dynamic-column-list
@@ -154,108 +141,36 @@ If you prefer working with code, you can create resumes using YAML files:
     - Team Management
 ```
 
-**Supported Section Types:**
-- **text:** Single-paragraph content
-- **bulleted-list:** Traditional bullet points
-- **inline-list:** Horizontal, comma-separated list
-- **icon-list:** List with optional icons
-- **dynamic-column-list:** Auto-adjusting columns
-- **experience:** Job history with details
-- **education:** Academic qualifications
+| Section type | Content |
+|---|---|
+| `text` | One paragraph |
+| `bulleted-list` | Bullet points |
+| `inline-list` | A comma-separated list on one line |
+| `icon-list` | List items with optional icons |
+| `dynamic-column-list` | A list that splits into columns |
+| `experience` | Jobs with company, title, dates, and description |
+| `education` | Qualifications with degree, school, and year |
 
-### Local Development
+This command uses the image from step 6 and writes `output/resume.pdf`. It covers the two `modern` templates only.
 
-#### Prerequisites
-- **Node.js** 18+ and npm
-- **Python** 3.8+
-- **Docker** (optional, for containerized backend)
-
-#### Frontend Setup
 ```bash
-git clone https://github.com/aafre/resume-builder.git
-cd resume-builder/resume-builder-ui
-
-npm install
-npm run dev
-```
-Frontend will be available at `http://localhost:5173`
-
-#### Backend Setup
-
-**Option 1: Docker (Recommended)**
-```bash
-# From project root
-docker build -t resume-api -f Dockerfile.dev.api .
-docker run -p 5000:5000 resume-api
+docker run --rm -v "$(pwd)/output:/app/output" resume-api \
+	python resume_generator.py --template modern --input samples/modern/john_doe.yml --output output/resume.pdf
 ```
 
-**Option 2: Direct Python**
-```bash
-# Install Python dependencies
-pip install -r requirements.txt
+## How it's built
 
-# Run Flask API server
-python app.py
-```
-API will be available at `http://localhost:5000`
+- **Frontend**: React 18, TypeScript, Vite, and Tailwind CSS
+- **Backend**: Flask
+- **PDFs**: Typst for Professional and Elegant, `wkhtmltopdf` for Minimalist and Modern
+- **Word files**: `python-docx`
+- **Database, sign-in, and file storage**: Supabase
+- **AI tools**: Supabase edge functions that call OpenAI
 
-**Direct PDF Generation (No API)**
-```bash
-python resume_generator.py --template modern --input samples/modern/john_doe.yml --output output/resume.pdf
-```
+## Contributing
 
-
----
-
-## Technologies Used
-
-### Frontend
-- **React 18** - Modern UI framework with hooks and context
-- **TypeScript** - Type-safe JavaScript for better development experience
-- **Vite** - Fast build tool and development server
-- **Tailwind CSS** - Utility-first CSS framework for rapid styling
-- **React Router** - Client-side routing for single-page application
-
-### Backend
-- **Flask** - Lightweight Python web framework
-- **Jinja2** - Template engine for dynamic HTML generation
-- **pdfkit** - PDF generation from HTML/CSS
-- **Python 3.8+** - Core backend language
-
-### Development & Testing
-- **Vitest** - Fast unit testing framework
-- **ESLint** - Code linting and style enforcement
-- **Docker** - Containerization for consistent environments
-- **GitHub Actions** - Automated testing and deployment
-
----
-
-## Support & Contributing
-
-### Getting Help
-- 📋 [Open an Issue](https://github.com/aafre/resume-builder/issues) for bugs or feature requests
-- 💡 Check existing issues before creating new ones
-- 📖 Review this README for common questions
-
-### Contributing
-We welcome contributions! Whether it's:
-- 🐛 Bug fixes
-- ✨ New features
-- 🎨 Template designs
-- 📝 Documentation improvements
-
-Please submit a pull request or open an issue to discuss your ideas.
-
----
+Bug reports and pull requests are welcome. For a large change, [open an issue](https://github.com/aafre/resume-builder/issues) first so we can agree on the approach.
 
 ## License
 
-This project is open source and available under the [Apache License 2.0](LICENSE).
-
----
-
-<div align="center">
-
-*Ready to build your professional resume? [Get started at easyfreeresume.com →](https://easyfreeresume.com)*
-
-</div>
+[Apache License 2.0](LICENSE)
