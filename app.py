@@ -1713,7 +1713,9 @@ BOT_USER_AGENTS = re.compile(
     r"gptbot|claude-web|claudebot|oai-searchbot|perplexitybot|amazonbot|bytespider|ccbot|"
     r"chatgpt-user|claude-user|claude-searchbot|perplexity-user|googleagent-urlcontext|"
     r"google-extended|applebot|"
-    r"twitterbot|linkedinbot|whatsapp|telegrambot|slackbot",
+    r"googleother|google-inspectiontool|bingpreview|msnbot|adidxbot|"
+    r"duckassistbot|bravebot|mistralai-user|meta-externalagent|"
+    r"twitterbot|linkedinbot|whatsapp|telegrambot|slackbot|discordbot|redditbot|pinterestbot",
     re.IGNORECASE,
 )
 
