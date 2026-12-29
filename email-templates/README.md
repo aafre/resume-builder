@@ -32,6 +32,7 @@ This updates only the subject and body of the six templates, and warns if the pr
 ## Rules
 
 - Supabase renders these with Go's `html/template`, which strips HTML comments. Outlook conditional comments and VML never reach the inbox.
+- Write site links as `https://easyfreeresume.com/...`. `{{ .SiteURL }}` can end in a slash, which turns `/about` into a 404.
 - Use hex colours. `#6d6d6d` is `ink/60` on white; Outlook ignores `rgba()`.
 - In the change email template, `{{ .Email }}` is the old address and `{{ .NewEmail }}` the new one.
 - All variables: [Supabase docs](https://supabase.com/docs/guides/auth/auth-email-templates).
