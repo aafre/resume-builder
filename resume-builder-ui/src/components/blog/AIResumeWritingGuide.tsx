@@ -364,7 +364,8 @@ export default function AIResumeWritingGuide() {
             <Link to="/templates" className="tone-note underline font-medium">
               EasyFreeResume
             </Link>{" "}
-            keeps your data in your browser – we never store your personal information.
+            needs no account. Guest resumes are saved on our servers under an anonymous ID. If you use our AI
+            features, your resume text is sent to OpenAI.
           </p>
         </div>
 
