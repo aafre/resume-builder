@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.41.0] - 2026-12-29
+
+### 🚀 Features
+
+- **email-templates:** Match auth emails to the 2026 theme
+
+### 🐛 Bug Fixes
+
+- **auth:** Handle expired email links in auth callback
+- **email-templates:** Use absolute site links in the footer
+
 ## [3.40.0] - 2026-12-28
 
 ### 🚀 Features
