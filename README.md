@@ -78,7 +78,7 @@ Open **http://localhost:5173** and start building!
 - **Export Control**: Download and keep your resume as YAML file.
 
 ### 📝 **Professional Output**
-- **ATS-Compatible**: Optimized text formatting ensures your resume passes automated screening systems
+- **ATS-Friendly**: Templates use one column, standard headings, and text that Applicant Tracking Systems can read
 - **Multiple Templates**: Clean, modern designs that stand out to hiring managers
 - **Customizable Sections**: Rearrange, add, or remove resume sections to perfectly tailor your resume for any job
 - **Icon Support**: Upload custom icons to personalize your resume and highlight key information
@@ -87,7 +87,7 @@ Open **http://localhost:5173** and start building!
 
 ## Templates
 
-Choose from professionally designed templates that showcase your experience effectively. All templates are ATS-optimized and customizable to match your personal style.
+Choose from professionally designed templates that showcase your experience effectively. You can customize the content and section order in all of them.
 
 <details>
   <summary><strong>Available Templates (4)</strong></summary>
