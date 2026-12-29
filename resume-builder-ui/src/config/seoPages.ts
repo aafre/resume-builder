@@ -94,7 +94,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'What file formats can I download?',
         answer:
-          'You can download your resume as a PDF file, which is universally accepted and preserves formatting across all devices. PDF is recommended for most job applications.',
+          'You can download your resume as a PDF or an editable Word (DOCX) file. The PDF looks the same on every device, so it suits most job applications.',
       },
       {
         question: 'Can I customize the templates?',
@@ -357,7 +357,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'What file formats can I download?',
         answer:
-          'You can download your resume as a PDF, free and with no limit. We do not offer a Word (DOCX) download.',
+          'You can download your resume as a PDF or an editable Word (DOCX) file. Both are free.',
       },
       {
         question: 'How does this compare to paid resume builders?',
@@ -574,7 +574,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'What file formats are available?',
         answer:
-          'You can download your CV as a PDF. We do not offer a Word (DOCX) download.',
+          'You can download your CV as a PDF or an editable Word (DOCX) file.',
       },
       {
         question: 'Do I need to create an account?',
@@ -662,7 +662,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'PDF or DOCX for ATS?',
         answer:
-          'Send what the job posting asks for. If it does not say, a text-based PDF is widely accepted and keeps your layout. Our builder downloads PDF only.',
+          'Send what the job posting asks for. If it does not say, a text-based PDF is widely accepted and keeps your layout. Our builder downloads both.',
       },
       {
         question: 'Can I add icons and graphics to ATS templates?',
@@ -771,7 +771,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'Can I edit this template in Google Docs?',
         answer:
-          'No. You edit it in our free online editor and download a PDF. There is no Google Docs or Word version.',
+          'Not directly. You edit it in our free online editor, then download it as a Word (DOCX) file, which Google Docs can open. The Word file has a plainer one-column layout than the PDF.',
       },
       {
         question: 'Is there a student version?',

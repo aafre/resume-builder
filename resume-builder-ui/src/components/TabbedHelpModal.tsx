@@ -276,7 +276,7 @@ function FAQContent() {
       <div>
         <h3 className="text-lg font-semibold text-ink mb-2">Can I customize the template?</h3>
         <p className="text-ink/60">
-          Currently, we offer the "Modern" template with a professional, clean design.
+          You can choose from four templates.
           You can customize all content, reorder sections, and format text to match your needs.
         </p>
       </div>
@@ -284,8 +284,8 @@ function FAQContent() {
       <div>
         <h3 className="text-lg font-semibold text-ink mb-2">What format does it export to?</h3>
         <p className="text-ink/60">
-          Your resume exports as a high-quality PDF file, ready to send to employers or upload to job boards.
-          The PDF preserves all formatting and looks professional on any device.
+          You can download your resume as a PDF or an editable Word (DOCX) file.
+          The PDF looks the same on every device. The Word file has a plainer one-column layout.
         </p>
       </div>
 
