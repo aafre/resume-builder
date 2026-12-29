@@ -129,7 +129,7 @@ export default function FreeResumeBuilderDownload() {
               {
                 step: 2,
                 title: 'Fill in your details',
-                desc: 'Use our browser-based editor to add your work experience, education, skills, and contact information. Your data stays in your browser — nothing is uploaded to our servers.',
+                desc: 'Use our browser-based editor to add your work experience, education, skills, and contact information. Your resume is saved on our servers under an anonymous ID, so you can come back to it.',
               },
               {
                 step: 3,
