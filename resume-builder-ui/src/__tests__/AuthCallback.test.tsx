@@ -106,6 +106,18 @@ describe('AuthCallback', () => {
       });
     });
 
+    it('handles an expired email link, whose error arrives in the hash', async () => {
+      renderAuthCallback('/auth/callback#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired');
+
+      await waitFor(() => {
+        expect(screen.getByTestId('home-page')).toBeInTheDocument();
+      });
+      expect(toast.error).toHaveBeenCalledWith(
+        'Sign-in link expired or already used. Please try signing in again.',
+        expect.objectContaining({ duration: 6000, id: 'auth-error' })
+      );
+    });
+
     it('shows toast message for access_denied error', async () => {
       renderAuthCallback('/auth/callback?error=access_denied&error_code=access_denied');
 

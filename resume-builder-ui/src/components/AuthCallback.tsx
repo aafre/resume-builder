@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
 
 // Error messages configuration - defined outside component to prevent re-creation
 const AUTH_ERROR_MESSAGES: Record<string, { message: string; duration: number }> = {
   bad_oauth_state: {
+    message: 'Sign-in link expired or already used. Please try signing in again.',
+    duration: 6000,
+  },
+  otp_expired: {
     message: 'Sign-in link expired or already used. Please try signing in again.',
     duration: 6000,
   },
@@ -35,15 +39,17 @@ const DEFAULT_AUTH_ERROR = {
  */
 const AuthCallback: React.FC = () => {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const { search, hash } = useLocation();
+  // OAuth errors arrive in the query string, email link errors in the hash
+  const query = new URLSearchParams(search);
+  const fragment = new URLSearchParams(hash.slice(1));
+  const error = query.get('error') || fragment.get('error');
+  const errorCode = query.get('error_code') || fragment.get('error_code');
   const { isAuthenticated, loading } = useAuth();
   const [errorHandled, setErrorHandled] = useState(false);
 
-  // Check for OAuth errors in URL params
+  // Check for auth errors in the URL
   useEffect(() => {
-    const error = searchParams.get('error');
-    const errorCode = searchParams.get('error_code');
-
     if (error || errorCode) {
       // Look up error message from config, fall back to default
       const errorDetails = AUTH_ERROR_MESSAGES[errorCode || ''] || DEFAULT_AUTH_ERROR;
@@ -58,7 +64,7 @@ const AuthCallback: React.FC = () => {
       setErrorHandled(true);
       navigate('/', { replace: true });
     }
-  }, [searchParams, navigate]);
+  }, [error, errorCode, navigate]);
 
   // Handle successful auth - redirect to stored path
   useEffect(() => {
@@ -66,7 +72,7 @@ const AuthCallback: React.FC = () => {
     if (errorHandled || loading) return;
 
     // Skip if there are error params (will be handled by error effect)
-    if (searchParams.get('error') || searchParams.get('error_code')) return;
+    if (error || errorCode) return;
 
     // Wait for authentication to complete
     if (isAuthenticated) {
@@ -74,7 +80,7 @@ const AuthCallback: React.FC = () => {
       sessionStorage.removeItem('auth-return-to');
       navigate(returnTo, { replace: true });
     }
-  }, [isAuthenticated, loading, errorHandled, searchParams, navigate]);
+  }, [isAuthenticated, loading, errorHandled, error, errorCode, navigate]);
 
   // Show loading spinner while processing
   return (
