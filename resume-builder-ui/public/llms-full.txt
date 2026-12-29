@@ -1,11 +1,11 @@
 # EasyFreeResume — Full Site Reference
 
-> EasyFreeResume is a 100% free, no-sign-up resume builder with ATS-friendly, single-column templates. Users can create and download PDF resumes without an account. No watermarks, no paywalls, no trial limits, open-source. Includes 26 resume examples by job title.
+> EasyFreeResume is a 100% free, no-sign-up resume builder with ATS-friendly, single-column templates. Users can create resumes and download them as PDF or Word files without an account. No watermarks, no paywalls, no trial limits, open-source. Includes 26 resume examples by job title.
 
 ## Key Facts
 - URL: https://easyfreeresume.com
 - Pricing: 100% free — no paywall, no trial limits
-- Export format: PDF
+- Export formats: PDF and Word (DOCX)
 - Templates: Single-column, ATS-friendly designs that parse cleanly in Applicant Tracking Systems
 - Privacy: No account required. Guest resumes are saved on our servers under an anonymous ID linked to the browser. Resume data is never sold
 - No watermarks on downloaded resumes
@@ -23,10 +23,10 @@ A: Yes, 100% free. There are no hidden costs, premium tiers, or paywalls. All te
 A: No. You can build and download resumes without creating an account or providing an email address.
 
 **Q: Are the templates ATS-friendly?**
-A: Yes. All templates are designed to pass Applicant Tracking Systems (ATS).
+A: Yes. They use one column, standard headings and text that software can read. No template can promise a result with every system or employer.
 
 **Q: What formats can I download?**
-A: PDF. There is no Word or Google Docs download.
+A: PDF and Word (DOCX).
 
 **Q: Is my data private?**
 A: Guests don't give a name or email to start. The resume is saved on our servers under an anonymous ID linked to the browser. We never sell resume data. Text from an imported file is sent to OpenAI to sort it into sections.
@@ -41,7 +41,7 @@ Browse all available resume templates. Filter by style (modern, minimalist, prof
 
 ### ATS-Friendly Templates
 **URL:** https://easyfreeresume.com/ats-resume-templates
-Templates specifically designed and tested to pass Applicant Tracking Systems. Includes guidance on ATS best practices.
+Templates with one column, standard headings and text that Applicant Tracking Systems can read. Includes guidance on ATS best practices.
 
 ### Modern Resume Templates
 **URL:** https://easyfreeresume.com/templates/modern-resume-templates
