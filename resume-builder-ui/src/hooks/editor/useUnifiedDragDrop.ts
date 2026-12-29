@@ -1,7 +1,7 @@
 // src/hooks/editor/useUnifiedDragDrop.ts
 // Unified drag-and-drop hook managing all drag levels (sections, items, subitems)
 
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import {
   KeyboardSensor,
   PointerSensor,
@@ -165,6 +165,12 @@ export const useUnifiedDragDrop = ({
   sections,
   setSections,
 }: UseUnifiedDragDropProps): UseUnifiedDragDropReturn => {
+  // Keep track of latest sections in a ref to avoid unstable callbacks
+  const sectionsRef = useRef(sections);
+  useEffect(() => {
+    sectionsRef.current = sections;
+  }, [sections]);
+
   // Track the currently dragged element
   const [activeId, setActiveId] = useState<string | null>(null);
   const [activeLevel, setActiveLevel] = useState<DragLevel | null>(null);
@@ -269,10 +275,10 @@ export const useUnifiedDragDrop = ({
       // If dragging a section, capture it for preview
       if (parsed.level === 'section') {
         if (parsed.sectionIndex !== undefined) {
-          setDraggedSection(sections[parsed.sectionIndex] ?? null);
+          setDraggedSection(sectionsRef.current[parsed.sectionIndex] ?? null);
         } else if (parsed.sectionId) {
           // Look up section by ID
-          const section = sections.find(s => s.id === parsed.sectionId);
+          const section = sectionsRef.current.find(s => s.id === parsed.sectionId);
           setDraggedSection(section ?? null);
         } else {
           setDraggedSection(null);
@@ -281,7 +287,7 @@ export const useUnifiedDragDrop = ({
         setDraggedSection(null);
       }
     },
-    [sections]
+    []
   );
 
   /**
@@ -320,10 +326,10 @@ export const useUnifiedDragDrop = ({
 
           // If indices weren't parsed (because using IDs), look them up
           if (oldIndex === undefined && activeParsed.sectionId) {
-             oldIndex = sections.findIndex(s => s.id === activeParsed.sectionId);
+             oldIndex = sectionsRef.current.findIndex(s => s.id === activeParsed.sectionId);
           }
           if (newIndex === undefined && overParsed.sectionId) {
-             newIndex = sections.findIndex(s => s.id === overParsed.sectionId);
+             newIndex = sectionsRef.current.findIndex(s => s.id === overParsed.sectionId);
           }
 
           if (
@@ -376,7 +382,7 @@ export const useUnifiedDragDrop = ({
       setDraggedSection(null);
       setDraggedItemInfo(null);
     },
-    [setSections, sections] // Added sections dependency for ID lookup
+    [setSections]
   );
 
   /**
