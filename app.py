@@ -37,6 +37,7 @@ from flask import (
 from flask_compress import Compress
 from flask_cors import CORS
 from jinja2 import Environment, FileSystemLoader
+from PIL import Image, UnidentifiedImageError
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.utils import secure_filename
 
@@ -47,6 +48,7 @@ from utils.markdown import (
     BOLD_UNDERSCORE,
     ITALIC_UNDERSCORE,
     UNDERLINE,
+    link_target,
     outside_link_targets,
 )
 from utils.yaml_converter import break_long_tokens, drop_empty_sections, fast_yaml_load
@@ -700,7 +702,7 @@ def _process_social_links(contact_info):
     return contact_info
 
 
-# --- Typst engine for classic (LaTeX is the rollback and fallback) ---
+# --- Typst engine (LaTeX and HTML are the rollbacks and fallbacks) ---
 _MD_OPEN = {"b": "", "i": "", "s": "", "u": ""}
 _MD_CLOSE = {k: chr(ord(v) + 0x10) for k, v in _MD_OPEN.items()}
 _MD_LINK = ("", "", "")  # start, url|text sep, end
@@ -708,13 +710,18 @@ _MD_RULE_STYLE = ["b", "b", "i", "i", "s", "u"]  # parallel to _MARKDOWN_FORMATT
 # hide markdown chars inside URLs from the formatting regexes (a_b_c must not become italic)
 _MD_URL_HIDE = str.maketrans("*_~+", "")
 _MD_URL_SHOW = str.maketrans("", "*_~+")
-_TYPST_FONTS = None
+_TYPST_FONT = {"classic": "New Computer Modern", "modern": "DejaVu Sans"}
 
 
 def _markdown_to_runs(text):
     """Same regexes as the HTML/LaTeX paths, emitted as styled runs for Typst."""
     text = re.sub("[-]", "", str(text))
-    text = re.sub(_MARKDOWN_LINK_PATTERN, lambda m: f"{_MD_LINK[0]}{m[2].translate(_MD_URL_HIDE)}{_MD_LINK[1]}{m[1]}{_MD_LINK[2]}", text)
+
+    def mark_link(m):
+        url = link_target(m[2])
+        return f"{_MD_LINK[0]}{url.translate(_MD_URL_HIDE)}{_MD_LINK[1]}{m[1]}{_MD_LINK[2]}" if url else m[1]
+
+    text = re.sub(_MARKDOWN_LINK_PATTERN, mark_link, text)
     for (pattern, *_), style in zip(_MARKDOWN_FORMATTING_RULES, _MD_RULE_STYLE):
         text = re.sub(pattern, lambda m, s=style: _MD_OPEN[s] + m[1] + _MD_CLOSE[s], text)
     runs, buf, state, href, in_url = [], "", dict.fromkeys("bisu", False), None, False
@@ -755,22 +762,32 @@ def _to_runs(item):
     return item if item is None else _markdown_to_runs(item)
 
 
-def _undrawable_chars(text):
+@lru_cache(maxsize=None)
+def _typst_fonts(template_name):
+    import typst
+
+    fonts_dir = PROJECT_ROOT / "templates" / template_name / "fonts"
+    return typst.Fonts(include_system_fonts=False, font_paths=[fonts_dir] if fonts_dir.exists() else [])
+
+
+def _typst_compile(files, template_name, root=None, format="pdf"):
+    import typst
+
+    return typst.compile(files, root=root, format=format, font_paths=_typst_fonts(template_name), ignore_system_fonts=True)
+
+
+def _undrawable_chars(text, template_name="classic"):
     """Regex class of the characters in ``text`` no embedded font has a glyph for.
 
     Typst prints those as empty boxes; the template blanks them. Found by drawing each one
     on its own SVG page and comparing its glyph with that of an unassigned code point.
     """
-    import typst
-
     chars = sorted({c for c in text if ord(c) > 127})
     if chars:
-        probe = '#set text(font: "New Computer Modern")\n' + "#pagebreak()\n".join(
+        probe = f'#set text(font: "{_TYPST_FONT[template_name]}")\n' + "#pagebreak()\n".join(
             f'#"\\u{{{ord(c):x}}}"' for c in ["\u0378", *chars]
         )
-        pages = typst.compile(
-            {"main.typ": probe.encode()}, format="svg", font_paths=_TYPST_FONTS, ignore_system_fonts=True
-        )
+        pages = _typst_compile({"main.typ": probe.encode()}, template_name, format="svg")
         glyphs = [re.search(rb'href="#(\w+)"', page) for page in pages]
         missing = [c for c, g in zip(chars, glyphs[1:]) if g and g[1] == glyphs[0][1]]
         if missing:
@@ -778,20 +795,69 @@ def _undrawable_chars(text):
     return r"[^\s\S]"  # matches nothing
 
 
-def generate_typst_pdf(yaml_data, output_path, template_name="classic"):
-    import typst
+@lru_cache(maxsize=256)
+def _icon_for_pdf(image):
+    """The icon's bytes, shrunk to what 20 CSS pixels need in print, or None if it is no image.
 
+    Full-size logos took 90% of the build time and most of the PDF's size.
+    """
+    try:
+        with Image.open(BytesIO(image)) as picture:
+            picture = picture.convert("RGBA")
+        picture.thumbnail((160, 160))
+        out = BytesIO()
+        picture.save(out, "PNG")
+        return out.getvalue()
+    except UnidentifiedImageError:
+        pass  # maybe an SVG
+    except Exception:
+        return None
+    try:  # one broken upload must not cost the user the whole PDF
+        _typst_compile({"main.typ": b'#image(read("icon", encoding: none))', "icon": image}, "modern")
+        return image
+    except Exception:
+        return None
+
+
+def _add_icon(name, icons_dir, root):
+    """Put an uploaded or default icon under the compile root. Its path there, or None if unusable."""
+    path = _path_within(icons_dir, str(name)) if name and icons_dir else None
+    if not path or not path.is_file():
+        return None
+    image = _icon_for_pdf(path.read_bytes())
+    if not image:
+        logging.warning("Skipping an unreadable icon")
+        return None
+    file = hashlib.sha256(image).hexdigest()
+    (Path(root) / file).write_bytes(image)
+    return f"/{file}"
+
+
+def generate_typst_pdf(yaml_data, output_path, template_name="classic", icons_dir=None):
+    with tempfile.TemporaryDirectory() as root:  # Typst can read files from here only
+        pdf = _typst_pdf_bytes(yaml_data, template_name, icons_dir, root)
+    Path(output_path).write_bytes(pdf)
+    return str(output_path)
+
+
+def _typst_pdf_bytes(yaml_data, template_name, icons_dir, root):
     from resume_generator import decode_resume_text
 
-    global _TYPST_FONTS
-    if _TYPST_FONTS is None:
-        _TYPST_FONTS = typst.Fonts(include_system_fonts=False)
     data = decode_resume_text(copy.deepcopy(normalize_sections(yaml_data)))
     ci = _process_social_links(data.get("contact_info") or {})
     for s in ci.get("social_links", []):
         s["text"] = s.get("display_text") or s.get("handle") or s.get("platform")
     data["contact_info"] = ci
     data["sections"] = drop_empty_sections(data.get("sections"))
+    template_dir = PROJECT_ROOT / "templates" / template_name
+    files = {"main.typ": (template_dir / "resume.typ").read_bytes()}
+    for svg in (template_dir / "icons").glob("*.svg"):
+        files[f"icons/{svg.name}"] = svg.read_bytes()
+    if template_name == "modern":
+        icon = lru_cache(maxsize=None)(partial(_add_icon, icons_dir=icons_dir, root=root))
+        data["icons"] = {name: icon(f"{name}.png") for name in ("location", "email", "phone")}
+        for link in ci.get("social_links", []):
+            link["icon"] = icon(f"{link.get('platform')}.png")
     for sec in data["sections"]:
         sec["name"] = str(sec.get("name") or "")
         sec["type"] = _normalize_section_type(sec.get("type"))
@@ -804,33 +870,50 @@ def generate_typst_pdf(yaml_data, output_path, template_name="classic"):
                 for job in content
             ]
         sec["content"] = _to_runs(content)
-    data["undrawable"] = _undrawable_chars(json.dumps(data, ensure_ascii=False, default=str))
-    template_dir = PROJECT_ROOT / "templates" / template_name
-    files = {"main.typ": (template_dir / "resume.typ").read_bytes(), "data.json": json.dumps(data, default=str).encode()}
-    for icon in (template_dir / "icons").glob("*.svg"):
-        files[f"icons/{icon.name}"] = icon.read_bytes()
+        if sec["type"] == "dynamic-column-list":
+            sec["columns"] = calculate_columns(len(content))
+        if template_name == "modern" and sec["type"] in ("experience", "education", "icon-list"):
+            for item, entry in zip(content, sec["content"]):
+                if isinstance(item, dict):
+                    entry["icon"] = icon(item.get("icon"))
+    data["undrawable"] = _undrawable_chars(json.dumps(data, ensure_ascii=False, default=str), template_name)
+    files["data.json"] = json.dumps(data, default=str).encode()
     t = time.perf_counter()
-    pdf = typst.compile(files, format="pdf", font_paths=_TYPST_FONTS, ignore_system_fonts=True)
+    pdf = _typst_compile(files, template_name, root)
     logging.info(f"typst compile {(time.perf_counter() - t) * 1000:.1f} ms")
-    Path(output_path).write_bytes(pdf)
-    return str(output_path)
+    return pdf
+
+
+def _try_typst_pdf(yaml_data, output_path, template_name, icons_dir, fallback):
+    """The PDF path, or None after logging a failure."""
+    try:
+        return generate_typst_pdf(yaml_data, output_path, template_name, icons_dir)
+    except (KeyboardInterrupt, SystemExit):
+        raise
+    except BaseException as e:  # a Rust panic is not an Exception
+        # Type and code lines only: the message can quote resume text
+        logging.error(
+            "Typst failed, falling back to %s: %s\n%s",
+            fallback,
+            type(e).__name__,
+            "".join(traceback.format_tb(e.__traceback__)),
+        )
 
 
 def generate_classic_pdf(yaml_data, icons_dir, output_path, template_name="classic"):
     """Typst. CLASSIC_ENGINE=latex rolls back, and LaTeX also covers a Typst failure."""
     if os.environ.get("CLASSIC_ENGINE") != "latex":
-        try:
-            return generate_typst_pdf(yaml_data, output_path, template_name)
-        except (KeyboardInterrupt, SystemExit):
-            raise
-        except BaseException as e:  # a Rust panic is not an Exception
-            # Type and code lines only: the message can quote resume text
-            logging.error(
-                "Typst failed, falling back to LaTeX: %s\n%s",
-                type(e).__name__,
-                "".join(traceback.format_tb(e.__traceback__)),
-            )
+        if pdf := _try_typst_pdf(yaml_data, output_path, template_name, None, "LaTeX"):
+            return pdf
     return generate_latex_pdf(yaml_data, icons_dir, output_path, template_name)
+
+
+def generate_modern_pdf(yaml_data, yaml_path, icons_dir, output_path, session_id, template_name="modern"):
+    """Typst. MODERN_ENGINE=html rolls back, and wkhtmltopdf also covers a Typst failure."""
+    if os.environ.get("MODERN_ENGINE") != "html":
+        if _try_typst_pdf(yaml_data, output_path, template_name, icons_dir, "HTML"):
+            return
+    _dispatch_html_pdf_generation(template_name, yaml_path, output_path, icons_dir, session_id)
 
 
 def generate_latex_pdf(yaml_data, icons_dir, output_path, template_name="classic"):
@@ -2359,12 +2442,8 @@ def generate_resume():
                     yaml_data, str(session_icons_dir), str(output_path), actual_template
                 )
             else:
-                _dispatch_html_pdf_generation(
-                    actual_template,
-                    yaml_path,
-                    output_path,
-                    session_icons_dir,
-                    session_id,
+                generate_modern_pdf(
+                    yaml_data, yaml_path, session_icons_dir, output_path, session_id, actual_template
                 )
 
             if not output_path.exists():
@@ -3965,12 +4044,8 @@ def generate_pdf_for_saved_resume(resume_id):
                     yaml_data, str(session_icons_dir), str(output_path), actual_template
                 )
             else:
-                _dispatch_html_pdf_generation(
-                    actual_template,
-                    yaml_path,
-                    output_path,
-                    session_icons_dir,
-                    session_id,
+                generate_modern_pdf(
+                    yaml_data, yaml_path, session_icons_dir, output_path, session_id, actual_template
                 )
 
             if not output_path.exists():
@@ -4208,12 +4283,8 @@ def generate_thumbnail_for_resume(resume_id):
                     yaml_data, str(session_icons_dir), str(output_path), actual_template
                 )
             else:
-                _dispatch_html_pdf_generation(
-                    actual_template,
-                    yaml_path,
-                    output_path,
-                    session_icons_dir,
-                    session_id,
+                generate_modern_pdf(
+                    yaml_data, yaml_path, session_icons_dir, output_path, session_id, actual_template
                 )
 
             if not output_path.exists():

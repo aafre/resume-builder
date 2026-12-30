@@ -33,7 +33,7 @@ def _fake_send_file(*args, **kwargs):
     return "ok", 200
 
 
-def _fake_dispatch(template, yaml_path, output_path, icons_dir, session_id):
+def _fake_modern_pdf(yaml_data, yaml_path, icons_dir, output_path, session_id, template):
     Path(output_path).write_bytes(b"%PDF-1.4 test")
 
 
@@ -49,13 +49,13 @@ def test_non_uuid_session_id_rejected_and_nothing_removed(flask_test_client, tmp
 
 
 def test_uuid_session_id_accepted(flask_test_client):
-    with patch.object(app_module, "_dispatch_html_pdf_generation", _fake_dispatch),          patch.object(app_module, "send_file", _fake_send_file):
+    with patch.object(app_module, "generate_modern_pdf", _fake_modern_pdf),          patch.object(app_module, "send_file", _fake_send_file):
         resp = _post(flask_test_client, str(uuid.uuid4()))
     assert resp.status_code == 200
 
 
 def test_legacy_session_id_format_accepted(flask_test_client):
-    with patch.object(app_module, "_dispatch_html_pdf_generation", _fake_dispatch),          patch.object(app_module, "send_file", _fake_send_file):
+    with patch.object(app_module, "generate_modern_pdf", _fake_modern_pdf),          patch.object(app_module, "send_file", _fake_send_file):
         resp = _post(flask_test_client, "session-1728000000000-abc123xyz")
     assert resp.status_code == 200
 
@@ -63,12 +63,12 @@ def test_legacy_session_id_format_accepted(flask_test_client):
 def test_icon_with_parent_ref_is_skipped(flask_test_client):
     seen = []
 
-    def dispatch(template, yaml_path, output_path, icons_dir, session_id):
+    def modern_pdf(yaml_data, yaml_path, icons_dir, output_path, session_id, template):
         seen.append(sorted(p.name for p in Path(icons_dir).iterdir()))
-        _fake_dispatch(template, yaml_path, output_path, icons_dir, session_id)
+        _fake_modern_pdf(yaml_data, yaml_path, icons_dir, output_path, session_id, template)
 
     icon = (io.BytesIO(b"png"), "../x.png")
-    with patch.object(app_module, "_dispatch_html_pdf_generation", dispatch),          patch.object(app_module, "send_file", _fake_send_file):
+    with patch.object(app_module, "generate_modern_pdf", modern_pdf),          patch.object(app_module, "send_file", _fake_send_file):
         resp = _post(flask_test_client, str(uuid.uuid4()), icons=[icon])
     assert resp.status_code == 200
     assert "x.png" not in seen[0] and len(seen) == 1
@@ -77,12 +77,12 @@ def test_icon_with_parent_ref_is_skipped(flask_test_client):
 def test_icon_keeps_exact_name(flask_test_client):
     seen = []
 
-    def dispatch(template, yaml_path, output_path, icons_dir, session_id):
+    def modern_pdf(yaml_data, yaml_path, icons_dir, output_path, session_id, template):
         seen.append(sorted(p.name for p in Path(icons_dir).iterdir()))
-        _fake_dispatch(template, yaml_path, output_path, icons_dir, session_id)
+        _fake_modern_pdf(yaml_data, yaml_path, icons_dir, output_path, session_id, template)
 
     icon = (io.BytesIO(b"png"), "my icon é.png")
-    with patch.object(app_module, "_dispatch_html_pdf_generation", dispatch),          patch.object(app_module, "send_file", _fake_send_file):
+    with patch.object(app_module, "generate_modern_pdf", modern_pdf),          patch.object(app_module, "send_file", _fake_send_file):
         resp = _post(flask_test_client, str(uuid.uuid4()), icons=[icon])
     assert resp.status_code == 200
     assert "my icon é.png" in seen[0]

@@ -196,6 +196,7 @@ a:hover {
     display: flex;
     align-items: center;
     margin-bottom: 2px;
+    page-break-inside: avoid; /* else wkhtmltopdf leaves a gap above the title when the entry moves page */
 }
 
 .company-details {

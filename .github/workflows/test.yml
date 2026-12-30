@@ -57,7 +57,7 @@ jobs:
         run: |
           pip install --upgrade pip
           pip install -r requirements.txt
-          pip install pytest
+          pip install pytest pymupdf
 
       - name: Run backend tests
         run: python -m pytest tests/ -v --tb=short

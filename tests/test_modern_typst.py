@@ -1,0 +1,173 @@
+"""Modern downloads come from Typst, laid out like the wkhtmltopdf version it replaced."""
+import copy
+import io
+import json
+import logging
+from pathlib import Path
+
+import pytest
+import yaml
+from PIL import Image
+
+import app
+
+pytest.importorskip("typst")
+pymupdf = pytest.importorskip("pymupdf")
+
+ROOT = Path(__file__).parent.parent
+PIXEL = 0.576295  # points per CSS pixel on wkhtmltopdf paper
+JOB = {"company": "Acme", "title": "Engineer", "dates": "2020", "description": ["did x", "did y"]}
+
+
+def _resume(*sections, **contact):
+    return {"contact_info": {"name": "Ann Lee", "email": "ann@x.com", **contact}, "sections": list(sections)}
+
+
+def _section(kind, content, name="Section"):
+    return {"name": name, "type": kind, "content": content}
+
+
+def _pdf(tmp_path, data, icons_dir=ROOT / "icons"):
+    out = tmp_path / "r.pdf"
+    app.generate_typst_pdf(copy.deepcopy(data), out, "modern", icons_dir)
+    return pymupdf.open(out)
+
+
+def _words(page):
+    """[text, x, baseline] of every word, in reading order."""
+    words = []
+    for block in page.get_text("rawdict", flags=0)["blocks"]:
+        for line in block["lines"]:
+            for span in line["spans"]:
+                text, origin = "", None
+                for char in [*span["chars"], {"c": " ", "origin": None}]:
+                    if char["c"].strip():
+                        origin = origin or char["origin"]
+                        text += char["c"]
+                    elif text:
+                        words.append([text, *origin])
+                        text, origin = "", None
+    return sorted(words, key=lambda w: (round(w[2]), w[1]))
+
+
+def _icon(folder, name, fmt="PNG"):
+    data = io.BytesIO()
+    Image.new("RGB", (8, 8), "red").save(data, fmt)
+    (folder / name).write_bytes(data.getvalue())
+
+
+def test_every_word_is_where_wkhtmltopdf_put_it(tmp_path):
+    """The fixture was read from the wkhtmltopdf PDF. scripts/compare_modern_engines.py covers far more."""
+    data = yaml.safe_load((ROOT / "samples/modern/john_doe.yml").read_text(encoding="utf-8"))
+    pdf = _pdf(tmp_path, data)
+    expected = json.loads((ROOT / "tests/fixtures/modern_john_doe_words.json").read_text(encoding="utf-8"))
+    actual = _words(pdf[0])
+    assert len(pdf) == 1 and len(pdf[0].get_image_info()) == 15
+    assert [w[0] for w in actual] == [w[0] for w in expected]
+    moved = [(a, e) for a, e in zip(actual, expected) if max(abs(a[1] - e[1]), abs(a[2] - e[2])) > PIXEL]
+    assert moved == []
+
+
+def test_an_entry_looks_the_same_at_the_top_of_a_page(tmp_path):
+    """wkhtmltopdf left a gap under the company name when the page cut fell inside the entry."""
+    gaps, tops = set(), 0
+    for bullets in range(8):
+        jobs = [{**JOB, "company": f"Company{n}", "title": f"Title{n}"} for n in range(40)]
+        for number, page in enumerate(_pdf(tmp_path, _resume(_section("bulleted-list", ["x"] * bullets), _section("experience", jobs)))):
+            words = _words(page)
+            tops += number > 0 and words[0][0].startswith("Company")
+            at = {text: y for text, _, y in words}
+            gaps |= {round(at[text.replace("Company", "Title")] - y, 1) for text, y in at.items() if text.startswith("Company")}
+    assert tops > 8 and gaps == {round(22 * PIXEL, 1)}
+
+
+def test_heading_stays_with_its_first_entry(tmp_path):
+    for bullets in range(50, 75):
+        for kind, item in {"experience": JOB, "education": {"degree": "BSc", "school": "MIT", "year": "1"}, "bulleted-list": "item"}.items():
+            pdf = _pdf(tmp_path, _resume(_section("bulleted-list", ["x"] * bullets), _section(kind, [item] * 9, "Heading")))
+            page = next(p for p in pdf if "Heading" in p.get_text())
+            assert _words(page)[-1][0] != "Heading"
+
+
+def test_entry_taller_than_a_page_is_not_cut_off(tmp_path):
+    pdf = _pdf(tmp_path, _resume(_section("experience", [{**JOB, "description": [f"line{n}" for n in range(200)]}])))
+    text = "".join(page.get_text() for page in pdf)
+    assert all(f"line{n}" in text for n in range(200))
+
+
+def test_unusable_icons_are_left_out(tmp_path):
+    icons = tmp_path / "icons"
+    icons.mkdir()
+    _icon(tmp_path, "outside.png")
+    _icon(icons, "good.png")
+    _icon(icons, "my icon é.png")
+    _icon(icons, "jpeg-named.png", "JPEG")
+    (icons / "logo.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><rect width="9" height="9"/></svg>')
+    (icons / "broken.png").write_bytes(b"not an image")
+    names = ["good.png", "my icon é.png", "jpeg-named.png", "logo.svg", "broken.png", "missing.png", "../outside.png", None, ""]
+    pdf = _pdf(tmp_path, _resume(_section("experience", [{**JOB, "company": f"Co{n}", "icon": icon} for n, icon in enumerate(names)])), icons)
+    indented = {text for page in pdf for text, x, _ in _words(page) if text.startswith("Co") and x > 20}
+    assert indented == {"Co0", "Co1", "Co2", "Co3"}
+
+
+def test_long_words_and_contact_rows_stay_on_the_page(tmp_path):
+    url = "https://example.com/" + "abc/" * 60
+    links = [{"platform": p, "url": f"{p}.com/in/ann", "display_text": f"ann-lee-{p}"} for p in ("linkedin", "github", "twitter", "website", "medium", "behance")]
+    page = _pdf(tmp_path, _resume(_section("text", "y" * 300), _section("dynamic-column-list", [url] * 8), phone="+44 20 7946 0958", social_links=links))[0]
+    assert max(word[2] for word in page.get_text("words")) < page.rect.width - 15
+    assert "+44 20 7946 0958" in page.get_text()
+    assert "\u200b" not in page.get_text()  # copied text must hold only what was typed
+
+
+def test_links_open_only_web_and_mail_addresses(tmp_path):
+    text = "[a](https://a.com/x_y_z) [b](b.com) [c](mailto:c@c.com) [d](javascript:alert) [e](file:///etc/passwd)"
+    page = _pdf(tmp_path, _resume(_section("text", text), email=""))[0]
+    assert {link["uri"].rstrip("/") for link in page.get_links()} == {"https://a.com/x_y_z", "https://b.com", "mailto:c@c.com"}
+    assert "a b c d e" in page.get_text()
+
+
+@pytest.mark.parametrize("size, width", [(None, 595), ("a4", 595), ("letter", 612)])
+def test_paper_size(tmp_path, size, width):
+    assert _pdf(tmp_path, _resume(_section("text", "x"), paper_size=size))[0].rect.width == width
+
+
+# --- engine choice ---
+
+
+@pytest.fixture
+def html_calls(monkeypatch):
+    calls = []
+    monkeypatch.setattr(app, "_dispatch_html_pdf_generation", lambda *args: calls.append(args))
+    return calls
+
+
+def _generate(tmp_path):
+    out = tmp_path / "r.pdf"
+    app.generate_modern_pdf(_resume(_section("text", "SECRET")), "r.yml", ROOT / "icons", out, "sid")
+    return out
+
+
+def test_typst_is_the_default(monkeypatch, tmp_path, html_calls):
+    monkeypatch.delenv("MODERN_ENGINE", raising=False)
+    assert b"Typst" in _generate(tmp_path).read_bytes() and html_calls == []
+
+
+def test_env_switches_back_to_html(monkeypatch, tmp_path, html_calls):
+    monkeypatch.setenv("MODERN_ENGINE", "html")
+    out = _generate(tmp_path)
+    assert html_calls == [("modern", "r.yml", out, ROOT / "icons", "sid")] and not out.exists()
+
+
+def test_typst_failure_falls_back_to_html(monkeypatch, tmp_path, html_calls, caplog):
+    monkeypatch.delenv("MODERN_ENGINE", raising=False)
+
+    message = "SECRET"
+
+    def boom(*args):
+        raise ValueError(message)
+
+    monkeypatch.setattr(app, "generate_typst_pdf", boom)
+    with caplog.at_level(logging.ERROR):
+        _generate(tmp_path)
+    assert len(html_calls) == 1
+    assert "ValueError" in caplog.text and "SECRET" not in caplog.text

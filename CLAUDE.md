@@ -9,7 +9,7 @@ Resume Builder is a full-stack application with Flask backend and React frontend
 **Architecture:**
 - **Frontend**: React + TypeScript + Vite (resume-builder-ui/)
 - **Backend**: Flask app (app.py) - serves React app and handles API requests
-- **PDF Generation**: Python script (resume_generator.py) using Jinja2 templates + pdfkit
+- **PDF Generation**: Typst, in-process (`generate_typst_pdf` in app.py, `templates/{modern,classic}/resume.typ`). Rollback and fallback: wkhtmltopdf for modern (`MODERN_ENGINE=html`, resume_generator.py), LaTeX for classic (`CLASSIC_ENGINE=latex`). A visual change to modern goes in `resume.typ`; check it with `scripts/compare_modern_engines.py`
 - **Templates**: HTML/CSS templates in templates/ directory (currently "modern" theme)
 
 ## Development Commands
@@ -58,7 +58,7 @@ docker build -t resume-script -f Dockerfile.dev.script .
 2. Flask backend receives files, validates YAML structure
 3. resume_generator.py processes YAML using Jinja2 templates
 4. HTML is rendered with custom CSS styling
-5. pdfkit converts HTML to PDF and returns to user
+5. The PDF is returned to the user (steps 3-4 are the modern fallback; Typst reads the YAML data directly)
 
 ### Template System
 - Templates are in templates/{template_name}/ directories
