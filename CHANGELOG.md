@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.42.0] - 2026-12-30
+
+### 🚀 Features
+
+- **seo:** Serve prerendered pages to 12 more bots
+
+### 🐛 Bug Fixes
+
+- **legal:** Say guest resumes are stored on our servers
+- **content:** Correct claims that resume data stays in the browser
+- **content:** Correct storage, AI and template claims on comparison pages
+- **content:** Say resumes download as PDF or Word
+- **help:** Replace encryption and ATS overclaims
+
+### 📚 Documentation
+
+- **readme:** Correct the storage and tracking claims
+- **readme:** Drop ATS result claims
+- **readme:** Use one tested local setup path
+
 ## [3.41.2] - 2026-12-30
 
 ### 🐛 Bug Fixes
