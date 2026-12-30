@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.41.1] - 2026-12-30
+
+### ⚡ Performance
+
+- **editor:** Keep useUnifiedDragDrop handlers stable when sections change ([#958](https://github.com/aafre/resume-builder/pull/958))
+
 ## [3.41.0] - 2026-12-29
 
 ### 🚀 Features
