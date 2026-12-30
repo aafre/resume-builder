@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.41.2] - 2026-12-30
+
+### 🐛 Bug Fixes
+
+- **ci:** Limit release notes to the latest version
+
 ## [3.41.1] - 2026-12-30
 
 ### ⚡ Performance
