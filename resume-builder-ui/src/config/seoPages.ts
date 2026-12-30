@@ -94,7 +94,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'What file formats can I download?',
         answer:
-          'You can download your resume as a PDF file, which is universally accepted and preserves formatting across all devices. PDF is recommended for most job applications.',
+          'You can download your resume as a PDF or an editable Word (DOCX) file. The PDF looks the same on every device, so it suits most job applications.',
       },
       {
         question: 'Can I customize the templates?',
@@ -185,7 +185,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
         icon: '🔒',
         title: 'Complete Privacy',
         description:
-          'No account required. No data stored. Your information stays private and secure.',
+          'No account required. Guest resumes are saved on our servers under an anonymous ID, with no email needed.',
       },
       {
         icon: '💾',
@@ -357,7 +357,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'What file formats can I download?',
         answer:
-          'You can download your resume as a PDF, free and with no limit. We do not offer a Word (DOCX) download.',
+          'You can download your resume as a PDF or an editable Word (DOCX) file. Both are free.',
       },
       {
         question: 'How does this compare to paid resume builders?',
@@ -574,7 +574,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'What file formats are available?',
         answer:
-          'You can download your CV as a PDF. We do not offer a Word (DOCX) download.',
+          'You can download your CV as a PDF or an editable Word (DOCX) file.',
       },
       {
         question: 'Do I need to create an account?',
@@ -662,7 +662,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'PDF or DOCX for ATS?',
         answer:
-          'Send what the job posting asks for. If it does not say, a text-based PDF is widely accepted and keeps your layout. Our builder downloads PDF only.',
+          'Send what the job posting asks for. If it does not say, a text-based PDF is widely accepted and keeps your layout. Our builder downloads both.',
       },
       {
         question: 'Can I add icons and graphics to ATS templates?',
@@ -771,7 +771,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
       {
         question: 'Can I edit this template in Google Docs?',
         answer:
-          'No. You edit it in our free online editor and download a PDF. There is no Google Docs or Word version.',
+          'Not directly. You edit it in our free online editor, then download it as a Word (DOCX) file, which Google Docs can open. The Word file has a plainer one-column layout than the PDF.',
       },
       {
         question: 'Is there a student version?',
@@ -1439,7 +1439,7 @@ export const SEO_PAGES: Record<string, PageConfig> = {
     ],
     faqs: [
       { question: 'Is this resume builder really free to download?', answer: 'Yes, 100% free. You can build and download your resume as PDF or DOCX without paying anything. There is no trial period, no premium tier, and no credit card required. We sustain our service through ethical advertising, not by charging users.' },
-      { question: 'Do I need to create an account to download my resume?', answer: 'No. You can build and download your resume without creating an account, providing an email, or signing up. Just pick a template, add your content, and download. Your data stays in your browser.' },
+      { question: 'Do I need to create an account to download my resume?', answer: 'No. You can build and download your resume without creating an account, providing an email, or signing up. Just pick a template, add your content, and download. Guest resumes are saved on our servers under an anonymous ID.' },
       { question: 'What file formats can I download my resume in?', answer: 'You can download your resume as PDF (recommended for job applications) or DOCX (for editing in Microsoft Word or Google Docs). Both formats are free with no watermarks.' },
       { question: 'Will my downloaded resume have any watermarks or branding?', answer: 'No. Your downloaded resume is completely clean — no watermarks, no "made with EasyFreeResume" badges, no branding of any kind. It looks like a professionally designed resume, because it is one.' },
       { question: 'Are the resume templates ATS-friendly?', answer: 'Yes. Every template is designed to pass Applicant Tracking Systems (ATS) used by companies like Amazon, Google, and major corporations. They use proper heading hierarchy, standard fonts, and clean formatting that ATS software can parse correctly.' },

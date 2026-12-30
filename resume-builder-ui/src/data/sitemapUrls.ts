@@ -88,7 +88,7 @@ export const STATIC_URLS: SitemapUrl[] = [
   { loc: '/about', priority: 0.3, changefreq: 'yearly', lastmod: '2026-02-02' },
   { loc: '/contact', priority: 0.3, changefreq: 'yearly', lastmod: '2026-02-02' },
   { loc: '/privacy-policy', priority: 0.3, changefreq: 'yearly', lastmod: '2026-12-26' },
-  { loc: '/terms-of-service', priority: 0.3, changefreq: 'yearly', lastmod: '2026-01-01' },
+  { loc: '/terms-of-service', priority: 0.3, changefreq: 'yearly', lastmod: '2026-12-29' },
 ];
 
 /**

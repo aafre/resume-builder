@@ -262,7 +262,6 @@ export default function FlowCVVsEasyFreeResume() {
               <li>✓ Data stored in the cloud</li>
               <li>✓ Accessible from any device</li>
               <li>✓ Resume sharing via link</li>
-              <li>⚠️ Your data on their servers</li>
             </ul>
           </div>
         </div>

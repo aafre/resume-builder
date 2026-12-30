@@ -134,21 +134,20 @@ export default function FreeCVBuilder() {
           <div className="max-w-4xl mx-auto bg-white rounded-2xl p-8 shadow-premium border border-black/[0.06]">
             <div className="grid md:grid-cols-2 gap-8">
               <div>
-                <h3 className="font-display text-xl font-bold text-accent-text mb-4">We DO NOT store:</h3>
+                <h3 className="font-display text-xl font-bold text-accent-text mb-4">We don't ask for or do:</h3>
                 <ul className="space-y-2 text-ink/60 list-disc pl-5">
-                  <li>Your CV content</li>
-                  <li>Your personal information</li>
-                  <li>Your email address</li>
-                  <li>Your browsing history</li>
-                  <li>Any identifying data</li>
+                  <li>No email address or password</li>
+                  <li>No marketing emails</li>
+                  <li>No sale of your CV data</li>
+                  <li>No CV content sent to our analytics</li>
                 </ul>
               </div>
               <div>
-                <h3 className="text-xl font-bold text-ink/80 mb-4">We only track:</h3>
+                <h3 className="text-xl font-bold text-ink/80 mb-4">We do collect:</h3>
                 <ul className="space-y-2 text-ink/60 list-disc pl-5">
-                  <li>Anonymous page views (for analytics)</li>
-                  <li>Error reports (to fix bugs)</li>
-                  <li>Nothing that identifies you personally</li>
+                  <li>Your CV, saved under an anonymous ID so you can return to it</li>
+                  <li>Page views and feature use, tied to a random device ID</li>
+                  <li>Cookie and device data, collected by our ad partners</li>
                 </ul>
               </div>
             </div>

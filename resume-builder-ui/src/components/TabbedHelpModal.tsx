@@ -227,11 +227,10 @@ function AuthenticatedSavingContent() {
           <span className="text-accent-text text-xl mr-3">✓</span>
           <div>
             <h3 className="font-semibold text-ink mb-2">
-              Your data is secure
+              Your resume is saved automatically
             </h3>
             <p className="text-ink text-sm">
-              Your resume is automatically saved to the cloud with enterprise-grade encryption via Supabase.
-              You can access it from any device, anytime.
+              Your resume is saved to your account. Sign in on any device to open it.
             </p>
           </div>
         </div>
@@ -243,7 +242,7 @@ function AuthenticatedSavingContent() {
           <li><strong>Auto-save every few seconds</strong> - No need to click save, your work is continuously backed up</li>
           <li><strong>Access from any device</strong> - Edit your resume from desktop, tablet, or mobile</li>
           <li><strong>Up to 5 resumes stored</strong> - Create different versions for different roles</li>
-          <li><strong>Bank-level encryption (AES-256)</strong> - Your data is protected with the same security used by financial institutions</li>
+          <li><strong>Encrypted storage</strong> - Supabase, our database provider, encrypts stored data (AES-256)</li>
         </ul>
       </div>
 
@@ -268,15 +267,15 @@ function FAQContent() {
       <div>
         <h3 className="text-lg font-semibold text-ink mb-2">Is this ATS-compatible?</h3>
         <p className="text-ink/60">
-          Yes! Our templates are designed to pass Applicant Tracking Systems (ATS) used by top companies.
-          We use clean formatting, standard fonts, and avoid complex graphics that can confuse ATS scanners.
+          Yes. Our templates use one column, standard headings, and text that Applicant Tracking Systems (ATS) can read.
+          No template can promise a result with every system or employer.
         </p>
       </div>
 
       <div>
         <h3 className="text-lg font-semibold text-ink mb-2">Can I customize the template?</h3>
         <p className="text-ink/60">
-          Currently, we offer the "Modern" template with a professional, clean design.
+          You can choose from four templates.
           You can customize all content, reorder sections, and format text to match your needs.
         </p>
       </div>
@@ -284,8 +283,8 @@ function FAQContent() {
       <div>
         <h3 className="text-lg font-semibold text-ink mb-2">What format does it export to?</h3>
         <p className="text-ink/60">
-          Your resume exports as a high-quality PDF file, ready to send to employers or upload to job boards.
-          The PDF preserves all formatting and looks professional on any device.
+          You can download your resume as a PDF or an editable Word (DOCX) file.
+          The PDF looks the same on every device. The Word file has a plainer one-column layout.
         </p>
       </div>
 
@@ -300,7 +299,7 @@ function FAQContent() {
       <div>
         <h3 className="text-lg font-semibold text-ink mb-2">Is my data private?</h3>
         <p className="text-ink/60">
-          Absolutely. Your resume data is encrypted (AES-256) and stored securely on Supabase servers.
+          Your resume is stored on Supabase servers, which encrypt stored data (AES-256).
           We never sell your resume data. The Privacy Policy lists the services we use and how to get your data deleted.
         </p>
       </div>

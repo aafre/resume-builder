@@ -97,7 +97,7 @@ export default function BestFreeResumeBuilders2026() {
                 <td className="px-4 py-4 text-center tone-do font-bold">Yes</td>
                 <td className="px-4 py-4 text-center tone-do">No</td>
                 <td className="px-4 py-4 text-center tone-do">Yes</td>
-                <td className="px-4 py-4 text-center text-ink/60">3</td>
+                <td className="px-4 py-4 text-center text-ink/60">4</td>
                 <td className="px-4 py-4 text-center tone-do font-medium">Free</td>
               </tr>
               <tr className="bg-chalk-dark">
@@ -180,10 +180,10 @@ export default function BestFreeResumeBuilders2026() {
           <p className="text-lg leading-relaxed text-ink/60 mb-4">
             EasyFreeResume is a no-sign-up resume builder that generates ATS-optimized PDFs for free. There&rsquo;s no paywall,
             no watermark, and no &ldquo;premium&rdquo; upsell at the download step. The builder uses a YAML-based template
-            system, which means resumes render cleanly as text-based PDFs that pass ATS parsers reliably.
+            system, which means resumes render cleanly as text-based PDFs that ATS software can read.
           </p>
           <p className="text-lg leading-relaxed text-ink/60 mb-4">
-            The template selection is smaller than competitors (3 professional templates), but every template is ATS-tested.
+            The template selection is smaller than competitors (4 professional templates), and every template uses a single-column layout that ATS software can read.
             The trade-off is clear: fewer design options, but zero risk of a surprise charge.
           </p>
           <div className="grid md:grid-cols-2 gap-4">
@@ -199,8 +199,7 @@ export default function BestFreeResumeBuilders2026() {
             <div className="callout callout-dont rounded-xl p-4">
               <h4 className="font-bold tone-dont mb-2">Limitations</h4>
               <ul className="space-y-1 tone-dont text-sm">
-                <li>&#x2717; Only 3 templates</li>
-                <li>&#x2717; No built-in AI writing assistant (yet)</li>
+                <li>&#x2717; Only 4 templates</li>
                 <li>&#x2717; No cover letter builder</li>
               </ul>
             </div>

@@ -19,8 +19,8 @@ const SECTIONS: LegalSection[] = [
         <p>EasyFreeResume provides a free resume-building platform with two modes:</p>
         <ul>
           <li>
-            <strong>Guest Mode:</strong> Build and download resumes without creating an account. All data
-            is processed client-side in your browser.
+            <strong>Guest Mode:</strong> Build and download resumes without creating an account. We save
+            your resume on our servers under an anonymous ID so you can come back to it in the same browser.
           </li>
           <li>
             <strong>Cloud Account Mode:</strong> Create a free account to save up to 5 resumes and access
@@ -52,13 +52,18 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          <strong>Guest Users:</strong> Your resume data is processed temporarily on our servers during PDF
-          generation and immediately discarded. No permanent copies are retained.
+          <strong>Guest Users:</strong> Your resume is stored in our database (Supabase) under an anonymous ID.
+          We do not delete guest resumes automatically. Clearing your browser data removes the ID from your
+          browser but does not delete the resume.
         </p>
         <p>
           <strong>Account Users:</strong> Your saved resume data is stored in our secure database (Supabase).
-          You retain full ownership of your data and can delete it at any time. We will never sell or misuse
-          your information.
+          You retain full ownership of your data. Deleting a resume from My Resumes hides it from your account.
+          We will never sell or misuse your information.
+        </p>
+        <p>
+          To have your guest or account data deleted, email support@easyfreeresume.com. Our{' '}
+          <a href="/privacy-policy">Privacy Policy</a> explains what we store and which services receive it.
         </p>
       </>
     ),
@@ -156,7 +161,7 @@ const SECTIONS: LegalSection[] = [
 ];
 
 const TermsOfService = () => (
-  <LegalDocument title="Terms of Service" lastUpdated="1 January 2026" sections={SECTIONS} />
+  <LegalDocument title="Terms of Service" lastUpdated="29 December 2026" sections={SECTIONS} />
 );
 
 export default TermsOfService;

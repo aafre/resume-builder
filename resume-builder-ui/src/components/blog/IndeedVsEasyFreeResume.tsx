@@ -185,11 +185,11 @@ export default function IndeedVsEasyFreeResume() {
                   </td>
                 </tr>
                 <tr>
-                  <td className="px-6 py-4 font-medium text-ink">Privacy</td>
-                  <td className="px-6 py-4 text-center text-accent-text">✅ Local storage</td>
-                  <td className="px-6 py-4 text-center tone-dont">❌ Indeed stores data</td>
+                  <td className="px-6 py-4 font-medium text-ink">Resume storage</td>
+                  <td className="px-6 py-4 text-center text-ink/60">Saved on our servers</td>
+                  <td className="px-6 py-4 text-center text-ink/60">Saved on Indeed's servers</td>
                   <td className="px-6 py-4 text-center">
-                    <span className="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-accent text-white">EasyFreeResume</span>
+                    <span className="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-ink/60 text-white">Tie</span>
                   </td>
                 </tr>
                 <tr className="callout callout-do">
@@ -210,7 +210,7 @@ export default function IndeedVsEasyFreeResume() {
                 </tr>
                 <tr className="callout callout-do">
                   <td className="px-6 py-4 font-medium text-ink">AI Features</td>
-                  <td className="px-6 py-4 text-center text-accent-text">✅ ChatGPT, Claude, Gemini</td>
+                  <td className="px-6 py-4 text-center text-accent-text">✅ Resume review and job tailoring</td>
                   <td className="px-6 py-4 text-center tone-note">⚠️ Basic suggestions</td>
                   <td className="px-6 py-4 text-center">
                     <span className="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-accent text-white">EasyFreeResume</span>
@@ -222,7 +222,7 @@ export default function IndeedVsEasyFreeResume() {
 
           <div className="callout callout-do rounded-xl p-4 text-center">
             <p className="font-bold tone-do">
-              Score: EasyFreeResume 7 — Indeed 0 — Ties 1
+              Score: EasyFreeResume 6 — Indeed 0 — Ties 2
               <WinnerBadge />
             </p>
           </div>
@@ -299,7 +299,7 @@ export default function IndeedVsEasyFreeResume() {
               Build a Better Resume Than Indeed Offers
             </h3>
             <p className="text-xl mb-6 opacity-90">
-              Professional templates, ATS optimization, and full privacy — completely free.
+              Professional templates, ATS-friendly layouts and no account. Completely free.
             </p>
             <Link
               to="/templates"
